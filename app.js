@@ -332,7 +332,12 @@
     document.querySelectorAll('[data-mixed-history]').forEach((el) => el.classList.toggle('hidden', historical));
     const startLabel = document.querySelector('label[for="startdate"]');
     if (startLabel) startLabel.parentElement.classList.toggle('hidden', historical);
-    $('quantities-heading').textContent = historical ? '2. Bendri pasirinkto laikotarpio kiekiai' : '2. Įprastos mėnesio apimtys';
+    const pLbl = document.querySelector('label[for="purchases"]');
+    const sLbl = document.querySelector('label[for="sales"]');
+    const bLbl = document.querySelector('label[for="bank"]');
+    if (pLbl) pLbl.textContent = historical ? 'Gaunamos sąskaitos (laikotarpiu)' : 'Gaunamos sąskaitos / mėn.';
+    if (sLbl) sLbl.textContent = historical ? 'Išrašomos sąskaitos (laikotarpiu)' : 'Išrašomos sąskaitos / mėn.';
+    if (bLbl) bLbl.textContent = historical ? 'Banko operacijos (laikotarpiu)' : 'Banko operacijos / mėn.';
   }
 
   function view(step) {
