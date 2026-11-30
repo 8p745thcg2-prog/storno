@@ -2,14 +2,17 @@ import { requireAdmin } from '../../_lib/admin-auth.js';
 import { calculateCommissionEur } from '../../_lib/pricing.js';
 import { json } from '../../_lib/http.js';
 
-// GET /api/admin/overview – Storno platformos suvestinė (buhalteriai, užklausos, 30–100 € komisiniai, 30 d. grąžinimai).
+// GET /api/admin/overview – Storno platformos suvestinė (profilių tvirtinimas, užrakintos/atrakintos sutartys, 30–100 € komisiniai, 30 d. grąžinimai).
 export async function onRequestGet({ request, env }) {
   const { error } = await requireAdmin(request, env);
   if (error) return error;
 
   const partnersRow = await env.DB.prepare(
     `SELECT COUNT(*) AS total,
-            SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS active,
+            SUM(CASE WHEN active = 1 AND profile_status = 'published' THEN 1 ELSE 0 END) AS published,
+            SUM(CASE WHEN profile_status = 'pending_review' THEN 1 ELSE 0 END) AS pendingReview,
+            SUM(CASE WHEN profile_status = 'draft' THEN 1 ELSE 0 END) AS draft,
+            SUM(CASE WHEN profile_status = 'rejected' THEN 1 ELSE 0 END) AS rejected,
             SUM(CASE WHEN contract_mode = 'custom_pdf' THEN 1 ELSE 0 END) AS customPdf
        FROM partners`
   ).first();
@@ -39,16 +42,24 @@ export async function onRequestGet({ request, env }) {
     if (r.refund_status === 'requested') refundRequestsCount++;
   }
 
+  const published = (partnersRow && partnersRow.published) || 0;
+
   return json({
     partners: {
       total: (partnersRow && partnersRow.total) || 0,
-      active: (partnersRow && partnersRow.active) || 0,
+      active: published,
+      published,
+      pendingReview: (partnersRow && partnersRow.pendingReview) || 0,
+      draft: (partnersRow && partnersRow.draft) || 0,
+      rejected: (partnersRow && partnersRow.rejected) || 0,
       customPdf: (partnersRow && partnersRow.customPdf) || 0,
     },
     requests: {
       total: reqs.length,
       waiting: waitingCount,
+      locked: waitingCount,
       paid: paidCount,
+      unlocked: paidCount,
       refundRequested: refundRequestsCount,
     },
     commissions: {

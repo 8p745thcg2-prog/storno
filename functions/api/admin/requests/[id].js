@@ -1,9 +1,9 @@
 import { requireAdmin } from '../../../_lib/admin-auth.js';
-import { STATUS_LABELS, REFUND_LABELS, commissionEurForRequest } from '../../../_lib/partner.js';
+import { STATUS_LABELS, REFUND_LABELS, UNLOCKED, unlockStatusLabel, commissionEurForRequest } from '../../../_lib/partner.js';
 import { decryptField } from '../../../_lib/crypto.js';
 import { json, notFound, audit } from '../../../_lib/http.js';
 
-// GET /api/admin/requests/:id – visa informacija, įskaitant kliento duomenis, komisinį, sutarties tipą ir 30 d. grąžinimą.
+// GET /api/admin/requests/:id – visa informacija, įskaitant kliento duomenis, komisinį, atrakinimo būseną, sutarties tipą ir 30 d. grąžinimą.
 export async function onRequestGet({ request, env, params }) {
   const { session, error } = await requireAdmin(request, env);
   if (error) return error;
@@ -29,6 +29,8 @@ export async function onRequestGet({ request, env, params }) {
     id: r.id,
     status: r.status,
     statusLabel: STATUS_LABELS[r.status] || r.status,
+    unlocked: UNLOCKED.includes(r.status),
+    unlockStatusLabel: unlockStatusLabel(r.status),
     summary: JSON.parse(r.summary || '{}'),
     priceEur: r.price_eur,
     commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur),

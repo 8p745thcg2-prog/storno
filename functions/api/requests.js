@@ -55,10 +55,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const reqPartnerId = clean(body.partnerId, 64);
   if (reqPartnerId && /^[A-Za-z0-9_-]{4,64}$/.test(reqPartnerId)) {
     partnerRow = await env.DB.prepare('SELECT * FROM partners WHERE id = ?').bind(reqPartnerId).first();
+    if (partnerRow && (!partnerRow.active || partnerRow.profile_status !== 'published')) {
+      return json({ error: 'Pasirinktas buhalterio profilis dar laukia administratoriaus patvirtinimo' }, 403);
+    }
   }
   if (!partnerRow) {
     await env.DB.prepare(
-      "INSERT OR IGNORE INTO partners (id, name, legal_form, company_code, notify_emails, contract_mode, active) VALUES (?, ?, 'UAB', '300000000', '[]', 'standard', 1)"
+      "INSERT OR IGNORE INTO partners (id, name, legal_form, company_code, notify_emails, contract_mode, active, profile_status) VALUES (?, ?, 'UAB', '300000000', '[]', 'standard', 1, 'published')"
     ).bind(DEMO_PARTNER_ID, summary.providerName || DEMO_PARTNER.name).run();
     partnerRow = await env.DB.prepare('SELECT * FROM partners WHERE id = ?').bind(DEMO_PARTNER_ID).first();
   }

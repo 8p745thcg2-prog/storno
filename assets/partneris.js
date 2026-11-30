@@ -181,7 +181,7 @@
       if (d._status === 401) { setToken(''); return showLogin(); }
       var list = $('list'); list.textContent = '';
       if (!d.requests || !d.requests.length) {
-        list.appendChild(el('div', { class: 'card' }, 'Klientų užklausų kol kas nėra. Užpildykite profilį bei kainodarą ir pažymėkite „Rodyti klientams Storno skaičiuoklėje“.'));
+        list.appendChild(el('div', { class: 'card' }, 'Klientų užklausų kol kas nėra. Užpildykite profilį, suveskite kainas ir pateikite profilį administratoriaus patvirtinimui – patvirtinus jūsų pasiūlymai bus matomi klientams Storno skaičiuoklėje.'));
         return;
       }
       d.requests.forEach(function (r) {
@@ -309,14 +309,64 @@
   }
 
   // ---------- 2. Profilis, 3. Kainodara skaičiuoklėje, 4. Sutarties nustatymai ----------
+  function profileBadgeClass(status) {
+    if (status === 'published') return 'open';
+    if (status === 'pending_review') return 'wait';
+    if (status === 'rejected') return 'red';
+    return 'off';
+  }
+
+  function renderProfileStatusBanner(p) {
+    var banner = $('profileStatusBanner');
+    var badgeEl = $('profileStatusBadge');
+    var textEl = $('profileStatusText');
+    var submitBtn = $('submitReviewBtn');
+    var saveSubBtn = $('saveAndSubmitBtn');
+    if (!banner || !badgeEl || !textEl) return;
+    var st = p.profileStatus || (p.active ? 'published' : 'draft');
+    banner.hidden = false;
+    badgeEl.className = 'badge ' + profileBadgeClass(st);
+    badgeEl.textContent = p.profileStatusLabel || st;
+    if (st === 'published') {
+      textEl.textContent = 'Jūsų profilis patvirtintas administratoriaus ir viešai rodomas Storno 4 stulpelių sąraše bei skaičiuoklėje.';
+      if (submitBtn) submitBtn.hidden = true;
+      if (saveSubBtn) saveSubBtn.hidden = true;
+    } else if (st === 'pending_review') {
+      textEl.textContent = 'Profilis pateiktas administratoriaus patvirtinimui (pending_review). Kol vyksta peržiūra, profilis viešame sąraše ir skaičiuoklėje nerodomas.';
+      if (submitBtn) submitBtn.hidden = true;
+      if (saveSubBtn) saveSubBtn.hidden = true;
+    } else if (st === 'rejected') {
+      textEl.textContent = 'Profilis grąžintas pataisymams ir šiuo metu nerodomas viešai.' + (p.reviewNote ? ' Pastaba: ' + p.reviewNote : '');
+      if (submitBtn) submitBtn.hidden = false;
+      if (saveSubBtn) saveSubBtn.hidden = false;
+    } else {
+      textEl.textContent = 'Profilis yra juodraščio būsenoje (nerodomas viešai). Užpildykite rekvizitus, suveskite kainas skaičiuoklėje ir pateikite patvirtinimui.';
+      if (submitBtn) submitBtn.hidden = false;
+      if (saveSubBtn) saveSubBtn.hidden = false;
+    }
+  }
+
   function loadProfile() {
     api('/api/partner/profile').then(function (p) {
       if (p._status === 401) { setToken(''); return showLogin(); }
       if (p._status !== 200) return;
       profileData = p;
+      renderProfileStatusBanner(p);
       populateProfileForm(p);
       populatePricingForm(p);
       populateContractForm(p);
+    });
+  }
+
+  if ($('submitReviewBtn')) {
+    $('submitReviewBtn').addEventListener('click', function () {
+      var btn = $('submitReviewBtn');
+      btn.disabled = true;
+      api('/api/partner/profile', { method: 'POST', body: { submitForReview: true } }).then(function (d) {
+        if (d._status !== 200) { msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); return; }
+        msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
+        loadProfile();
+      }).finally(function () { btn.disabled = false; });
     });
   }
 
@@ -341,7 +391,6 @@
     f.elements.features.value = (prof.features || []).join('\n');
     f.elements.software.value = (prof.software || []).join(', ');
     f.elements.legalForms.value = (prof.legalForms || []).join(', ');
-    f.elements.active.checked = !!p.active;
   }
 
   function populatePricingForm(p) {
@@ -419,50 +468,66 @@
       var btn = $('savePricingBtn'); btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { pricing: readPricingFromForm() } }).then(function (d) {
         if (d._status !== 200) { msg($('pricingMsg'), 'bad', d.error || 'Nepavyko išsaugoti'); return; }
-        msg($('pricingMsg'), 'ok', 'Skaičiuoklės kainodara išsaugota. Nauji įkainiai taikomi Storno skaičiuoklėje.');
+        var extra = d.profileStatus === 'pending_review'
+          ? ' Profilis pateiktas administratoriaus patvirtinimui (pending_review) ir viešai bus matomas tik po patvirtinimo.'
+          : ' Nauji įkainiai taikomi Storno skaičiuoklėje.';
+        msg($('pricingMsg'), 'ok', 'Skaičiuoklės kainodara išsaugota.' + extra);
         loadProfile();
       }).finally(function () { btn.disabled = false; });
     });
   }
 
+  function saveProfileData(submitForReview) {
+    var f = $('profileForm');
+    if (!f) return;
+    var btn = submitForReview ? $('saveAndSubmitBtn') : $('saveProfileBtn');
+    if (btn) btn.disabled = true;
+    api('/api/partner/profile', {
+      method: 'POST',
+      body: {
+        name: f.elements.name.value.trim(),
+        legalForm: f.elements.legalForm.value,
+        companyCode: f.elements.companyCode.value.trim(),
+        vatCode: f.elements.vatCode.value.trim(),
+        address: f.elements.address.value.trim(),
+        representative: f.elements.representative.value.trim(),
+        position: f.elements.position.value.trim(),
+        basis: f.elements.basis.value.trim(),
+        phone: f.elements.phone.value.trim(),
+        bankAccount: f.elements.bankAccount.value.trim(),
+        notifyEmails: f.elements.notifyEmails.value,
+        submitForReview: !!submitForReview,
+        profile: {
+          tag: f.elements.tag.value.trim(),
+          desc: f.elements.desc.value.trim(),
+          summary: f.elements.summary.value.trim(),
+          features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
+          software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+          legalForms: f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+        },
+      },
+    }).then(function (d) {
+      if (d._status !== 200) {
+        var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
+        msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
+        return;
+      }
+      msg($('profileMsg'), 'ok', submitForReview
+        ? 'Profilis išsaugotas ir pateiktas Storno administratoriaus patvirtinimui (pending_review).'
+        : 'Profilis ir rekvizitai išsaugoti.');
+      loadProfile();
+    }).finally(function () { if (btn) btn.disabled = false; });
+  }
+
   if ($('profileForm')) {
     $('profileForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      var f = $('profileForm');
-      var btn = $('saveProfileBtn'); btn.disabled = true;
-      api('/api/partner/profile', {
-        method: 'POST',
-        body: {
-          name: f.elements.name.value.trim(),
-          legalForm: f.elements.legalForm.value,
-          companyCode: f.elements.companyCode.value.trim(),
-          vatCode: f.elements.vatCode.value.trim(),
-          address: f.elements.address.value.trim(),
-          representative: f.elements.representative.value.trim(),
-          position: f.elements.position.value.trim(),
-          basis: f.elements.basis.value.trim(),
-          phone: f.elements.phone.value.trim(),
-          bankAccount: f.elements.bankAccount.value.trim(),
-          notifyEmails: f.elements.notifyEmails.value,
-          active: f.elements.active.checked,
-          profile: {
-            tag: f.elements.tag.value.trim(),
-            desc: f.elements.desc.value.trim(),
-            summary: f.elements.summary.value.trim(),
-            features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-            software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
-            legalForms: f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
-          },
-        },
-      }).then(function (d) {
-        if (d._status !== 200) {
-          var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
-          msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
-          return;
-        }
-        msg($('profileMsg'), 'ok', 'Profilis ir rekvizitai išsaugoti.');
-        loadProfile();
-      }).finally(function () { btn.disabled = false; });
+      saveProfileData(false);
+    });
+  }
+  if ($('saveAndSubmitBtn')) {
+    $('saveAndSubmitBtn').addEventListener('click', function () {
+      saveProfileData(true);
     });
   }
 

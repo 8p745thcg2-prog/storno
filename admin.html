@@ -72,16 +72,16 @@
     <h1 style="margin-bottom:18px">Administratoriaus skydelis</h1>
 
     <div class="kpi-grid">
-      <div class="kpi-card"><span>Aktyvūs buhalteriai</span><strong id="kpiPartners">–</strong><small id="kpiPartnersSub">–</small></div>
-      <div class="kpi-card"><span>Užklausos / sutartys</span><strong id="kpiRequests">–</strong><small id="kpiRequestsSub">–</small></div>
-      <div class="kpi-card"><span>Apmokėti komisiniai</span><strong id="kpiCommPaid">–</strong><small id="kpiCommSub">–</small></div>
+      <div class="kpi-card"><span>Paskelbti buhalteriai</span><strong id="kpiPartners">–</strong><small id="kpiPartnersSub">–</small></div>
+      <div class="kpi-card"><span>Sutartys (užrak. / atrak.)</span><strong id="kpiRequests">–</strong><small id="kpiRequestsSub">–</small></div>
+      <div class="kpi-card"><span>Apmokėti komisiniai (30–100 €)</span><strong id="kpiCommPaid">–</strong><small id="kpiCommSub">–</small></div>
       <div class="kpi-card"><span>30 d. grąžinimo prašymai</span><strong id="kpiRefunds">–</strong><small id="kpiRefundsSub">–</small></div>
     </div>
 
     <div class="tabs-bar">
       <button id="tab-req" class="tab-btn active" type="button">Užklausos ir sutartys</button>
-      <button id="tab-part" class="tab-btn" type="button">Buhalteriai, kainodara ir sutartys</button>
-      <button id="tab-comm" class="tab-btn" type="button">Komisiniai (30–100 €) ir 30 d. grąžinimai</button>
+      <button id="tab-part" class="tab-btn" type="button">Buhalterių profilių tvirtinimas</button>
+      <button id="tab-comm" class="tab-btn" type="button">Komisiniai (30–100 €), atrakinimas ir grąžinimai</button>
     </div>
 
     <div id="pane-req">
@@ -98,7 +98,7 @@
       <div class="split-grid">
         <div class="table-scroll">
           <table class="data-table">
-            <thead><tr><th>Nr.</th><th>Buhalteris</th><th>Sutartis</th><th>Kaina → Komisinis</th><th>Būsena</th><th>30 d. grąž.</th></tr></thead>
+            <thead><tr><th>Nr.</th><th>Buhalteris</th><th>Sutartis</th><th>Kaina → Komisinis</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. grąž.</th></tr></thead>
             <tbody id="reqRows"></tbody>
           </table>
         </div>
@@ -107,15 +107,24 @@
     </div>
 
     <div id="pane-part" hidden>
-      <div class="toolbar-inline"><button id="newPartner" class="btn sm" type="button">+ Naujas buhalteris / įmonė</button></div>
+      <div class="toolbar-inline">
+        <select id="fProfileStatus">
+          <option value="">Visos profilių būsenos</option>
+          <option value="pending_review">Laukia patvirtinimo (pending_review)</option>
+          <option value="published">Patvirtinti ir paskelbti (published)</option>
+          <option value="draft">Juodraštis (draft)</option>
+          <option value="rejected">Grąžinti pataisymams (rejected)</option>
+        </select>
+        <button id="newPartner" class="btn sm" type="button">+ Naujas buhalteris / įmonė</button>
+      </div>
       <div class="split-grid">
         <div class="table-scroll">
           <table class="data-table">
-            <thead><tr><th>Buhalteris / įmonė</th><th>Sutartis</th><th>IV / MB bazė</th><th>Rodomas</th><th>Lauk. / Apm.</th><th>Vėl. 30d.</th></tr></thead>
+            <thead><tr><th>Buhalteris / įmonė</th><th>Sutartis</th><th>IV / MB bazė</th><th>Profilio būsena</th><th>Lauk. / Apm.</th><th>Vėl. 30d.</th></tr></thead>
             <tbody id="partRows"></tbody>
           </table>
         </div>
-        <div class="card" id="partDetail"><p>Pasirinkite buhalterį arba sukurkite naują paskyrą.</p></div>
+        <div class="card" id="partDetail"><p>Pasirinkite buhalterį kairėje profilio tvirtinimui (pending_review → published) arba sukurkite naują paskyrą.</p></div>
       </div>
     </div>
 
@@ -123,7 +132,7 @@
       <div class="msg" id="commMsg" style="margin-bottom:14px"></div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>Sutarties Nr.</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis (30–100 €)</th><th>Mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
+          <thead><tr><th>Sutarties Nr.</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis (30–100 €)</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
           <tbody id="commRows"></tbody>
         </table>
       </div>

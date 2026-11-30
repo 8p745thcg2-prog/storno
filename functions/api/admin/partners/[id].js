@@ -3,7 +3,9 @@ import { json, notFound, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers } from '../../../_lib/partner-admin.js';
 import { sanitizePricing } from '../../../_lib/pricing.js';
 
-// POST /api/admin/partners/:id – atnaujina buhalterio profilį, kainodarą, sutarties tipą ir naudotojus.
+const VALID_PROFILE_STATUSES = ['draft', 'pending_review', 'published', 'rejected'];
+
+// POST /api/admin/partners/:id – atnaujina buhalterio profilį, kainodarą, sutarties tipą, tvirtinimo būseną ir naudotojus.
 export async function onRequestPost({ request, env, params }) {
   const { session, error } = await requireAdmin(request, env, { write: true });
   if (error) return error;
@@ -30,26 +32,37 @@ export async function onRequestPost({ request, env, params }) {
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
 
   const d = v.data;
+  const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
+  let nextStatus = currentStatus;
+  if (VALID_PROFILE_STATUSES.includes(body.profileStatus)) {
+    nextStatus = body.profileStatus;
+  } else if (body.active !== undefined) {
+    nextStatus = d.active ? 'published' : (currentStatus === 'published' ? 'pending_review' : currentStatus);
+  }
+  const nextActive = nextStatus === 'published' ? 1 : 0;
+  const reviewedAt = nextStatus !== currentStatus ? new Date().toISOString() : existing.reviewed_at;
+
   await env.DB.prepare(
     `UPDATE partners
         SET name = ?, legal_form = ?, company_code = ?, vat_code = ?, address = ?,
             representative = ?, position = ?, basis = ?, phone = ?, bank_account = ?,
-            notify_emails = ?, profile = ?, pricing = ?, contract_mode = ?, active = ?
+            notify_emails = ?, profile = ?, pricing = ?, contract_mode = ?,
+            active = ?, profile_status = ?, reviewed_at = ?
       WHERE id = ?`
   ).bind(
     d.name, d.legalForm, d.companyCode || null, d.vatCode || null, d.address || null,
     d.representative || null, d.position || null, d.basis || null, d.phone || null, d.bankAccount || null,
     JSON.stringify(d.notifyEmails), JSON.stringify(d.profile), JSON.stringify(d.pricing || sanitizePricing({})),
-    d.contractMode, d.active, params.id
+    d.contractMode, nextActive, nextStatus, reviewedAt || null, params.id
   ).run();
 
   if (body.userEmails !== undefined) {
     const u = await syncUsers(env, params.id, d.userEmails);
     if (u.error) {
       await audit(env, { actorType: 'admin', actorId: session.adminId, action: 'partner_updated', objectType: 'partner', objectId: params.id, request });
-      return json({ ok: true, warning: u.error });
+      return json({ ok: true, profileStatus: nextStatus, warning: u.error });
     }
   }
   await audit(env, { actorType: 'admin', actorId: session.adminId, action: 'partner_updated', objectType: 'partner', objectId: params.id, request });
-  return json({ ok: true });
+  return json({ ok: true, profileStatus: nextStatus });
 }

@@ -1,9 +1,11 @@
-import { requirePartner } from '../../_lib/partner.js';
+import { requirePartner, PROFILE_STATUS_LABELS } from '../../_lib/partner.js';
 import { validatePartner } from '../../_lib/partner-admin.js';
 import { sanitizePricing, STORNO_CALCULATOR_VARIABLES } from '../../_lib/pricing.js';
+import { adminEmails } from '../../_lib/admin-auth.js';
+import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
 import { json, readJson, audit } from '../../_lib/http.js';
 
-// GET /api/partner/profile – buhalterio paskyros profilis, rekvizitai, kainodara ir sutarties nustatymai.
+// GET /api/partner/profile – buhalterio paskyros profilis, rekvizitai, kainodara, sutarties nustatymai ir tvirtinimo būsena.
 export async function onRequestGet({ request, env }) {
   const { session, error } = await requirePartner(request, env);
   if (error) return error;
@@ -11,7 +13,7 @@ export async function onRequestGet({ request, env }) {
   const p = await env.DB.prepare(
     `SELECT id, name, legal_form, company_code, vat_code, address, representative, position, basis,
             phone, bank_account, notify_emails, profile, pricing, contract_mode,
-            template_name, template_sha256, active, created_at
+            template_name, template_sha256, active, profile_status, review_submitted_at, reviewed_at, review_note, created_at
        FROM partners WHERE id = ?`
   ).bind(session.partnerId).first();
   if (!p) return json({ error: 'Profilis nerastas' }, 404);
@@ -22,6 +24,8 @@ export async function onRequestGet({ request, env }) {
   try { profile = JSON.parse(p.profile || '{}'); } catch { profile = {}; }
   try { pricing = JSON.parse(p.pricing || '{}'); } catch { pricing = {}; }
   try { notifyEmails = JSON.parse(p.notify_emails || '[]'); } catch { notifyEmails = []; }
+
+  const profileStatus = p.profile_status || (p.active ? 'published' : 'draft');
 
   return json({
     id: p.id,
@@ -42,13 +46,19 @@ export async function onRequestGet({ request, env }) {
     contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
     templateName: p.template_name || null,
     templateSha256: p.template_sha256 || null,
-    active: !!p.active,
+    active: !!(p.active && profileStatus === 'published'),
+    profileStatus,
+    profileStatusLabel: PROFILE_STATUS_LABELS[profileStatus] || profileStatus,
+    reviewSubmittedAt: p.review_submitted_at || null,
+    reviewedAt: p.reviewed_at || null,
+    reviewNote: p.review_note || null,
     createdAt: p.created_at,
     calculatorVariables: STORNO_CALCULATOR_VARIABLES,
   });
 }
 
 // POST /api/partner/profile – atnaujina profilį, rekvizitus, skaičiuoklės kainodarą ir sutarties pasirinkimą.
+// Viešas paskelbimas (published / active = 1) įjungiamas TIK administratoriui patvirtinus profilį.
 export async function onRequestPost({ request, env }) {
   const { session, error } = await requirePartner(request, env, { write: true });
   if (error) return error;
@@ -59,6 +69,7 @@ export async function onRequestPost({ request, env }) {
   const existing = await env.DB.prepare('SELECT * FROM partners WHERE id = ?').bind(session.partnerId).first();
   if (!existing) return json({ error: 'Profilis nerastas' }, 404);
 
+  const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
   const v = validatePartner({
     name: body.name ?? existing.name,
     legalForm: body.legalForm ?? existing.legal_form,
@@ -75,18 +86,40 @@ export async function onRequestPost({ request, env }) {
     contractMode: body.contractMode ?? existing.contract_mode,
     profile: body.profile !== undefined ? body.profile : JSON.parse(existing.profile || '{}'),
     pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
-    active: body.active !== undefined ? body.active : !!existing.active,
+    // Buhalteris negali pats įjungti viešo rodymo – išlaikome tik esamą patvirtintą būseną.
+    active: currentStatus === 'published' && !!existing.active,
   });
 
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
 
-  // Jei pasirinkta „custom_pdf“ ir norima aktyvuoti rodymą, rekomenduojame turėti įkeltą PDF (leidžiame išsaugoti juodraštį).
   const d = v.data;
+  const wantsSubmit = body.submitForReview === true;
+  const pricingUpdated = body.pricing !== undefined;
+  let nextStatus = currentStatus;
+  let nextActive = currentStatus === 'published' && existing.active ? 1 : 0;
+  let reviewSubmittedAt = existing.review_submitted_at || null;
+  let reviewNote = existing.review_note || null;
+  let submittedNow = false;
+
+  if (wantsSubmit && d.contractMode === 'custom_pdf' && !existing.template_name) {
+    return json({ error: 'Pasirinkus savo sąlygų režimą, prieš pateikiant profilį patvirtinimui reikia įkelti PDF failą.' }, 422);
+  }
+
+  // Suvedus kainodarą juodraštyje arba aiškiai pateikus tvirtinimui, profilis pereina į pending_review (dar nerodomas viešai).
+  if (currentStatus !== 'published' && (wantsSubmit || (currentStatus === 'draft' && pricingUpdated))) {
+    nextStatus = 'pending_review';
+    nextActive = 0;
+    reviewSubmittedAt = new Date().toISOString();
+    if (wantsSubmit) reviewNote = null;
+    submittedNow = currentStatus !== 'pending_review' || wantsSubmit;
+  }
+
   await env.DB.prepare(
     `UPDATE partners
         SET name = ?, legal_form = ?, company_code = ?, vat_code = ?, address = ?,
             representative = ?, position = ?, basis = ?, phone = ?, bank_account = ?,
-            notify_emails = ?, profile = ?, pricing = ?, contract_mode = ?, active = ?
+            notify_emails = ?, profile = ?, pricing = ?, contract_mode = ?,
+            active = ?, profile_status = ?, review_submitted_at = ?, review_note = ?
       WHERE id = ?`
   ).bind(
     d.name, d.legalForm, d.companyCode || null, d.vatCode || null, d.address || null,
@@ -95,16 +128,37 @@ export async function onRequestPost({ request, env }) {
     JSON.stringify(d.profile),
     JSON.stringify(d.pricing),
     d.contractMode,
-    d.active,
+    nextActive,
+    nextStatus,
+    reviewSubmittedAt,
+    reviewNote,
     session.partnerId
   ).run();
 
-  await audit(env, { actorType: 'partner', actorId: session.userId, action: 'partner_profile_updated', objectType: 'partner', objectId: session.partnerId, request });
+  await audit(env, {
+    actorType: 'partner',
+    actorId: session.userId,
+    action: submittedNow ? 'partner_submitted_for_review' : 'partner_profile_updated',
+    objectType: 'partner',
+    objectId: session.partnerId,
+    request,
+  });
+
+  if (submittedNow) {
+    await sendMail(env, {
+      to: adminEmails(env),
+      idempotencyKey: `profile-review-${session.partnerId}-${reviewSubmittedAt}`,
+      ...profileSubmittedAdminMail({ partnerName: d.name, email: session.email }),
+    }).catch(() => {});
+  }
 
   return json({
     ok: true,
     contractMode: d.contractMode,
-    active: !!d.active,
+    active: !!nextActive,
+    profileStatus: nextStatus,
+    profileStatusLabel: PROFILE_STATUS_LABELS[nextStatus] || nextStatus,
+    reviewSubmittedAt,
     pricing: d.pricing,
   });
 }

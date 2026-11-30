@@ -10,7 +10,7 @@ export async function onRequestGet({ env }) {
         `SELECT id, name, legal_form, company_code, vat_code, address, representative, position, basis, phone,
                 profile, pricing, contract_mode, template_name, template_sha256
            FROM partners
-          WHERE active = 1
+          WHERE active = 1 AND profile_status = 'published'
           ORDER BY created_at DESC`
       ).all();
       for (const p of results) {

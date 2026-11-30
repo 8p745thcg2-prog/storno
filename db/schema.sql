@@ -21,11 +21,15 @@ CREATE TABLE IF NOT EXISTS partners (
   criteria        TEXT NOT NULL DEFAULT '{}',   -- JSON: kokių klientų neaptarnauja
   pricing         TEXT NOT NULL DEFAULT '{}',   -- JSON: Storno skaičiuoklės kintamųjų kainodara
   contract_mode   TEXT NOT NULL DEFAULT 'standard' CHECK (contract_mode IN ('standard','custom_pdf')),
-  template_key    TEXT,                         -- R2 kelias iki buhalterio įkelto PDF
-  template_name   TEXT,                         -- Originalus įkelto PDF failo pavadinimas
-  template_sha256 TEXT,                         -- Įkelto PDF SHA-256 kontrolinė suma
-  active          INTEGER NOT NULL DEFAULT 0,
-  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  template_key        TEXT,                         -- R2 kelias iki buhalterio įkelto PDF
+  template_name       TEXT,                         -- Originalus įkelto PDF failo pavadinimas
+  template_sha256     TEXT,                         -- Įkelto PDF SHA-256 kontrolinė suma
+  profile_status      TEXT NOT NULL DEFAULT 'draft' CHECK (profile_status IN ('draft','pending_review','published','rejected')),
+  review_submitted_at TEXT,
+  reviewed_at         TEXT,
+  review_note         TEXT,
+  active              INTEGER NOT NULL DEFAULT 0,
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
 CREATE TABLE IF NOT EXISTS partner_users (

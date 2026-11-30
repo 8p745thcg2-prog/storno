@@ -1,20 +1,30 @@
-// Storno platformos naujų funkcijų testai:
+// Storno platformos funkcijų testai:
 // 1) Komisinio formulė (30–100 €)
 // 2) Buhalterio registracija su 6 skaitmenų Resend kodu + Bearer sesija (be slapukų)
-// 3) Profilio, skaičiuoklės kintamųjų kainodaros ir savo PDF įkėlimas
-// 4) Kliento pasirašymas su Custom PDF + Storno užsakymo priedu (/EmbeddedFiles)
-// 5) /api/providers sujungia aktyvius D1 buhalterius su katalogu
+// 3) Profilis pradedamas kaip draft -> suvedus kainas pereina į pending_review (buhalteris negali pats paskelbti)
+// 4) Viešas paskelbimas (published) ir matomumas /api/providers įjungiamas TIK administratoriui patvirtinus
+// 5) Kliento pasirašymas su Custom PDF + Storno užsakymo priedu (/EmbeddedFiles)
+// 6) Komisinio atrakinimo logika (kaip 2UNO): iki apmokėjimo kliento kontaktai ir PDF užrakinti, atrakinami tik po apmokėjimo (su 30 d. grąžinimu)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { b64encode } from '../functions/_lib/crypto.js';
+import { b64encode, sha256Hex } from '../functions/_lib/crypto.js';
 import { calculateCommissionEur, calculateQuote } from '../functions/_lib/pricing.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
 import { onRequestPost as verify } from '../functions/api/partner/verify.js';
 import { onRequestGet as getProfile, onRequestPost as saveProfile } from '../functions/api/partner/profile.js';
 import { onRequestPost as uploadTpl } from '../functions/api/partner/contract-template.js';
+import { onRequestGet as listPartnerReqs } from '../functions/api/partner/requests/index.js';
+import { onRequestGet as getPartnerReq } from '../functions/api/partner/requests/[id]/index.js';
+import { onRequestPost as downloadLink } from '../functions/api/partner/requests/[id]/download-link.js';
+import { onRequestPost as payTest } from '../functions/api/partner/requests/[id]/pay-test.js';
+import { onRequestPost as refundRequest } from '../functions/api/partner/requests/[id]/refund-request.js';
 import { onRequestGet as getProviders } from '../functions/api/providers/index.js';
 import { onRequestPost as createRequest } from '../functions/api/requests.js';
+import { onRequestPost as reviewPartner } from '../functions/api/admin/partners/[id]/review.js';
+import { onRequestGet as adminOverview } from '../functions/api/admin/overview.js';
+import { onRequestGet as adminRequests } from '../functions/api/admin/requests/index.js';
+import { onRequestPost as adminRefund } from '../functions/api/admin/requests/[id]/refund.js';
 
 // 1. Komisinio taisyklė: min 30 €, max 100 €, tarp jų – tiksli 1 mėn. kliento kaina
 assert.equal(calculateCommissionEur(20), 30);
@@ -33,7 +43,7 @@ const qMbVat = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_v
 assert.equal(qMbVat.monthly, 120);
 assert.equal(qMbVat.commissionEur, 100);
 
-// 3. Pilnas buhalterio registracijos, PDF įkėlimo ir kliento sutarties ciklas
+// 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));
 const stmt = (sql) => ({
@@ -50,7 +60,7 @@ const CONTRACTS = {
   async get(k) { const v = r2.get(k); return v ? { arrayBuffer: async () => v.slice().buffer } : null; },
   async delete(k) { r2.delete(k); },
 };
-const env = { APP_ENV: 'test', DB, CONTRACTS, MASTER_KEY: b64encode(crypto.getRandomValues(new Uint8Array(32))) };
+const env = { APP_ENV: 'test', ADMIN_EMAILS: 'info@storno.lt', DB, CONTRACTS, MASTER_KEY: b64encode(crypto.getRandomValues(new Uint8Array(32))) };
 const O = 'https://storno.lt';
 const req = (path, { method = 'GET', body, token } = {}) => new Request(O + path, {
   method,
@@ -58,7 +68,14 @@ const req = (path, { method = 'GET', body, token } = {}) => new Request(O + path
   body: body ? JSON.stringify(body) : undefined,
 });
 
-// Registracija
+// Sukuriame aktyvią administratoriaus sesiją testui
+const adminToken = b64encode(crypto.getRandomValues(new Uint8Array(32)));
+sqlite.prepare("INSERT INTO admin_users (id, email) VALUES ('adm1', 'info@storno.lt')").run();
+sqlite.prepare("INSERT INTO sessions (id, user_id, role, expires_at, mfa_ok) VALUES (?, 'adm1', 'admin', '2030-01-01T00:00:00Z', 1)").run(
+  await sha256Hex(new TextEncoder().encode(adminToken))
+);
+
+// Registracija -> profilis pradedamas kaip draft (active = 0)
 const regRes = await register({
   env,
   request: req('/api/partner/register', {
@@ -85,7 +102,15 @@ assert.equal(verRes.headers.get('Set-Cookie'), null);
 const { token, partnerId } = await verRes.json();
 assert.ok(token && partnerId);
 
-// Profilio ir kainodaros išsaugojimas + aktyvavimas
+// Ką tik užsiregistravęs buhalteris yra draft ir NERODOMAS /api/providers
+let prof = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
+assert.equal(prof.profileStatus, 'draft');
+assert.equal(prof.active, false);
+let provs = await (await getProviders({ env })).json();
+assert.equal(provs.providers.some((p) => p.id === partnerId), false);
+
+// Buhalteris suveda kainas ir bando pats įjungti active: true -> negali savarankiškai paskelbti!
+// Būsena tampa pending_review, active lieka false, viešame sąraše vis dar NERODOMAS.
 const saveRes = await saveProfile({
   env,
   request: req('/api/partner/profile', {
@@ -93,11 +118,52 @@ const saveRes = await saveProfile({
     token,
     body: {
       active: true,
+      profileStatus: 'published',
       pricing: { model: 'package', minimum: 35, baseByForm: { iv_no_vat: 39, iv_vat: 64, mb_no_vat: 89, mb_vat: 119 } },
     },
   }),
 });
 assert.equal(saveRes.status, 200);
+const saveData = await saveRes.json();
+assert.equal(saveData.profileStatus, 'pending_review');
+assert.equal(saveData.active, false);
+
+provs = await (await getProviders({ env })).json();
+assert.equal(provs.providers.some((p) => p.id === partnerId), false);
+
+// Nepaskelbtam buhalteriui negalima pateikti viešos kliento sutarties
+const blockedSign = await createRequest({
+  env,
+  request: req('/api/requests', {
+    method: 'POST',
+    body: {
+      partnerId,
+      providerName: 'Ona Buhalterė (IV)',
+      contractMode: 'custom_pdf',
+      priceEur: 64,
+      summary: { legalForm: 'Individuali veikla', vat: 'Taip', employees: 0, invoices: 8 },
+      client: {
+        name: 'Jonas Klientas',
+        code: '1234567',
+        address: 'Vilniaus g. 10, Vilnius',
+        representative: 'Jonas Klientas',
+        position: 'Individualios veiklos vykdytojas',
+        basis: 'individualios veiklos pažymą',
+        email: 'jonas@klientas.lt',
+      },
+      signature: { fullName: 'Jonas Klientas', consent: true },
+    },
+  }),
+});
+assert.equal(blockedSign.status, 403);
+
+// Administratorius negali paskelbti custom_pdf profilio, kol neįkeltas PDF
+const pubBeforePdf = await reviewPartner({
+  env,
+  params: { id: partnerId },
+  request: req(`/api/admin/partners/${partnerId}/review`, { method: 'POST', token: adminToken, body: { action: 'publish' } }),
+});
+assert.equal(pubBeforePdf.status, 422);
 
 // Savo sąlygų PDF įkėlimas
 const fakePdf = Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n').toString('base64');
@@ -114,16 +180,32 @@ const upData = await upRes.json();
 assert.equal(upData.templateName, 'onos-salygos.pdf');
 assert.ok(r2.has(`templates/${partnerId}.pdf`));
 
-// Profilio nuskaitymas
-const prof = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
-assert.equal(prof.contractMode, 'custom_pdf');
+// Administratorius suvestinėje mato 1 profilį, laukiantį patvirtinimo (pending_review)
+const ovBefore = await (await adminOverview({ env, request: req('/api/admin/overview', { token: adminToken }) })).json();
+assert.equal(ovBefore.partners.pendingReview, 1);
+assert.equal(ovBefore.partners.published, 0);
+
+// Administratorius patvirtina ir paskelbia profilį (pending_review -> published)
+const pubRes = await reviewPartner({
+  env,
+  params: { id: partnerId },
+  request: req(`/api/admin/partners/${partnerId}/review`, { method: 'POST', token: adminToken, body: { action: 'publish', note: 'Patvirtinta' } }),
+});
+assert.equal(pubRes.status, 200);
+const pubData = await pubRes.json();
+assert.equal(pubData.profileStatus, 'published');
+assert.equal(pubData.active, true);
+
+// Tik dabar profilis atsiranda viešame /api/providers sąraše ir skaičiuoklėje!
+prof = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
+assert.equal(prof.profileStatus, 'published');
+assert.equal(prof.active, true);
 assert.equal(prof.pricing.baseByForm.iv_no_vat, 39);
 
-// /api/providers grąžina ką tik aktyvuotą buhalterį kartu su katalogu
-const provs = await (await getProviders({ env })).json();
+provs = await (await getProviders({ env })).json();
 assert.ok(provs.providers.some((p) => p.id === partnerId && p.contractMode === 'custom_pdf'));
 
-// Klientas pasirašo sutartį su šiuo buhalteriu -> sugeneruojamas Užsakymo priedas su įterptu PDF + 64 € komisinis
+// Klientas pasirašo sutartį su patvirtintu buhalteriu -> Užsakymo priedas + įterptas PDF + 64 € komisinis
 const signRes = await createRequest({
   env,
   request: req('/api/requests', {
@@ -152,4 +234,57 @@ const signData = await signRes.json();
 assert.equal(signData.contractMode, 'custom_pdf');
 assert.equal(signData.commissionEur, 64);
 
-console.log('Visi Storno platformos testai praėjo');
+const partnerList = await (await listPartnerReqs({ env, request: req('/api/partner/requests', { token }) })).json();
+assert.equal(partnerList.requests.length, 1);
+const reqId = partnerList.requests[0].id;
+assert.ok(reqId);
+
+// Komisinio atrakinimo patikra (kaip 2UNO): PRIEŠ apmokėjimą užklausa UŽRAKINTA (nėra kliento duomenų, negalima atsisiųsti PDF)
+const lockedReq = await (await getPartnerReq({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}`, { token }) })).json();
+assert.equal(lockedReq.status, 'laukia_apmokejimo');
+assert.equal(lockedReq.unlocked, false);
+assert.equal(lockedReq.client, undefined);
+assert.equal(lockedReq.commissionEur, 64);
+
+const lockedDl = await downloadLink({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}/download-link`, { method: 'POST', token }) });
+assert.equal(lockedDl.status, 403);
+
+// Administratoriaus skydelyje matoma užrakinta būsena
+const adminReqsBefore = await (await adminRequests({ env, request: req('/api/admin/requests', { token: adminToken }) })).json();
+assert.equal(adminReqsBefore.requests[0].unlocked, false);
+assert.match(adminReqsBefore.requests[0].unlockStatusLabel, /Užrakinta/);
+
+// Po komisinio apmokėjimo (pay-test) – kliento duomenys ir PDF ATRAKINAMI + įsigalioja 30 d. grąžinimo garantija
+const paidRes = await payTest({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}/pay-test`, { method: 'POST', token }) });
+assert.equal(paidRes.status, 200);
+const paidData = await paidRes.json();
+assert.equal(paidData.status, 'apmoketa');
+assert.equal(paidData.unlocked, true);
+assert.equal(paidData.client.email, 'jonas@klientas.lt');
+assert.equal(paidData.canRequestRefund, true);
+assert.ok(paidData.refundDeadlineAt);
+
+const unlockedDl = await downloadLink({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}/download-link`, { method: 'POST', token }) });
+assert.equal(unlockedDl.status, 200);
+
+// Administratoriaus skydelyje matoma atrakinta būsena ir 64 € apmokėtas komisinis
+const adminReqsAfter = await (await adminRequests({ env, request: req('/api/admin/requests', { token: adminToken }) })).json();
+assert.equal(adminReqsAfter.requests[0].unlocked, true);
+assert.match(adminReqsAfter.requests[0].unlockStatusLabel, /Atrakinta/);
+
+// 30 d. grąžinimo prašymas ir administratoriaus patvirtinimas
+const refReqRes = await refundRequest({
+  env,
+  params: { id: reqId },
+  request: req(`/api/partner/requests/${reqId}/refund-request`, { method: 'POST', token, body: { reason: 'Klientas pasitraukė per 30 dienų' } }),
+});
+assert.equal(refReqRes.status, 200);
+const refAppRes = await adminRefund({
+  env,
+  params: { id: reqId },
+  request: req(`/api/admin/requests/${reqId}/refund`, { method: 'POST', token: adminToken, body: { action: 'approve', reason: 'Patvirtinta 30 d. garantija' } }),
+});
+assert.equal(refAppRes.status, 200);
+assert.equal((await refAppRes.json()).status, 'grazinta');
+
+console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

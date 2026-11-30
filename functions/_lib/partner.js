@@ -25,6 +25,21 @@ export const REFUND_LABELS = {
   rejected: 'Atmesta',
 };
 
+export const PROFILE_STATUS_LABELS = {
+  draft: 'Juodraštis (nerodomas)',
+  pending_review: 'Laukia patvirtinimo',
+  published: 'Patvirtintas ir paskelbtas',
+  rejected: 'Grąžintas pataisymams',
+};
+
+export function unlockStatusLabel(status) {
+  if (UNLOCKED.includes(status)) return 'Atrakinta – apmokėta';
+  if (status === 'laukia_apmokejimo') return 'Užrakinta – laukia apmokėjimo';
+  if (status === 'grazinta') return 'Grąžinta (30 d. garantija)';
+  if (status === 'laukia_kliento_paraso') return 'Laukia kliento parašo';
+  return STATUS_LABELS[status] || status;
+}
+
 // Grąžina sesiją arba atsakymą su klaida (401/403).
 export async function requirePartner(request, env, { write = false } = {}) {
   if (write && !sameOrigin(request)) return { error: json({ error: 'Draudžiama' }, 403) };

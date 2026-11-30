@@ -73,7 +73,18 @@
   <section id="appView" hidden>
     <div class="eyebrow">Buhalterio darbo erdvė</div>
     <h1 style="margin-bottom:6px">Jūsų Storno paskyra</h1>
-    <p class="lead" style="margin-bottom:20px">Valdykite kliento užklausas, savo profilį, kainas Storno skaičiuoklėje ir sutarties pasirinkimą. Mėnesinio abonemento nėra – komisinis 30–100 € mokamas tik už pasirašytą klientą.</p>
+    <p class="lead" style="margin-bottom:16px">Valdykite kliento užklausas, savo profilį, kainas Storno skaičiuoklėje ir sutarties pasirinkimą. Mėnesinio abonemento nėra – komisinis 30–100 € mokamas tik už pasirašytą klientą.</p>
+
+    <div class="notice-box" id="profileStatusBanner" style="margin-bottom:18px" hidden>
+      <div class="actions-row" style="justify-content:space-between;align-items:center;margin-top:0">
+        <div>
+          <span class="badge off" id="profileStatusBadge">Juodraštis</span>
+          <p id="profileStatusText" style="margin:6px 0 0"></p>
+        </div>
+        <button type="button" class="btn accent sm" id="submitReviewBtn" hidden>Pateikti profilį patvirtinimui</button>
+      </div>
+      <div class="msg" id="reviewActionMsg"></div>
+    </div>
 
     <div class="tabs-bar" role="tablist">
       <button type="button" class="tab-btn active" id="tab-requests">Klientų užklausos ir sutartys</button>
@@ -127,12 +138,12 @@
             </div>
           </div>
 
-          <label class="checkbox-row" style="margin-top:16px">
-            <input type="checkbox" name="active">
-            <span><strong>Rodyti mano profilį klientams Storno skaičiuoklėje</strong></span>
-          </label>
+          <div class="notice-box" style="margin-top:16px">
+            <strong>Viešo paskelbimo tvarka:</strong> užpildžius profilį ir suvedus kainas, profilis pereina į būseną <em>Laukia patvirtinimo</em> ir viešame 4 stulpelių sąraše bei skaičiuoklėje rodomas tik po Storno administratoriaus patvirtinimo.
+          </div>
           <div class="actions-row">
             <button type="submit" class="btn" id="saveProfileBtn">Išsaugoti profilį</button>
+            <button type="button" class="btn accent" id="saveAndSubmitBtn" hidden>Išsaugoti ir pateikti patvirtinimui</button>
           </div>
           <div class="msg" id="profileMsg"></div>
         </form>

@@ -1,5 +1,5 @@
 import { requireAdmin } from '../../../_lib/admin-auth.js';
-import { STATUS_LABELS, REFUND_LABELS, commissionEurForRequest } from '../../../_lib/partner.js';
+import { STATUS_LABELS, REFUND_LABELS, UNLOCKED, unlockStatusLabel, commissionEurForRequest } from '../../../_lib/partner.js';
 import { json } from '../../../_lib/http.js';
 
 // GET /api/admin/requests?status=&partner=&refund= – visų užklausų, sutarčių, komisinio (30–100 €) ir 30 d. grąžinimų sąrašas.
@@ -34,6 +34,8 @@ export async function onRequestGet({ request, env }) {
       id: r.id,
       status: r.status,
       statusLabel: STATUS_LABELS[r.status] || r.status,
+      unlocked: UNLOCKED.includes(r.status),
+      unlockStatusLabel: unlockStatusLabel(r.status),
       number: JSON.parse(r.summary || '{}').number || '',
       priceEur: r.price_eur,
       commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur),

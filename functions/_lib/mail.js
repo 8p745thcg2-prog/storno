@@ -220,6 +220,42 @@ export function refundResolvedPartnerMail({ origin, requestId, number, approved,
   };
 }
 
+// Administratorei: buhalteris pateikė profilį ir kainodarą tvirtinimui (pending_review).
+export function profileSubmittedAdminMail({ partnerName, email }) {
+  return {
+    subject: `Naujas profilis laukia patvirtinimo: ${partnerName} – Storno`,
+    ...layout({
+      title: 'Buhalterio profilis pateiktas patvirtinimui',
+      lines: [
+        `Buhalteris / įmonė: ${partnerName}`,
+        `El. paštas: ${email}`,
+        'Profilis šiuo metu turi būseną „Laukia patvirtinimo“ (pending_review) ir viešame sąraše nerodomas.',
+        'Peržiūrėkite profilį, kainodarą bei sutarties pasirinkimą Storno administratoriaus skydelyje ir paskelbkite (published).',
+      ],
+    }),
+  };
+}
+
+// Buhalteriui: administratorė patvirtino (published) arba grąžino pataisymams (rejected) profilį.
+export function profileReviewedPartnerMail({ origin, partnerName, status, note }) {
+  const published = status === 'published';
+  return {
+    subject: published
+      ? 'Jūsų Storno profilis patvirtintas ir paskelbtas'
+      : 'Storno profilio peržiūros pastabos',
+    ...layout({
+      title: published ? 'Profilis patvirtintas ir rodomas klientams' : 'Reikalingi profilio patikslinimai',
+      lines: [
+        published
+          ? `Sveikiname, ${partnerName}! Jūsų profilis patvirtintas ir dabar rodomas klientams Storno skaičiuoklėje bei 4 stulpelių sąraše.`
+          : `Jūsų profilis (${partnerName}) šiuo metu dar nepaskelbtas.`,
+        ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
+      ],
+      button: { label: 'Atidaryti Storno paskyrą', url: `${origin}/partneris.html` },
+    }),
+  };
+}
+
 // Laukiančiųjų sąrašas: el. pašto patvirtinimas.
 export function waitlistConfirmMail(url) {
   return {

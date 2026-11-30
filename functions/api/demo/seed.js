@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env }) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Neteisingas el. paštas' }, 400);
 
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO partners (id, name, company_code, notify_emails, contract_mode, active) VALUES (?, 'UAB „Tiksli apskaita“', '300000000', ?, 'standard', 1)"
+    "INSERT OR IGNORE INTO partners (id, name, company_code, notify_emails, contract_mode, active, profile_status) VALUES (?, 'UAB „Tiksli apskaita“', '300000000', ?, 'standard', 1, 'published')"
   ).bind(DEMO_PARTNER_ID, JSON.stringify([email])).run();
   await env.DB.prepare('INSERT OR IGNORE INTO partner_users (id, partner_id, email) VALUES (?, ?, ?)').bind(randomId(), DEMO_PARTNER_ID, email).run();
   const owner = await env.DB.prepare('SELECT partner_id FROM partner_users WHERE email = ?').bind(email).first();

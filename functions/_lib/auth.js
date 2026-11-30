@@ -96,8 +96,8 @@ export async function registerPartnerAccount(env, input) {
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO partners
-        (id, name, legal_form, company_code, representative, position, basis, phone, notify_emails, profile, pricing, contract_mode, active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`
+        (id, name, legal_form, company_code, representative, position, basis, phone, notify_emails, profile, pricing, contract_mode, profile_status, active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 0)`
     ).bind(
       partnerId,
       name,
