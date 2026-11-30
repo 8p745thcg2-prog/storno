@@ -1,10 +1,10 @@
-// Administratoriaus prisijungimas: 1) vienkartinis kodas el. paštu, 2) kodas iš autentifikavimo programėlės (TOTP).
-// Administratoriai nustatomi aplinkos kintamuoju ADMIN_EMAILS (kableliais atskirti adresai).
+// Administratoriaus prisijungimas: 1) 6 skaitmenų kodas el. paštu (Resend), 2) TOTP kodas iš programėlės.
+// Sesijos veikia tik per Authorization: Bearer <token> (slapukai nenaudojami).
+// Administratoriai nustatomi aplinkos kintamuoju ADMIN_EMAILS (numatytasis adresas: info@storno.lt).
 import { sha256Hex, b64encode, safeEqual, encryptField, decryptField } from './crypto.js';
 import { json, sameOrigin } from './http.js';
-import { failsLastDay, DAY_LOCK_MSG } from './auth.js';
+import { failsLastDay, DAY_LOCK_MSG, readBearerToken } from './auth.js';
 
-export const ADMIN_COOKIE = '__Host-2uno_a';
 const PENDING_MINUTES = 10;   // laikas antram žingsniui
 const SESSION_HOURS = 8;
 const CODE_MINUTES = 10;
@@ -17,11 +17,11 @@ const plus = (min) => new Date(Date.now() + min * 60e3).toISOString();
 const norm = (e) => String(e || '').trim().toLowerCase();
 
 export function adminEmails(env) {
-  return String(env.ADMIN_EMAILS || 'viktorija@2uno.lt').split(',').map(norm).filter(Boolean);
+  return String(env.ADMIN_EMAILS || 'info@storno.lt').split(',').map(norm).filter(Boolean);
 }
 
 async function codeHash(env, email, code) {
-  return sha256Hex(enc.encode(`admin-login:${email}:${code}:${env.MASTER_KEY || ''}`));
+  return sha256Hex(enc.encode(`storno-admin-login:${email}:${code}:${env.MASTER_KEY || ''}`));
 }
 
 async function getOrCreateAdmin(env, email) {
@@ -45,7 +45,7 @@ async function fail(env, u) {
   return lock ? 'Per daug bandymų. Pabandykite po 15 min.' : 'Neteisingas kodas';
 }
 
-// 1 žingsnis: kodas el. paštu. Grąžina { ok, code? } – kodas tik tam, kad būtų išsiųstas.
+// 1 žingsnis: 6 skaitmenų kodas el. paštu per Resend.
 export async function createAdminCode(env, emailRaw) {
   const email = norm(emailRaw);
   const u = await getOrCreateAdmin(env, email);
@@ -59,7 +59,7 @@ export async function createAdminCode(env, emailRaw) {
   return { ok: true, code, adminId: u.id };
 }
 
-// Patikrina el. pašto kodą ir sukuria NEPATVIRTINTĄ sesiją (reikia antro žingsnio).
+// Patikrina el. pašto kodą ir sukuria NEPATVIRTINTĄ Bearer sesiją (reikia antro žingsnio).
 export async function verifyAdminCode(env, emailRaw, codeRaw) {
   const email = norm(emailRaw);
   const code = String(codeRaw || '').trim();
@@ -80,22 +80,10 @@ export async function verifyAdminCode(env, emailRaw, codeRaw) {
   return { token, adminId: u.id, needsSetup: !u.totp_secret_enc };
 }
 
-export function adminCookie(token, maxAgeSec = SESSION_HOURS * 3600) {
-  return `${ADMIN_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSec}`;
-}
-
-function readCookie(request, name) {
-  for (const part of (request.headers.get('Cookie') || '').split(/;\s*/)) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i) === name) return part.slice(i + 1);
-  }
-  return null;
-}
-
-// Grąžina { sessionId, adminId, email, mfaOk, hasTotp } arba null.
+// Grąžina { sessionId, adminId, email, mfaOk, hasTotp } arba null (tik per Authorization: Bearer).
 export async function getAdminSession(request, env) {
-  const token = readCookie(request, ADMIN_COOKIE);
-  if (!token || !/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null;
+  const token = readBearerToken(request);
+  if (!token) return null;
   const sid = await sha256Hex(enc.encode(token));
   const s = await env.DB.prepare(
     `SELECT s.id AS sessionId, s.mfa_ok AS mfaOk, a.id AS adminId, a.email, a.totp_secret_enc IS NOT NULL AS hasTotp
@@ -115,7 +103,7 @@ export async function requireAdmin(request, env, { write = false } = {}) {
 }
 
 export async function endAdminSession(request, env) {
-  const token = readCookie(request, ADMIN_COOKIE);
+  const token = readBearerToken(request);
   if (token) await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(await sha256Hex(enc.encode(token))).run();
 }
 
@@ -169,8 +157,8 @@ export async function startTotpSetup(env, s) {
   const secret = base32Encode(crypto.getRandomValues(new Uint8Array(20)));
   await env.DB.prepare('UPDATE admin_users SET totp_pending_enc = ? WHERE id = ?')
     .bind(await encryptField(env, secret, `totp:${s.adminId}`), s.adminId).run();
-  const label = encodeURIComponent(`2uno.lt:${s.email}`);
-  return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=2uno.lt&algorithm=SHA1&digits=6&period=30` };
+  const label = encodeURIComponent(`storno.lt:${s.email}`);
+  return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=storno.lt&algorithm=SHA1&digits=6&period=30` };
 }
 
 // 2 žingsnis: programėlės kodas. Jei raktas dar tik nustatomas – patvirtina jį.

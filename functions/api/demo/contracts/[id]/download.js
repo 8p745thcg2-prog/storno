@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env, params }) {
   return new Response(pdf, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="2uno-sutartis-demo.pdf"`,
+      'Content-Disposition': `attachment; filename="storno-sutartis-demo.pdf"`,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     },

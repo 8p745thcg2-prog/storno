@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env }) {
   const now = new Date();
   const requestId = randomId();
   const contractId = randomId();
-  const number = `2UNO-DEMO-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomId(3).toUpperCase()}`;
+  const number = `STORNO-DEMO-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomId(3).toUpperCase()}`;
 
   const pdf = await renderDemoContract({ number, date: now, client, priceEur: DEMO_PRICE_EUR });
   const sha256 = await sha256Hex(pdf);

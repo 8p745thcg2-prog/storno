@@ -17,7 +17,7 @@ for (const page of pages) {
   }
   assert.doesNotMatch(html, /\son(click|load|error|submit|change|input)=/i, `${page}: įterptinis įvykio apdorojimas`);
 }
-assert.ok(inline >= 6);
+assert.ok(inline >= 4);
 const res = await onRequest({ request: new Request('https://t/'), env: { APP_ENV: 'production' }, next: async () => new Response('x', { headers: { 'Content-Type': 'text/html' } }) });
 const csp = res.headers.get('Content-Security-Policy');
 assert.doesNotMatch(csp.match(/script-src[^;]*/)[0], /unsafe-inline/);

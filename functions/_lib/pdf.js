@@ -1,5 +1,6 @@
 // Mažas PDF generatorius be išorinių bibliotekų: A4, Liberation Serif su lietuviškomis
-// raidėmis (įterptas šriftas, Identity-H), automatinis eilučių laužymas ir puslapiavimas.
+// raidėmis (įterptas šriftas, Identity-H), automatinis eilučių laužymas, puslapiavimas
+// ir papildomų PDF priedų įterpimas (/EmbeddedFiles) Storno užsakymo priedui.
 import { FONT_META, FONT_B64 } from './fonts-data.js';
 
 const A4 = { w: 595.28, h: 841.89 };
@@ -69,11 +70,19 @@ export class PdfDoc {
     this.title = title;
     this.footer = footer;
     this.pages = [];
+    this.attachments = [];
     this.newPage();
   }
 
   get contentWidth() {
     return A4.w - 2 * this.margin;
+  }
+
+  // Prideda įterptąjį failą (pvz., buhalterio įkeltų sąlygų PDF) į PDF 1.7 /EmbeddedFiles.
+  attachFile({ filename, bytes, description = 'Buhalterio sąlygų PDF' }) {
+    if (!bytes || !bytes.length) return;
+    const safeName = String(filename || 'salygos.pdf').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120) || 'salygos.pdf';
+    this.attachments.push({ filename: safeName, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), description });
   }
 
   newPage() {
@@ -237,10 +246,30 @@ export class PdfDoc {
         add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << ${fontRes} >> >> /Contents ${cId} 0 R >>`)
       );
     }
+
+    let namesEntry = '';
+    if (this.attachments.length) {
+      const pairList = [];
+      for (const att of this.attachments) {
+        const zipped = await deflate(att.bytes);
+        const efStreamId = add({
+          dict: `<< /Type /EmbeddedFile /Subtype /application#2Fpdf /Length ${zipped.length} /Filter /FlateDecode /Params << /Size ${att.bytes.length} >> >>`,
+          stream: zipped,
+        });
+        const fileSpecId = add(
+          `<< /Type /Filespec /F ${pdfString(att.filename)} /UF ${pdfString(att.filename)} /Desc ${pdfString(att.description)} /EF << /F ${efStreamId} 0 R /UF ${efStreamId} 0 R >> >>`
+        );
+        pairList.push(`${pdfString(att.filename)} ${fileSpecId} 0 R`);
+      }
+      const embeddedTreeId = add(`<< /Names [${pairList.join(' ')}] >>`);
+      const namesDictId = add(`<< /EmbeddedFiles ${embeddedTreeId} 0 R >>`);
+      namesEntry = ` /Names ${namesDictId} 0 R`;
+    }
+
     objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R${namesEntry} >>`;
     const d = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-    const infoId = add(`<< /Title ${pdfString(this.title)} /Producer (2uno.lt) /CreationDate (D:${d}Z) >>`);
+    const infoId = add(`<< /Title ${pdfString(this.title)} /Producer (storno.lt) /CreationDate (D:${d}Z) >>`);
 
     const chunks = [];
     let offset = 0;

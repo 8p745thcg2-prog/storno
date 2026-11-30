@@ -30,7 +30,7 @@ export async function onRequestGet({ env }) {
 
   if (env.MASTER_KEY) {
     try {
-      const sample = new TextEncoder().encode('2uno šifravimo testas');
+      const sample = new TextEncoder().encode('storno šifravimo testas');
       const box = await encryptBytes(env, sample, 'health');
       const back = await decryptBytes(env, box, 'health');
       const field = await decryptField(env, await encryptField(env, 'laukas', 'f'), 'f');
@@ -40,7 +40,7 @@ export async function onRequestGet({ env }) {
       } catch {
         tamperBlocked = true;
       }
-      const ok = new TextDecoder().decode(back) === '2uno šifravimo testas' && field === 'laukas' && tamperBlocked;
+      const ok = new TextDecoder().decode(back) === 'storno šifravimo testas' && field === 'laukas' && tamperBlocked;
       result.crypto = ok ? 'ok' : 'klaida';
     } catch (e) {
       result.crypto = 'klaida';

@@ -1,0 +1,67 @@
+import catalogProviders from '../../../data/providers.json' with { type: 'json' };
+import { sanitizePricing } from '../../_lib/pricing.js';
+
+// GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 + katalogo duomenys.
+export async function onRequestGet({ env }) {
+  const dbList = [];
+  if (env && env.DB) {
+    try {
+      const { results = [] } = await env.DB.prepare(
+        `SELECT id, name, legal_form, company_code, vat_code, address, representative, position, basis, phone,
+                profile, pricing, contract_mode, template_name, template_sha256
+           FROM partners
+          WHERE active = 1
+          ORDER BY created_at DESC`
+      ).all();
+      for (const p of results) {
+        let prof = {};
+        let pr = {};
+        try { prof = JSON.parse(p.profile || '{}'); } catch { prof = {}; }
+        try { pr = JSON.parse(p.pricing || '{}'); } catch { pr = {}; }
+        const pricing = sanitizePricing(pr);
+        const mark = prof.mark || p.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+        dbList.push({
+          id: p.id,
+          slug: prof.slug || p.id,
+          mark,
+          name: p.name,
+          legalForm: p.legal_form || 'UAB',
+          companyCode: p.company_code || '',
+          tag: prof.tag || 'Buhalterinė apskaita',
+          desc: prof.desc || `${p.name} – buhalterinės apskaitos paslaugos per Storno.`,
+          summary: prof.summary || prof.desc || '',
+          features: Array.isArray(prof.features) && prof.features.length
+            ? prof.features
+            : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 1 d. d.'],
+          highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
+          software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
+          legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+          workStyle: prof.workStyle || {
+            focus: 'Lietuvos įmonių ir individualios veiklos buhalterinė apskaita',
+            documents: 'Elektroninis dokumentų pateikimas pagal suderintą grafiką',
+            communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis',
+          },
+          pricing,
+          contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
+          templateName: p.template_name || null,
+          hasTemplatePdf: p.contract_mode === 'custom_pdf' && !!p.template_sha256,
+          rating: 5.0,
+          reviews: 0,
+          clients: 0,
+          source: 'db',
+        });
+      }
+    } catch (e) {
+      console.error('Nepavyko užkrauti D1 buhalterių:', e && e.message);
+    }
+  }
+
+  const seenNames = new Set(dbList.map((x) => x.name.toLowerCase()));
+  const fallback = catalogProviders
+    .filter((p) => !seenNames.has(String(p.name || '').toLowerCase()))
+    .map((p) => ({ ...p, pricing: sanitizePricing(p.pricing), source: 'catalog' }));
+
+  return new Response(JSON.stringify({ providers: [...dbList, ...fallback] }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}

@@ -36,7 +36,7 @@ assert.equal((await post(client, { Origin: 'https://evil.example' })).status, 40
 r = await post(client);
 assert.equal(r.status, 201);
 const out = await r.json();
-assert.match(out.number, /^2UNO-DEMO-\d{8}-/);
+assert.match(out.number, /^STORNO-DEMO-\d{8}-/);
 
 // Duomenų bazėje kliento duomenys – tik užšifruoti, saugykloje – ne PDF
 const row = sqlite.prepare('SELECT client_enc FROM requests').get();
@@ -48,7 +48,7 @@ assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM download_tokens').all())
 
 // Atsisiuntimas: pirmą kartą veikia, antrą – ne
 const get = (url) => {
-  const u = new URL(url, 'https://dev.2uno.pages.dev');
+  const u = new URL(url, 'https://storno.lt');
   const id = u.pathname.split('/')[4];
   return download({ env, params: { id }, request: new Request(u) });
 };
@@ -57,7 +57,7 @@ assert.equal(r.status, 200);
 assert.equal(r.headers.get('Content-Type'), 'application/pdf');
 const pdf = new Uint8Array(await r.arrayBuffer());
 assert.equal(Buffer.from(pdf.slice(0, 5)).toString(), '%PDF-');
-fs.writeFileSync('/tmp/claude-0/flow.pdf', pdf);
+fs.writeFileSync('/tmp/storno-flow.pdf', pdf);
 assert.equal((await get(out.downloadUrl)).status, 410);
 assert.equal((await get(out.downloadUrl.replace(/t=.*/, 't=' + 'x'.repeat(43)))).status, 410);
 assert.equal((await get(`/api/demo/contracts/${'A'.repeat(24)}/download?t=${out.downloadUrl.split('t=')[1]}`)).status, 410);

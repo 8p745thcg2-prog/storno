@@ -1,7 +1,7 @@
-import providers from '../../data/providers.json';
+import providers from '../../data/providers.json' with { type: 'json' };
 
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function fmtEur(n) {
@@ -10,33 +10,20 @@ function fmtEur(n) {
 
 function renderPage(p, baseUrl) {
   const url = `${baseUrl}/imone/${p.slug}`;
-  const ratingStr = p.rating.toFixed(1).replace('.', ',');
+  const ratingStr = Number(p.rating || 5).toFixed(1).replace('.', ',');
   const allStrengths = [...(p.features || []), ...(p.highlights || [])];
   const featuresHtml = allStrengths.map((f) => `<li>${esc(f)}</li>`).join('\n');
   const software = Array.isArray(p.software) ? p.software : [];
-  const softwareChips = software.map((s) => `<span class="spec-chip">${esc(s)}</span>`).join('');
-  const legalFormsStr = Array.isArray(p.legalForms) ? p.legalForms.join(', ') : 'UAB, MB';
+  const softwareChips = software.map((s) => `<span class="pm-chip">${esc(s)}</span>`).join('');
+  const legalFormsStr = Array.isArray(p.legalForms) ? p.legalForms.join(', ') : 'Individuali veikla, MB, UAB';
   const ws = p.workStyle || {};
   const pr = p.pricing || {};
-  const inc = pr.included || { invoices: 0, bank: 0, employees: 0 };
-  const ann = pr.annual || { included: false, base: 0, member: 8, employee: 4, asset: 2, vehicle: 15 };
-  const isPackage = pr.model === 'package';
-  const modelLabel = isPackage ? 'Planas su įskaičiuotais kiekiais' : 'Bazinis mokestis ir atskiri darbai';
-  const includedText = isPackage
-    ? `${inc.invoices} sąskaitų, ${inc.bank} banko operacijų, ${inc.employees} darbuotojas`
-    : '0 (visi kiekiai skaičiuojami atskirai)';
-  const annualShort = ann.included ? 'įskaičiuotos į mėnesinę kainą' : `vienkartinis mokestis (bazė ${ann.base} €)`;
-  const annualDetailsHtml = ann.included
-    ? `<p>Metinės finansinės atskaitomybės ir metinių deklaracijų parengimas nuolatiniams klientams yra <strong>įskaičiuotas į mėnesinį mokestį</strong> – atskiro metinio mokesčio nėra.</p>
-<p class="pricing-sub">Jei užsakomas tik ankstesnio laikotarpio apskaitos sutvarkymas (be nuolatinės mėnesinės apskaitos), skaičiuoklėje apskaičiuojama atskira bendra suma už pasirinktus laikotarpio metus ir kiekius.</p>`
-    : `<p>Metinės deklaracijos skaičiuojamos kaip <strong>vienkartinis mokestis</strong> pagal jūsų veiklos apimtį deklaruojamu laikotarpiu.</p>
-<dl class="rate-list">
-<div><dt>Metinių deklaracijų bazė</dt><dd>${ann.base} € be PVM</dd></div>
-<div><dt>MB narių metinės paslaugos</dt><dd>${fmtEur(ann.member)}</dd></div>
-<div><dt>Darbuotojų metinės paslaugos</dt><dd>${fmtEur(ann.employee)}</dd></div>
-<div><dt>Ilgalaikio turto metinės paslaugos</dt><dd>${fmtEur(ann.asset)}</dd></div>
-<div><dt>Transporto priemonių metinės paslaugos</dt><dd>${fmtEur(ann.vehicle)}</dd></div>
-</dl>`;
+  const bf = pr.baseByForm || {};
+  const rt = pr.rates || {};
+  const ann = pr.annual || { included: false, base: 100 };
+  const contractLabel = p.contractMode === 'custom_pdf'
+    ? 'Savo sąlygos (PDF) + Storno užsakymo priedas'
+    : 'Storno standartinė sutartis';
 
   return `<!doctype html>
 <html lang="lt">
@@ -44,206 +31,156 @@ function renderPage(p, baseUrl) {
 <meta charset="utf-8">
 <meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(p.name)} – ${esc(p.tag)} | 2UNO</title>
-<meta name="description" content="${esc(p.name)}: ${esc(p.desc)} Peržiūrėkite specializaciją, apskaitos programas, kainodaros principus ir reitingą, tada gaukite orientacinę kainą per 2UNO.">
+<title>${esc(p.name)} – ${esc(p.tag)} | Storno</title>
+<meta name="description" content="${esc(p.name)}: ${esc(p.desc)} Peržiūrėkite kintamųjų kainodarą, apskaitos programas ir sutarties tipą Storno platformoje.">
 <link rel="canonical" href="${url}">
-<meta property="og:title" content="${esc(p.name)} | 2UNO">
+<meta property="og:title" content="${esc(p.name)} | Storno">
 <meta property="og:description" content="${esc(p.tag)}: ${esc(p.desc)}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="lt_LT">
-<meta property="og:site_name" content="2UNO">
+<meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<style>
-:root{--ink:#0f2042;--muted:#4a5b75;--line:#e2e8f0;--accent:#38b3b3;--brand:#142e52;--lime:#e6f5f5;--paper:#ffffff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink)}
-a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
-h1,h2,h3,h4{margin:0}
-.wrap{max-width:1280px;margin:auto;padding:0 32px}
-.backlink{display:inline-block;margin:28px 0 0;font-size:13px;font-weight:600;color:#3a5674}
-.backlink:hover{color:var(--brand)}
-.company-hero{display:flex;align-items:flex-start;gap:18px;margin:20px 0 10px;flex-wrap:wrap}
-.monogram{width:60px;height:60px;border-radius:14px;background:#e6f5f5;color:#166e73;display:grid;place-items:center;font-weight:700;font-size:24px;flex-shrink:0}
-.company-hero h1{margin-bottom:6px}
-.tag{display:inline-block;background:#e6f5f5;color:#166e73;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600}
-.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:16px 0 30px}
-.stats b{color:var(--ink);font-size:15px}
-.stats .star{color:#dfaa40}
-section.block{padding:26px 0;border-top:1px solid var(--line)}
-section.block h2{margin-bottom:12px}
-section.block p{margin:0}
-.features{margin:10px 0 0;padding:0;list-style:none}
-.features li{padding-left:22px;position:relative;font-size:14px;color:#4a5b75;line-height:1.9}
-.features li:before{content:"✓";position:absolute;left:0;color:var(--accent);font-weight:700}
-.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--brand);border-radius:10px;background:var(--brand);color:#fff;padding:0 18px;height:40px;font-weight:500;font-size:14px;margin-top:16px}
-.btn:hover{background:#1b4661;border-color:#1b4661}
-.note{font-size:12px;color:var(--muted);margin-top:12px}
-@media(max-width:800px){.wrap{padding:0 16px}}
-</style>
-<link rel="stylesheet" href="/assets/typography.css?v=67">
+<link rel="stylesheet" href="/assets/typography.css?v=1">
 </head>
 <body>
-<header>
-<a class="logo brand-logo" href="/index.html" aria-label="2UNO pradžia"><img src="/assets/2uno-logo.png" alt="2UNO.lt"></a>
-<nav>
-<a href="/kaip-tai-veikia.html">Kaip veikia</a>
-<a class="current" href="/imones.html">Įmonės</a>
-<a href="/index.html#duk">Klausimai</a>
-<a class="partner-link" href="/buhalteriams.html">Buhalteriams</a>
-</nav>
-<a class="navcta" href="/index.html#skaiciuokle">Rasti buhalterį</a>
-<details class="nav-mobile"><summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary><div class="nav-mobile-panel" aria-label="Navigacija">
-<a href="/kaip-tai-veikia.html">Kaip veikia</a>
-<a class="current" href="/imones.html">Įmonės</a>
-<a href="/index.html#duk">Klausimai</a>
-<a class="partner-link" href="/buhalteriams.html">Buhalteriams</a>
-</div></details>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="/index.html" aria-label="Storno pradžia"><img src="/assets/storno-logo.png" alt="Storno"></a>
+    <nav class="site-nav">
+      <a href="/kaip-tai-veikia.html">Kaip veikia</a>
+      <a class="current" href="/imones.html">Buhalteriai</a>
+      <a href="/index.html#duk">Klausimai</a>
+      <a class="partner-link" href="/buhalteriams.html">Buhalteriams</a>
+    </nav>
+    <a class="navcta" href="/index.html#skaiciuokle">Skaičiuoti kainą</a>
+    <details class="nav-mobile">
+      <summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary>
+      <div class="nav-mobile-panel" aria-label="Navigacija">
+        <a href="/kaip-tai-veikia.html">Kaip veikia</a>
+        <a class="current" href="/imones.html">Buhalteriai</a>
+        <a href="/index.html#duk">Klausimai</a>
+        <a href="/buhalteriams.html">Buhalteriams</a>
+      </div>
+    </details>
+  </div>
 </header>
 
-<main class="wrap page-company">
-<a class="backlink" href="/imones.html">← Visos buhalterinės įmonės</a>
-<section class="company-hero">
-<div class="monogram">${esc(p.mark)}</div>
-<div><h1>${esc(p.name)}</h1><span class="tag">${esc(p.tag)}</span></div>
-</section>
-<div class="stats">
-<span><span class="star">★</span> <b>${ratingStr}</b> · ${p.reviews} atsiliepimai</span>
-<span>Pasirinko <b>${p.clients}</b> klientai</span>
-<span>Bazinis mokestis nuo <b>${pr.base} € / mėn.</b></span>
-<span>Metinės deklaracijos: <b>${esc(annualShort)}</b></span>
-</div>
+<main class="wrap">
+  <section class="page-hero">
+    <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
+    <div class="providerhead" style="margin-top:8px">
+      <div class="pm-monogram">${esc(p.mark)}</div>
+      <div>
+        <h1>${esc(p.name)}</h1>
+        <div class="provider-badges" style="margin-top:8px">
+          <span class="tag">${esc(p.tag)}</span>
+          <span class="tag contract-tag">${esc(contractLabel)}</span>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:16px">${esc(p.summary || p.desc)}</p>
+  </section>
 
-<section class="block company-about">
-<div class="eyebrow">Apžvalga ir stiprybės</div>
-<h2>Apie įmonę: ${esc(p.name)}</h2>
-<p>${esc(p.summary || p.desc)}</p>
-<ul class="features">
-${featuresHtml}
-</ul>
-</section>
+  <div class="pm-stats" style="margin-bottom:28px">
+    <span>★ <b>${ratingStr}</b> (${p.reviews || 0} atsiliepimai)</span>
+    <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
+    <span>IV nuo <b>${bf.iv_no_vat ?? 40} € / mėn.</b></span>
+    <span>MB nuo <b>${bf.mb_no_vat ?? 90} € / mėn.</b></span>
+  </div>
 
-<section class="company-section company-specs">
-<div class="eyebrow">Darbo tvarka</div>
-<h2>Darbo ir apskaitos parametrai</h2>
-<div class="specs-grid">
-<div class="spec-item">
-<h3>Apskaitos programos</h3>
-<div class="spec-chips">${softwareChips}</div>
-<p>Jei jau naudojate vieną iš šių programų ir klausimyne pasirinksite jos nekeisti, šis partneris bus rodomas jūsų palyginime.</p>
-</div>
-<div class="spec-item">
-<h3>Aptarnaujamos formos ir sritys</h3>
-<p class="spec-lead">${esc(legalFormsStr)}</p>
-<p>${esc(ws.focus || p.desc)}</p>
-</div>
-<div class="spec-item">
-<h3>Dokumentai ir komunikacija</h3>
-<p>${esc(ws.documents || 'Dokumentai perduodami elektroniniu būdu pagal suderintą grafiką.')}</p>
-<p class="spec-sub">${esc(ws.communication || 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis.')}</p>
-</div>
-</div>
-</section>
+  <section class="section">
+    <div class="grid-2">
+      <div class="card">
+        <div class="eyebrow">Stiprybės ir darbo tvarka</div>
+        <h2>Apie paslaugų teikėją</h2>
+        <ul class="pm-features">${featuresHtml}</ul>
+        <p style="margin-top:14px;color:var(--text-secondary)"><strong>Programos:</strong></p>
+        <div class="pm-chips">${softwareChips}</div>
+        <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
+      </div>
+      <div class="card">
+        <div class="eyebrow">Kainodara Storno skaičiuoklėje</div>
+        <h2>Įkainiai pagal kintamuosius</h2>
+        <dl class="pm-rates">
+          <div><dt>Individuali veikla (be PVM / su PVM)</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
+          <div><dt>MB (be PVM / su PVM)</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 120} €</dd></div>
+          <div><dt>UAB (be PVM / su PVM)</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 140} €</dd></div>
+          <div><dt>Papildoma sąskaita</dt><dd>${fmtEur(rt.invoice ?? 1.3)}</dd></div>
+          <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport ?? 0.3)} / ${fmtEur(rt.bankPdf ?? 0.65)}</dd></div>
+          <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee ?? 18)} / mėn.</dd></div>
+          <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `nuo ${ann.base} €`}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
 
-<section class="company-section company-pricing">
-<div class="eyebrow">Kainodaros principai</div>
-<h2>Mėnesio ir metinių deklaracijų skaičiavimas</h2>
-<p class="section-intro">Skaičiuoklėje orientacinė kaina apskaičiuojama pagal tuos pačius tarifus, kurie pateikti žemiau, atsižvelgiant į jūsų įvestus mėnesio ar laikotarpio kiekius.</p>
-<div class="pricing-grid">
-<div class="pricing-panel">
-<span class="pricing-badge">${esc(modelLabel)}</span>
-<h3>Mėnesinė apskaita</h3>
-<dl class="rate-list">
-<div><dt>Bazinis mėnesio mokestis</dt><dd>nuo ${pr.base} € / mėn. be PVM</dd></div>
-<div><dt>Įskaičiuota į bazę</dt><dd>${esc(includedText)}</dd></div>
-<div><dt>${isPackage ? 'Sąskaita virš limito' : 'Sąskaita (pirkimo / pardavimo)'}</dt><dd>${fmtEur(pr.invoiceRate)}</dd></div>
-<div><dt>Banko operacija</dt><dd>${fmtEur(pr.bankImportRate)} (importas) · ${fmtEur(pr.bankPdfRate)} (PDF)</dd></div>
-<div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(pr.employeeRate)} / mėn.</dd></div>
-</dl>
-</div>
-<div class="pricing-panel">
-<span class="pricing-badge">${ann.included ? 'Įskaičiuota į planą' : 'Vienkartinis mokestis'}</span>
-<h3>Metinės deklaracijos</h3>
-${annualDetailsHtml}
-</div>
-</div>
-<p class="pricing-footnote">Papildomos paslaugos (PVM / SVS apskaita, kasa, ilgalaikis turtas, transporto priemonės, komandiruotės, valiutiniai ar ES / OSS sandoriai, sandėlio apskaita) skaičiuoklėje pridedamos tik tada, kai jas pažymite klausimyne. Visi įkainiai nurodyti be PVM.</p>
-</section>
-
-<section class="block company-cta">
-<div class="company-cta-copy">
-<div class="eyebrow">Pradėkite dabar</div>
-<h2>Gaukite orientacinę kainą</h2>
-<p>Užpildykite vieną klausimyną apie savo verslą – ${esc(p.name)} orientacinę kainą pamatysite iškart tarp palygintų pasiūlymų.</p>
-<div class="note">Galutinę kainą ir sąlygas patvirtina pati įmonė sutarties peržiūros etape.</div>
-</div>
-<a class="btn" href="/index.html#skaiciuokle">Gauti orientacinę kainą</a>
-</section>
+  <div class="closing-cta">
+    <div>
+      <div class="eyebrow">Pasirašymas internetu</div>
+      <h2>Apskaičiuokite tikslią kainą su ${esc(p.name)}</h2>
+      <p>Užpildykite Storno skaičiuoklę, palyginkite kainą su kitais buhalteriais ir pasirašykite sutartį kvalifikuotu el. parašu.</p>
+    </div>
+    <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti kainą</a>
+  </div>
 </main>
 
 <footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-<li><a href="tel:+37064111306">+370 641 11306</a></li>
-<li><a href="mailto:info@2uno.lt">info@2uno.lt</a></li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="/index.html#skaiciuokle">Skaičiuoklė</a>
-<a href="/kaip-tai-veikia.html">Kaip veikia</a>
-<a href="/imones.html">Buhalterinės įmonės</a>
-<a href="/index.html#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="/buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="/partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="/privatumo-politika.html">Privatumo politika</a>
-<a href="/slapukai.html">Slapukų politika</a>
-<a href="/teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="/index.html" aria-label="2UNO pradžia"><img src="/assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Viktorija Andrulytė</h4>
+        <p>Storno – buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li>Individuali veikla, pažyma Nr. 1455349</li>
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Platforma</h4>
+        <a href="/index.html#skaiciuokle">Skaičiuoklė</a>
+        <a href="/kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="/imones.html">Buhalteriai</a>
+        <a href="/index.html#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="/buhalteriams.html">Prisijungti / Registruotis</a>
+        <a href="/partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="/privatumo-politika.html">Privatumo politika</a>
+        <a href="/naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="/teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="/index.html" aria-label="Storno pradžia"><img src="/assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · Viktorija Andrulytė (IV pažyma Nr. 1455349). Platforma nenaudoja slapukų.</span>
+    </div>
+  </div>
 </footer>
 
-<script type="application/ld+json">
-${JSON.stringify({
+<script type="application/ld+json">${JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'AccountingService',
   name: p.name,
   description: p.desc,
   areaServed: 'LT',
-  aggregateRating: { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviews) },
-})}
-</script>
+})}</script>
 </body>
-</html>
-`;
+</html>`;
 }
 
 export async function onRequestGet(context) {
   const { params, request } = context;
   const slug = params.slug;
   const provider = providers.find((p) => p.slug === slug);
-  if (!provider) {
-    return new Response('Not found', { status: 404 });
-  }
+  if (!provider) return new Response('Not found', { status: 404 });
   const url = new URL(request.url);
   const baseUrl = `${url.protocol}//${url.host}`;
-  const html = renderPage(provider, baseUrl);
-  return new Response(html, {
+  return new Response(renderPage(provider, baseUrl), {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 }

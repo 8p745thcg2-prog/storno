@@ -2,125 +2,57 @@
 <html lang="lt">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Sutarties generavimo demo | 2UNO</title>
-<style>
-:root{--ink:#0b2569;--brand:#0b2569;--teal:#38b3b3;--muted:#607089;--paper:#f5f8fc;--line:#e1e8f2;--err:#b42318}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}
-header{background:#fff;border-bottom:1px solid var(--line);height:64px;padding:0 24px;display:flex;align-items:center;gap:16px}
-header img{height:52px;width:auto}header span{font-size:12px;color:var(--muted);background:#fff4d6;border:1px solid #f0d58a;border-radius:20px;padding:5px 10px}
-main{max-width:860px;margin:28px auto 60px;padding:0 18px}
-h1{margin:0 0 8px}p.lead{margin:0 0 24px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:18px}
-.card h2{margin:0 0 14px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-label{display:block;font-size:13px;font-weight:600}
-input,select{width:100%;margin-top:6px;border:1px solid #cfdbe9;border-radius:8px;padding:11px;font:inherit;color:var(--ink);background:#fff}
-input:focus,select:focus{outline:3px solid rgba(56,179,179,.28);border-color:var(--teal)}
-.full{grid-column:1/-1}.row{display:flex;gap:10px;align-items:end}.row label{flex:1}
-button{border:0;background:var(--brand);color:#fff;border-radius:9px;padding:12px 20px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-button:hover{background:#14358a}
-button.light{background:#edf3fa;color:var(--ink);border:1px solid #d4e0ef}button.light:hover{background:#e1ebf7}button:disabled{opacity:.6;cursor:wait}
-.hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}.err{color:var(--err);font-size:12px;margin-top:4px;min-height:14px}
-.status{font-size:13px;padding:11px 14px;border-radius:8px;margin-top:12px;display:none}
-.status.ok{display:block;background:#e9f8f1;color:#0f6b46}.status.warn{display:block;background:#fff6e0;color:#7a5200}.status.bad{display:block;background:#fdecec;color:var(--err)}
-.result{display:none}.result dl{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;font-size:13px;margin:0 0 16px}.result dt{color:var(--muted)}.result dd{margin:0;word-break:break-all}
-.result a.btn{display:inline-block;background:var(--teal);color:var(--ink);text-decoration:none;border-radius:9px;padding:12px 20px;font-weight:600}.result a.btn:hover{background:#48c2c2}
-@media(max-width:700px){.grid{grid-template-columns:1fr}.row{flex-direction:column;align-items:stretch}.result dl{grid-template-columns:1fr}}
-
-</style>
-<link rel="stylesheet" href="assets/typography.css?v=67">
-<meta name="description" content="Bandomasis buhalterinių paslaugų sutarties generavimas 2UNO platformoje.">
+<title>Sutarties generavimo demo | Storno</title>
+<meta name="description" content="Bandomasis Storno standartinės sutarties PDF generavimas.">
+<link rel="stylesheet" href="assets/typography.css?v=1">
 </head>
 <body>
-<header><img src="assets/2uno-logo.png" alt="2uno.lt"></header>
-<main>
-  <h1>Sutarties generavimo demo</h1>
-  <p class="lead">Įveskite įmonės kodą: pavadinimas ir forma bus paimti iš Registrų centro, o adresas – iš VIES, jei įmonė yra PVM mokėtoja. Visus laukus galima pataisyti arba įvesti ranka. Sutartis sugeneruojama serveryje, iš karto užšifruojama ir atsisiunčiama vienkartine nuoroda.</p>
-
-  <form id="f" novalidate>
-    <div class="card">
-      <h2>1. Įmonė</h2>
-      <div class="grid">
-        <div class="row full">
-          <label>Įmonės kodas<input name="code" inputmode="numeric" maxlength="9" placeholder="9 skaitmenys" autocomplete="off"></label>
-          <label>PVM kodas (nebūtina)<input name="vat" maxlength="14" placeholder="LT123456789" autocomplete="off"></label>
-          <button type="button" class="light" id="lookup">Ieškoti</button>
-        </div>
-        <div class="full"><div class="err" data-for="code"></div><div class="status" id="lookupStatus"></div></div>
-        <label class="full">Pavadinimas<input name="name" maxlength="200"><div class="err" data-for="name"></div></label>
-        <label class="full">Buveinės adresas<input name="address" maxlength="250"><div class="err" data-for="address"></div></label>
-        <label>Banko sąskaita (nebūtina)<input name="bank" maxlength="40" placeholder="LT.."></label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>2. Pasirašantis asmuo</h2>
-      <div class="grid">
-        <label>Vardas ir pavardė<input name="representative" maxlength="120"><div class="err" data-for="representative"></div></label>
-        <label>Pareigos<input name="position" maxlength="80" placeholder="direktorius"><div class="err" data-for="position"></div></label>
-        <label>Veikia pagal<select name="basis"><option value="įstatus">įstatus</option><option value="įgaliojimą">įgaliojimą</option></select></label>
-        <label>El. paštas<input name="email" type="email" maxlength="120"><div class="err" data-for="email"></div></label>
-        <label>Telefonas (nebūtina)<input name="phone" maxlength="30"></label>
-      </div>
-      <p class="hint">Tikroje platformoje pasirašančio asmens vardą ir pavardę patvirtins kvalifikuotas el. parašas.</p>
-    </div>
-
-    <button type="submit" id="gen">Generuoti sutartį</button>
-    <div class="status" id="genStatus"></div>
-  </form>
-
-  <div class="card result" id="result">
-    <h2>Sutartis sugeneruota ir užšifruota</h2>
-    <dl>
-      <dt>Sutarties Nr.</dt><dd id="rNumber"></dd>
-      <dt>Failo kontrolinė suma</dt><dd id="rHash"></dd>
-      <dt>Nuoroda galioja iki</dt><dd id="rExpires"></dd>
-      <dt>Bus ištrinta</dt><dd id="rDelete"></dd>
-    </dl>
-    <a class="btn" id="rLink" href="#">Atsisiųsti PDF (vienkartinė nuoroda)</a>
-    <p class="hint">Nuoroda veikia vieną kartą ir 15 minučių. Pakartotinai paspaudus ji nebeveiks – tai tyčia.</p>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
   </div>
+</header>
+
+<main class="sign-main">
+  <div class="eyebrow">Testinė aplinka</div>
+  <h1 style="margin-bottom:8px">Sutarties generavimo bandymas</h1>
+  <p class="lead" style="margin-bottom:20px">Sugeneruoja bandomąją Storno standartinę PDF sutartį su jūsų įvestais rekvizitais.</p>
+
+  <form id="f" class="card" novalidate>
+    <div class="sign-row" style="margin-bottom:14px">
+      <div class="field"><label>Įmonės kodas<input name="code" inputmode="numeric" maxlength="11" autocomplete="off"></label></div>
+      <div class="field"><label>PVM kodas<input name="vat" maxlength="16" autocomplete="off"></label></div>
+      <button type="button" class="btn light" id="lookup">Ieškoti registre</button>
+    </div>
+    <div class="msg" id="lookupMsg"></div>
+    <div class="fields cols-2" style="margin-top:14px">
+      <div class="field"><label>Pavadinimas<input name="name" maxlength="200"><div class="err" data-for="name"></div></label></div>
+      <div class="field"><label>Adresas<input name="address" maxlength="250"><div class="err" data-for="address"></div></label></div>
+      <div class="field"><label>Atstovas<input name="representative" maxlength="120"><div class="err" data-for="representative"></div></label></div>
+      <div class="field"><label>Pareigos<input name="position" maxlength="80" value="direktorius"><div class="err" data-for="position"></div></label></div>
+      <div class="field"><label>Veikia pagal<input name="basis" maxlength="120" value="įstatus"></label></div>
+      <div class="field"><label>El. paštas<input name="email" type="email" maxlength="120"><div class="err" data-for="email"></div></label></div>
+      <div class="field"><label>Telefonas<input name="phone" maxlength="30"></label></div>
+      <div class="field"><label>Banko sąskaita<input name="bank" maxlength="40"></label></div>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn accent" id="gen">Generuoti PDF sutartį</button>
+    </div>
+    <div class="msg" id="out"></div>
+  </form>
 </main>
+
 <footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-<li><a href="tel:+37064111306">+370 641 11306</a></li>
-<li><a href="mailto:info@2uno.lt">info@2uno.lt</a></li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="index.html#skaiciuokle">Skaičiuoklė</a>
-<a href="kaip-tai-veikia.html">Kaip veikia</a>
-<a href="imones.html">Buhalterinės įmonės</a>
-<a href="index.html#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="privatumo-politika.html">Privatumo politika</a>
-<a href="slapukai.html">Slapukų politika</a>
-<a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349) · info@storno.lt · +370 641 11306</span>
+    </div>
+  </div>
 </footer>
-<script src="assets/demo-sutartis.js"></script>
-<link rel="stylesheet" href="assets/cookie-consent.css"><script src="assets/cookie-consent.js" defer></script></body>
+<script src="assets/demo-sutartis.js" defer></script>
+</body>
 </html>

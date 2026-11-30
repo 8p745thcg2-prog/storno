@@ -1,4 +1,5 @@
--- 2uno.lt duomenų bazės schema (Cloudflare D1)
+-- Storno (storno.lt) duomenų bazės schema (Cloudflare D1)
+-- Vykdytoja: Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349, info@storno.lt).
 -- Laukai su priesaga _enc saugomi užšifruoti (functions/_lib/crypto.js).
 
 PRAGMA foreign_keys = ON;
@@ -6,11 +7,23 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS partners (
   id              TEXT PRIMARY KEY,
   name            TEXT NOT NULL,
-  company_code    TEXT,
+  legal_form      TEXT NOT NULL DEFAULT 'UAB',  -- UAB, MB, Individuali veikla, IĮ, VšĮ
+  company_code    TEXT,                         -- Įmonės kodas arba IV pažymos numeris
+  vat_code        TEXT,
+  address         TEXT,
+  representative  TEXT,
+  position        TEXT DEFAULT 'buhalteris (-ė)',
+  basis           TEXT DEFAULT 'įstatus',
+  phone           TEXT,
+  bank_account    TEXT,
   notify_emails   TEXT NOT NULL DEFAULT '[]',   -- JSON masyvas
+  profile         TEXT NOT NULL DEFAULT '{}',   -- JSON: tag, desc, summary, features, software, legalForms, workStyle, slug, mark
   criteria        TEXT NOT NULL DEFAULT '{}',   -- JSON: kokių klientų neaptarnauja
-  pricing         TEXT NOT NULL DEFAULT '{}',   -- JSON: 2 priedo kainodara
-  template_key    TEXT,                         -- R2 kelias iki sutarties šablono
+  pricing         TEXT NOT NULL DEFAULT '{}',   -- JSON: Storno skaičiuoklės kintamųjų kainodara
+  contract_mode   TEXT NOT NULL DEFAULT 'standard' CHECK (contract_mode IN ('standard','custom_pdf')),
+  template_key    TEXT,                         -- R2 kelias iki buhalterio įkelto PDF
+  template_name   TEXT,                         -- Originalus įkelto PDF failo pavadinimas
+  template_sha256 TEXT,                         -- Įkelto PDF SHA-256 kontrolinė suma
   active          INTEGER NOT NULL DEFAULT 0,
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
@@ -26,6 +39,7 @@ CREATE TABLE IF NOT EXISTS partner_users (
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- Sesijos: tik Authorization: Bearer žetonai (slapukai nenaudojami).
 CREATE TABLE IF NOT EXISTS sessions (
   id              TEXT PRIMARY KEY,             -- saugomas tik maišos (hash) pavidalu
   user_id         TEXT NOT NULL,
@@ -35,7 +49,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
--- Administratoriai (teisės – aplinkos kintamasis ADMIN_EMAILS). 2FA raktas saugomas užšifruotas.
+-- Administratoriai (teisės – aplinkos kintamasis ADMIN_EMAILS, numatytoji reikšmė info@storno.lt).
 CREATE TABLE IF NOT EXISTS admin_users (
   id               TEXT PRIMARY KEY,
   email            TEXT NOT NULL UNIQUE,
@@ -49,30 +63,40 @@ CREATE TABLE IF NOT EXISTS admin_users (
 );
 
 CREATE TABLE IF NOT EXISTS requests (
-  id              TEXT PRIMARY KEY,             -- atsitiktinis, naudojamas nuorodose
-  status          TEXT NOT NULL DEFAULT 'juodrastis' CHECK (status IN (
-                    'juodrastis','laukia_kliento_paraso','laukia_apmokejimo','apmoketa',
-                    'pasirasyta','grazinta','partneris_atsisake','pasibaige_terminas',
-                    'atsaukta','uzdaryta')),
-  partner_id      TEXT REFERENCES partners(id),
-  client_enc      TEXT,                         -- pavadinimas, kodas, kontaktai (užšifruota)
-  answers_enc     TEXT,                         -- klausimyno atsakymai (užšifruota)
-  summary         TEXT NOT NULL DEFAULT '{}',   -- tik tai, ką partneris mato iki apmokėjimo
-  price_eur       REAL,
-  deadline_at     TEXT,
-  reminder_sent_at TEXT,                        -- kada išsiųstas termino priminimas
-  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  updated_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  id                  TEXT PRIMARY KEY,         -- atsitiktinis, naudojamas nuorodose
+  status              TEXT NOT NULL DEFAULT 'juodrastis' CHECK (status IN (
+                        'juodrastis','laukia_kliento_paraso','laukia_apmokejimo','apmoketa',
+                        'pasirasyta','grazinta','partneris_atsisake','pasibaige_terminas',
+                        'atsaukta','uzdaryta')),
+  partner_id          TEXT REFERENCES partners(id),
+  client_enc          TEXT,                     -- pavadinimas, kodas, kontaktai (užšifruota)
+  answers_enc         TEXT,                     -- klausimyno atsakymai (užšifruota)
+  summary             TEXT NOT NULL DEFAULT '{}', -- tik tai, ką buhalteris mato iki apmokėjimo
+  price_eur           REAL,                     -- kliento mėnesio paslaugų kaina (be PVM)
+  commission_eur      REAL,                     -- Storno vienkartinis komisinis: min(100, max(30, price_eur))
+  contract_mode       TEXT NOT NULL DEFAULT 'standard',
+  refund_status       TEXT NOT NULL DEFAULT 'none' CHECK (refund_status IN ('none','requested','approved','rejected')),
+  refund_reason       TEXT,
+  refund_requested_at TEXT,
+  refund_resolved_at  TEXT,
+  refund_deadline_at  TEXT,                     -- 30 dienų grąžinimo garantijos terminas
+  deadline_at         TEXT,
+  reminder_sent_at    TEXT,                     -- kada išsiųstas termino priminimas
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_requests_partner ON requests(partner_id, status);
 
 CREATE TABLE IF NOT EXISTS contracts (
   id                 TEXT PRIMARY KEY,
   request_id         TEXT NOT NULL UNIQUE REFERENCES requests(id),
+  contract_mode      TEXT NOT NULL DEFAULT 'standard',
+  template_name      TEXT,
+  template_sha256    TEXT,
   file_key           TEXT,                      -- R2 kelias iki užšifruoto PDF
   wrapped_key        TEXT,                      -- failo raktas, užšifruotas pagrindiniu raktu
   sha256             TEXT,                      -- originalaus PDF maiša
-  signing_provider   TEXT,                      -- 'internal' arba 'dokobit'
+  signing_provider   TEXT,                      -- 'internal', 'signa' arba 'dokobit'
   signing_ref        TEXT,
   signing_lookup     TEXT,                      -- tiekėjo pasirašymo žetono maiša (paieškai)
   client_status_hash TEXT,                      -- kliento būsenos žetono maiša (laukiant parašo)
@@ -86,17 +110,17 @@ CREATE INDEX IF NOT EXISTS idx_contracts_signing_lookup ON contracts(signing_loo
 CREATE INDEX IF NOT EXISTS idx_contracts_client_status ON contracts(client_status_hash);
 
 CREATE TABLE IF NOT EXISTS payments (
-  id                 TEXT PRIMARY KEY,
-  request_id         TEXT NOT NULL REFERENCES requests(id),
-  provider           TEXT NOT NULL DEFAULT 'paysera',
-  provider_order_id  TEXT NOT NULL UNIQUE,      -- apsauga nuo dvigubo įskaitymo
+  id                  TEXT PRIMARY KEY,
+  request_id          TEXT NOT NULL REFERENCES requests(id),
+  provider            TEXT NOT NULL DEFAULT 'paysera',
+  provider_order_id   TEXT NOT NULL UNIQUE,      -- apsauga nuo dvigubo įskaitymo
   provider_payment_id TEXT,
-  amount_cents       INTEGER NOT NULL,
-  currency           TEXT NOT NULL DEFAULT 'EUR',
-  status             TEXT NOT NULL DEFAULT 'pradeta' CHECK (status IN ('pradeta','apmoketa','nepavyko','grazinta')),
-  refund_reason      TEXT,
-  paid_at            TEXT,
-  created_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  amount_cents        INTEGER NOT NULL,
+  currency            TEXT NOT NULL DEFAULT 'EUR',
+  status              TEXT NOT NULL DEFAULT 'pradeta' CHECK (status IN ('pradeta','apmoketa','nepavyko','grazinta')),
+  refund_reason       TEXT,
+  paid_at             TEXT,
+  created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
 CREATE TABLE IF NOT EXISTS invoices (
@@ -135,7 +159,7 @@ CREATE TABLE IF NOT EXISTS download_tokens (
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
--- Vienkartiniai prisijungimo kodai (saugoma tik kodo maiša).
+-- Vienkartiniai prisijungimo kodai per Resend (saugoma tik kodo maiša).
 CREATE TABLE IF NOT EXISTS login_codes (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   email           TEXT NOT NULL,
@@ -148,13 +172,13 @@ CREATE INDEX IF NOT EXISTS idx_login_codes_email ON login_codes(email, created_a
 
 -- Laukiančiųjų sąrašas („Netrukus“ puslapis): el. paštas patvirtinamas nuoroda (dvigubas patvirtinimas).
 CREATE TABLE IF NOT EXISTS waitlist (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  email           TEXT NOT NULL UNIQUE,
-  token_hash      TEXT,                         -- patvirtinimo nuorodos žetono maiša
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  email            TEXT NOT NULL UNIQUE,
+  token_hash       TEXT,
   token_expires_at TEXT,
-  last_mail_at    TEXT,
-  confirmed_at    TEXT,
-  unsubscribed_at TEXT,
-  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  last_mail_at     TEXT,
+  confirmed_at     TEXT,
+  unsubscribed_at  TEXT,
+  created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_waitlist_token ON waitlist(token_hash);

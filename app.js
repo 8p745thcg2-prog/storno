@@ -1,387 +1,817 @@
-const providers=[{"name": "Pavyzdinė įmonė A", "mark": "A", "tag": "Skaitmeninė apskaita", "desc": "Pavyzdinis pasiūlymas verslui, norinčiam apskaitą tvarkyti nuotoliniu būdu.", "features": ["Asmeninis buhalteris ir atsakymas per 1 darbo dieną", "Dokumentai pateikiami vienoje sistemoje"]}, {"name": "Pavyzdinė įmonė B", "mark": "B", "tag": "Smulkiajam verslui", "desc": "Pavyzdinis apskaitos paslaugų pasiūlymas mažoms įmonėms.", "features": ["Specializacija naujose MB ir mažose UAB", "Pagalba perimant apskaitą iš ankstesnio tiekėjo"]}, {"name": "Pavyzdinė įmonė C", "mark": "C", "tag": "Prekybai ir e. prekybai", "desc": "Pavyzdinis pasiūlymas prekybos ir elektroninės prekybos veiklai.", "features": ["E. parduotuvių ir prekybos apskaitos patirtis", "Mokėjimų ir sandėlio duomenų suderinimas"]}, {"name": "Pavyzdinė įmonė D", "mark": "D", "tag": "Apskaita ir konsultacijos", "desc": "Pavyzdinis pasiūlymas įmonėms, kurioms aktualios ir konsultacijos.", "features": ["Mėnesinė konsultacija su buhalteriu", "Mokestinių terminų priminimai iš anksto"]}, {"name": "Pavyzdinė įmonė E", "mark": "E", "tag": "Apskaita ir finansai", "desc": "Pavyzdinis pasiūlymas apskaitai ir finansinių rezultatų stebėjimui.", "features": ["Aiškios mėnesinės pelno ir pinigų srauť ataskaitos", "Rezultatų aptarimas su finansų specialistu"]}];providers.forEach((p,i)=>Object.assign(p,{rating:[4.9,4.8,4.7,4.9,4.8][i],reviews:[48,36,29,24,31][i],clients:[126,98,87,64,105][i]}));let selected=0;let hasQuote=false;const checked=new Set();const $=id=>document.getElementById(id);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ============================================================================
+// Storno – skaičiuoklės, 4 stulpelių buhalterių palyginimo ir sutarties peržiūros logika
+// ============================================================================
+// Kai užsakovė pateiks galutinius skaičiuoklės kintamuosius, atnaujinkite
+// functions/_lib/pricing.js ir žemiau esančią quoteData() / quote() funkciją.
 
-// Illustrative configurable tariffs, not copied provider offers.
-const amount=id=>Math.max(0,Number($(id).value)||0);
-const eur=n=>new Intl.NumberFormat('lt-LT',{style:'currency',currency:'EUR'}).format(n);
-const yes=id=>{const el=$(id);return el.type==='checkbox'?el.checked:el.value==='yes';};
-const historyOnly=()=>$('situation').value==='history';
-const hasPast=()=>['self','history'].includes($('situation').value);
-const mixedPast=()=>['self'].includes($('situation').value);
-const historicalYears=()=>{const a=$('backlog-from').value,b=$('backlog-to').value;return a&&b&&b>=a?Number(b.slice(0,4))-Number(a.slice(0,4))+1:1;};
-
-const tariffConfigs=providers.map((p,i)=>({
- version:'draft-2026-10-29',
- model:i%2===0?'package':'itemized',
- base:[85,65,110,80,100][i],
- minimum:[85,65,110,80,100][i],
- included:i%2===0?{invoices:[20,0,40,0,30][i],bank:20,employees:1}:{invoices:0,bank:0,employees:0},
- rates:{invoice:1.2+i*.1,bankImport:.3,bankPdf:.65,employee:18+i,cash:.8,register:5,asset:1,vehicle:5,trip:6,fx:1.5,euReport:8,oss:25,stock:25,stockSummary:10,access:5,hr:10,report:20,paidMember:8,vat:20,svs:10},
- annual:{included:i===0||i===3,base:[0,100,120,0,150][i],member:8,employee:4,asset:2,vehicle:15},
- software:[['Rivilė','B1'],['B1','Site.pro'],['Rivilė','ROBO'],['Rivilė','B1','Site.pro'],['B1']][i]
-}));
-const quantityFields=['purchases','sales','bank','employees','members','paid-members','cash','registers','assets','vehicles','trips','fx-purchases','eu-sales','access','hr-docs','reports'];
-let quantityScope='monthly';const quantityDrafts={monthly:{},history:{}};
-function switchQuantityScope(){const next=historyOnly()?'history':'monthly';if(next===quantityScope)return;for(const id of quantityFields){quantityDrafts[quantityScope][id]=$(id).value;$(id).value=quantityDrafts[next][id]??'';}quantityScope=next;}
-const supportedSoftware=tariffConfigs.map(t=>t.software);
-function quoteData(){return {
- invoices:amount('purchases')+amount('sales'),bank:amount('bank'),employees:amount('employees'),
- cash:yes('has-cash')?amount('cash'):0,register:yes('has-cash')?amount('registers'):0,
- asset:yes('has-assets')?amount('assets'):0,vehicle:yes('has-vehicles')&&$('fuel').value==='yes'?amount('vehicles'):0,
- trip:yes('has-trips')?amount('trips'):0,fx:yes('has-foreign')?amount('fx-purchases'):0,
- euReport:yes('has-foreign')&&amount('eu-sales')>0?1:0,oss:yes('has-foreign')&&$('oss').value==='yes'?1:0,
- stock:yes('has-stock')&&$('stock').value==='Reikalinga'?1:0,
- stockSummary:yes('has-stock')&&$('stock').value==='Suvestinė'?1:0,
- access:yes('has-extra')?amount('access'):0,hr:yes('has-extra')?amount('hr-docs'):0,report:yes('has-extra')?amount('reports'):0,
- paidMember:$('type').value==='MB'&&yes('member-payments')?amount('paid-members'):0,
- vat:$('vat').value==='Taip'?1:0,svs:$('vat').value==='SVS'?1:0
-};}
-function quote(i){const original=tariffConfigs[i],t=historyOnly()?{...original,model:'historical',included:{invoices:0,bank:0,employees:0},annual:{...original.annual,included:false,base:100},rates:{...original.rates}}:original,d=quoteData(),rows=[{label:historyOnly()?'Ankstesnio laikotarpio tvarkymo bazinis mokestis':t.model==='package'?'Bazinė plano kaina':'Bazinis mokestis',value:t.base}];
-const add=(key,label,rate,included=0)=>{const units=Math.max(0,d[key]-included);if(units)rows.push({label:label+' ('+units+' × '+eur(rate)+')',value:units*rate});};
-add('invoices','Sąskaitos virš įskaičiuoto kiekio',t.rates.invoice,t.included.invoices);
-add('bank','Banko operacijos',$('bank-format').value==='pdf'?t.rates.bankPdf:t.rates.bankImport,t.included.bank);
-add('employees','Darbuotojų apskaita',t.rates.employee,t.included.employees);
-[['cash','Kasos orderiai'],['register','Kasos aparatai'],['asset','Ilgalaikis turtas'],['vehicle','Kuro apskaita'],['trip','Komandiruotės'],['fx','Pirkimų kita valiuta priedas'],['euReport','ES pardavimų deklaravimo paslauga'],['oss','OSS / IOSS paslauga'],['stock','Sandėlio apskaita'],['stockSummary','Sandėlio suvestinės'],['access','Papildomos prieigos'],['hr','Personalo dokumentai'],['report','Papildomos ataskaitos'],['paidMember','MB narių išmokų apskaita'],['vat','PVM apskaita ir registrai'],['svs','SVS sandorių apskaita']].forEach(([key,label])=>add(key,label,t.rates[key]));
-const subtotal=rows.reduce((s,r)=>s+r.value,0);if(subtotal<t.minimum)rows.push({label:'Priedas iki minimalaus mokesčio',value:t.minimum-subtotal});
-const annualRows=t.annual.included?[]:[{label:historyOnly()?'Metinių deklaracijų bazinis mokestis ('+historicalYears()+' m.)':'Metinių deklaracijų bazinis mokestis',value:t.annual.base*(historyOnly()?historicalYears():1)}];
-if(!t.annual.included){
-const historical=hasPast();
-const parts=historical?
-[['MB narių metinės paslaugos',$('type').value==='MB'?(historyOnly()?amount('members'):amount('annual-members')):0,t.annual.member],['Darbuotojų metinės paslaugos',(historyOnly()?amount('employees'):amount('annual-employees')),t.annual.employee],['Turto metinės paslaugos',(historyOnly()?d.asset:amount('annual-assets')),t.annual.asset],['Transporto metinės paslaugos',(historyOnly()?(yes('has-vehicles')?amount('vehicles'):0):amount('annual-vehicles')),t.annual.vehicle]]:
-[['MB metinių deklaracijų paslauga',$('type').value==='MB'?1:0,t.annual.member],['Darbuotojų metinių deklaracijų paslauga',d.employees>0?1:0,t.annual.employee],['Turto metinių deklaracijų paslauga',yes('has-assets')?1:0,t.annual.asset],['Transporto metinių deklaracijų paslauga',yes('has-vehicles')?1:0,t.annual.vehicle]];
-parts.forEach(([label,n,rate])=>{if(n)annualRows.push({label:historical?label+' ('+n+' × '+eur(rate)+')':label,value:n*rate})});
-}
-return {monthly:Math.round(rows.reduce((s,r)=>s+r.value,0)*100)/100,annual:Math.round(annualRows.reduce((s,r)=>s+r.value,0)*100)/100,rows,annualRows,tariff:t};
-}
-function estimate(i=0){const q=quote(i);return q.monthly+(historyOnly()?q.annual:0);}
-function annualFee(i){return quote(i).annual;}
-function quoteIssues(i){const notes=[],need=(id,label)=>{if($(id).value===''||$(id).value==='unknown'){const title=document.querySelector('label[for="'+id+'"]')?.textContent;notes.push(title?'Užpildykite: '+title+'.':label);}};
-['type','vat','industry','situation','bank-format'].forEach(id=>need(id,'Patikslinkite: '+({'type':'veiklos forma','vat':'PVM statusas','industry':'veiklos sritis','situation':'apskaitos situacija','bank-format':'banko duomenų formatas'}[id])+'.'));
-['purchases','sales','bank','employees'].forEach(id=>need(id,'Nurodykite visas pagrindines mėnesio apimtis (0, jei nėra).'));
-const requireNumbers=(gate,ids)=>{if(yes(gate))ids.forEach(id=>need(id,'Nurodykite pasirinktos paslaugos kiekius (0, jei nėra).'));};
-requireNumbers('has-cash',['cash','registers']);requireNumbers('has-assets',['assets']);requireNumbers('has-vehicles',['vehicles']);requireNumbers('has-trips',['trips']);requireNumbers('has-foreign',['fx-purchases','eu-sales']);requireNumbers('has-extra',['access','hr-docs','reports']);
-if($('type').value==='MB'){if(amount('members')<1)notes.push('Nurodykite MB narių skaičių.');need('member-payments','Patikslinkite išmokas MB nariams.');if(yes('member-payments')){need('paid-members','Nurodykite išmokas gaunančius MB narius.');need('member-payment-type','Patikslinkite MB išmokų rūšį.');if(amount('paid-members')>amount('members'))notes.push('Išmokas gaunančių narių negali būti daugiau nei MB narių.');}}
-if(yes('has-foreign')){need('foreign','Patikslinkite užsienio sandorius.');need('oss','Patikslinkite OSS / IOSS poreikį.');if(amount('fx-purchases')>amount('purchases'))notes.push('Pirkimų ne eurais negali būti daugiau už visus pirkimus.');if(amount('eu-sales')>amount('sales'))notes.push('ES pardavimų negali būti daugiau už visus pardavimus.');}
-if(yes('has-vehicles')){need('fuel','Patikslinkite kuro apskaitos poreikį.');}
-if(yes('has-stock'))need('stock','Patikslinkite sandėlio apskaitos apimtį.');
-
-
-if(mixedPast()&&(!$('annual-from').value||!$('annual-to').value))notes.push('Nurodykite metinių deklaracijų laikotarpį.');
-if(!historyOnly())need('service-start','Nurodykite buhalterinių paslaugų pradžios datą.');
-if(historyOnly()){need('backlog-from','Nurodykite laikotarpio pradžią.');need('backlog-to','Nurodykite laikotarpio pabaigą.');if($('backlog-from').value&&$('backlog-to').value&&$('backlog-from').value>$('backlog-to').value)notes.push('Laikotarpio pabaiga turi būti ne ankstesnė už pradžią.');}
-document.querySelectorAll('#business input[type="number"]').forEach(el=>{if(!el.closest('.hidden')&&el.value!==''&&(!Number.isInteger(Number(el.value))||Number(el.value)<0))notes.push('Kiekiai turi būti sveiki neneigiami skaičiai.');});document.querySelectorAll('#business [data-lt-date]').forEach(el=>{if(!el.closest('.hidden')&&el.value&&!el.checkValidity())notes.push(el.validationMessage);});return [...new Set(notes)];}
-function quoteNotices(){const notes=[];if(yes('has-vehicles'))notes.push('Specialių deklaracijų poreikis ir jų kaina derinami atskirai.');if(!historyOnly()&&$('situation').value&&$('situation').value!=='new')notes.push('Apskaitos perėmimo ar papildomų ankstesnio laikotarpio darbų kaina derinama atskirai.');if(['Gamyba','Kita'].includes($('industry').value))notes.push('Nestandartinių darbų apimtis derinama atskirai.');return notes;}
-function annualMarkup(i){const q=quote(i),issues=quoteIssues(i);return `<div class="annual-price"><span class="annual-label">${historyOnly()?'Metinės deklaracijos (įtrauktos į bendrą sumą)':q.tariff.annual.included?'Metinės deklaracijos':'Metinės deklaracijos, vienkartinis mokestis'}</span><b>${!hasQuote?'-':q.tariff.annual.included?'Įkaičiuota į mėnesinį mokestį':eur(q.annual)+(hasPast()?' už laikotarpį':' / metus')}</b>${hasPast()?'<p>'+(historyOnly()?'Už laikotarpį '+esc($('backlog-from').value)+'–'+esc($('backlog-to').value):$('annual-from').value&&$('annual-to').value?'Už laikotarpį '+esc($('annual-from').value)+'–'+esc($('annual-to').value):'Deklaruojamas laikotarpis nepasirinktas')+'</p>':''}</div>${hasQuote&&issues.length?'<div class="quote-note">'+issues.map(esc).join('<br>')+'</div>':''}`;}
-function breakdownMarkup(i){const q=quote(i);return `<details class="price-breakdown"><summary>Kaip apskaičiuota kaina?</summary><p>${historyOnly()?'Viso pasirinkto laikotarpio darbai ir metinės deklaracijos.':(q.tariff.model==='package'?'Planas su įskaičiuotais kiekiais':'Bazinis mokestis ir atskiri darbai')+'. Įkaičiuota: '+q.tariff.included.invoices+' sąskaitų, '+q.tariff.included.bank+' banko operacijų, '+q.tariff.included.employees+' darbuotojų.'}</p><table>${q.rows.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+eur(r.value)+'</td></tr>').join('')}</table><p>Metinės deklaracijos</p>${q.tariff.annual.included?'Įkaičiuota':'<table>'+q.annualRows.map(r=>'<tr><td>'+esc(r.label)+'</td><td>'+eur(r.value)+'</td></tr>').join('')+'</table>'}<p>${quoteIssues(i).map(esc).join(" ")}</p><p>${quoteNotices().map(esc).join(" ")}</p><p>Visi įkainiai be PVM.</p></details>`;}
-function syncConditionalFields(){
- const historical=historyOnly();
- $('annual-history').classList.toggle('hidden',!mixedPast());
- ['annual-from-field','annual-to-field'].forEach(id=>$(id).classList.toggle('hidden',!mixedPast()));
- document.querySelectorAll('[data-branch]').forEach(el=>el.classList.toggle('hidden',!yes(el.dataset.branch)));
- $('annual-members-field').classList.toggle('hidden',$('type').value!=='MB');
- $('members-field').classList.toggle('hidden',$('type').value!=='MB');
- $('transfer-fields').classList.toggle('hidden',!$('situation').value||$('situation').value==='new');
- $('backlog-fields').classList.toggle('hidden',!hasPast());
- $('backlog-note').classList.toggle('hidden',$('situation').value!=='backlog');
- $('service-start-fields').classList.toggle('hidden',historical);
- document.querySelectorAll('[data-mixed-history]').forEach(el=>el.classList.toggle('hidden',historical));
- document.querySelector('label[for="startdate"]').parentElement.classList.toggle('hidden',historical);
- $('quantities-heading').textContent=historical?'2. Bendri pasirinkto laikotarpio kiekiai':'2. Įprastos mėnesio apimtys';
- const labels={
- purchases:['Gaunamos sąskaitos ir čekiai','Visos gautos sąskaitos ir čekiai per laikotarpį'],
- sales:['Išrašomos sąskaitos','Visos išrašytos sąskaitos per laikotarpį'],
- bank:['Visos banko operacijos','Visos banko operacijos per laikotarpį'],
- employees:['Darbuotojai pagal darbo sutartį (su vadovu)','Visi skirtingi darbuotojai per laikotarpį'],
- members:['MB narių skaičius','Visi skirtingi MB nariai per laikotarpį'],
- cash:['Kasos pajamų / išlaidų orderiai per mėn.','Visi kasos pajamų / išlaidų orderiai per laikotarpį'],
- registers:['Kasos aparatų skaičius','Visi kasos aparatai per laikotarpį'],
- assets:['Visas ilgalaikis turtas, įskaitant automobilius','Visas ilgalaikis turtas per laikotarpį (su automobiliais)'],
- vehicles:['Transporto priemonių skaičius','Visos transporto priemonės per laikotarpį'],
- trips:['Komandiruočių per mėnesį','Visos komandiruotės per laikotarpį'],
- 'fx-purchases':['Iš visų pirkimų: sąskaitos ne eurais','Iš visų laikotarpio pirkimų: sąskaitos ne eurais'],
- 'eu-sales':['Iš visų pardavimų: pardavimai ES verslams','Iš visų laikotarpio pardavimų: pardavimai ES verslams'],
- 'paid-members':['Išmokas gaunančių narių skaičius','Visi išmokas gavę MB nariai per laikotarpį'],
- 'hr-docs':['Personalo dokumentai per mėn.','Visi personalo dokumentai per laikotarpį'],
- reports:['Papildomos ataskaitos per mėn.','Visos papildomos ataskaitos per laikotarpį']};
- for(const [id,text] of Object.entries(labels))document.querySelector('label[for="'+id+'"]').textContent=text[historical?1:0];
-}
-function rateTable(){const q=quote(selected);return breakdownMarkup(selected)+`<p>Galutiniam pasiūlymui būtina partnerio patvirtinta kainodara ir paslaugų apimtis. Specialios deklaracijos nėra automatiškai priskiriamos vien pagal automobilio ar turto turėjimą.</p>`;}
-function view(v){['formview','resultview','contractview'].forEach((x,i)=>$(x).classList.toggle('hidden',(v===2?i!==2:i===2)));['s1','s2','s3'].forEach((x,i)=>$(x).classList.toggle('active',i===v));try { (v===2?$('contractview'):v===1?$('resultview'):$('skaiciuokle')).scrollIntoView({behavior:'instant',block:'start'}); } catch {};}
-function syncCards(markup){
- const track=$('cards'),template=document.createElement('template');template.innerHTML=markup;
- const fresh=[...template.content.querySelectorAll('.provider')];
- if(!fresh.length){if(track.innerHTML!==markup)track.innerHTML=markup;return;}
- const existing=new Map([...track.querySelectorAll('.provider')].map(el=>[el.dataset.provider,el]));
- if(!existing.size)track.replaceChildren();
- const order=[];
- for(const incoming of fresh){
-  let current=existing.get(incoming.dataset.provider);
-  if(!current){current=incoming;track.appendChild(current);}
-  else{
-   const price=current.querySelector('.price'),newPrice=incoming.querySelector('.price');
-   if(price.innerHTML!==newPrice.innerHTML){
-    const oldNumber=price.querySelector('.price-main strong')?.textContent;
-    price.innerHTML=newPrice.innerHTML;
-    if(oldNumber!==price.querySelector('.price-main strong')?.textContent&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      price.querySelector('.price-main strong').classList.add('price-changed');
-    }
-   }
-   const before=current.querySelector('.price-breakdown'),after=incoming.querySelector('.price-breakdown');
-   if(after){if(before){const wasOpen=before.open;if(before.innerHTML!==after.innerHTML)before.innerHTML=after.innerHTML;before.open=wasOpen;}else current.querySelector('.provider-more').before(after);}
-   else if(before)before.remove();
-   current.querySelector('[data-select]').disabled=incoming.querySelector('[data-select]').disabled;
-  }
-  current.classList.toggle('is-selected',hasQuote&&selectedProvider===Number(current.dataset.provider));
-  current.setAttribute('aria-current',String(hasQuote&&selectedProvider===Number(current.dataset.provider)));
-  order.push(current);
- }
- for(const [key,el] of existing)if(!fresh.some(card=>card.dataset.provider===key))el.remove();
- if(order.some((card,i)=>track.children[i]!==card))for(const card of order)track.appendChild(card);
-}
-let selectedProvider=null;
-
-function render(){let list=providers.map((p,i)=>({...p,i})).filter(p=>$('situation').value==='new'||$('keep-software').value!=='keep'||!$('software').value||$('software').value==='Nežinau'||supportedSoftware[p.i].includes($('software').value));if($('sort').value==='price-asc'||$('sort').value==='price-desc'){const direction=$('sort').value==='price-asc'?1:-1;list.sort((a,b)=>direction*((estimate(a.i))-(estimate(b.i)))||a.i-b.i);}if($('sort').value==='rating')list.sort((a,b)=>b.rating-a.rating||b.reviews-a.reviews);if($('sort').value==='clients')list.sort((a,b)=>b.clients-a.clients);if($('sort').value==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'lt'));syncCards(list.map(p=>`<article class="provider" data-provider="${p.i}"><div class="providerhead"><div class="monogram">${p.mark}</div><h3>${p.name}</h3></div><span class="tag">${p.tag}</span><div class="review-stats"><span class="star" aria-hidden="true">★</span> <strong>${p.rating.toFixed(1).replace(".",",")}</strong> · ${p.reviews} atsiliepimai<br>Pasirinko ${p.clients} klientai</div><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><div class="price"><span class="price-label">${historyOnly()?"Ankstesnio laikotarpio tvarkymas":"Mėnesinė apskaita"}</span><div class="price-main"><strong>${hasQuote?eur(estimate(p.i)):"-"}</strong><span>${historyOnly()?" už visą laikotarpį":" / mėn."}</span></div><small>${hasQuote?"Orientacinė kaina be PVM":(historyOnly()?"Įveskite laikotarpio kiekius":"Įveskite mėnesio apimtis")}</small>${annualMarkup(p.i)}</div><div class="cardactions"><button type="button" class="btn" data-select="${p.i}" ${hasQuote?"":"disabled"}>Peržiūrėti sutartį</button></div>${hasQuote?breakdownMarkup(p.i):""}<button type="button" class="provider-more provider-more-btn" data-provider-info="${p.i}">Apie įmonę <span class="provider-more-plus" aria-hidden="true">+</span></button></article>`).join('')||'<p>Šiam privalomos programos pasirinkimui atitinkančių įmonių nėra. Galite leisti keisti programą.</p>');$('price-table').innerHTML=`<table class="comparison-matrix"><caption>Buhalterinių įmonių palyginimas</caption><thead><tr><th scope="col">Jūsų pasirinkimas</th>${list.map(p=>`<th scope="col"><div class="matrix-brand"><span class="monogram">${p.mark}</span><h3>${p.name}</h3><div class="matrix-head-price"><strong>${hasQuote?eur(estimate(p.i)):"-"}</strong><small>${hasQuote?(historyOnly()?"be PVM už visą laikotarpį":"be PVM / mėn."):"Įveskite apimtis"}</small></div><button type="button" class="btn" data-select="${p.i}" ${hasQuote?"":"disabled"}>Peržiūrėti sutartį</button></div></th>`).join('')}</tr></thead><tbody><tr><th scope="row">Paslaugų kryptis</th>${list.map(p=>`<td><span class="tag">${p.tag}</span></td>`).join('')}</tr><tr><th scope="row">Kam tinka</th>${list.map(p=>`<td>${p.desc}</td>`).join('')}</tr><tr><th scope="row">Stiprioji pusė</th>${list.map(p=>`<td><span class="matrix-check">✓</span>${p.features[0]}</td>`).join('')}</tr><tr><th scope="row">Papildoma nauda</th>${list.map(p=>`<td><span class="matrix-check">✓</span>${p.features[1]}</td>`).join('')}</tr></tbody></table>`;document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.select);selectedProvider=selected;render();updateContract();view(2)});$('cards').querySelectorAll('[data-compare]').forEach(c=>c.onchange=()=>{c.checked?checked.add(Number(c.dataset.compare)):checked.delete(Number(c.dataset.compare));compare()});}function compare(){const ps=[...checked].map(i=>providers[i]);$('compare').classList.toggle('hidden',ps.length<2);$('compare').innerHTML=ps.length<2?'':`<table><caption style="text-align:left;padding:10px;font-weight:600">Pasirinktų įmonių palyginimas</caption><tr><th>Įmonė</th><th>Paslaugų kryptis</th><th>Kaina</th><th>Sutartis</th></tr>${ps.map(p=>`<tr><td>${p.name}</td><td>${p.tag}</td><td>${eur(estimate())} be PVM</td><td>Perižūrėti įkainius</td></tr>`).join('')}</table>`;}
-function updateContract(){const p=providers[selected];$('contracttext').innerHTML=`<h4>1. Sutarties šalys</h4><p>Klientas: įmonės kodas, pavadinimas, PVM kodas, buveinės adresas ir įgaliotas atstovas bus įrašyti pasirašymo puslapyje prieš pasirašant.<br>Pasirinktas paslaugų teikėjas: <b>${p.name}</b>. Teikėjo rekvizitai ir įgaliotas atstovas turi būti patvirtinti.</p><h4>2. Paslaugų apimtis</h4><p>Veiklos forma: ${esc($('type').value)}. PVM mokėtojas: ${esc($('vat').value)}. Darbuotojai pagal darbo sutartį: ${esc($('employees').value)}. Pirkimo dokumentai: ${esc($('purchases').value)}, pardavimo dokumentai: ${esc($('sales').value)}, banko operacijos: ${esc($('bank').value)} ${historyOnly()?'per visą pasirinktą laikotarpį':'per mėnesį'}.</p><p>Kasos dokumentai: ${quoteData().cash}. Ilgalaikio turto vienetai: ${quoteData().asset}. Transporto priemonės: ${yes('has-vehicles')?amount('vehicles'):0}. Užsienio operacijos: ${yes('has-foreign')?esc($('foreign').value):'Nėra'}. Sandėlio apskaita: ${yes('has-stock')?esc($('stock').value):'Nereikalinga'}. Komandiruotės: ${quoteData().trip}.</p>${mixedPast()?'<p>Metinių deklaracijų laikotarpis: '+esc($('annual-from').value||'[pradžia]')+'–'+esc($('annual-to').value||'[pabaiga]')+'. Bendras darbuotojų skaičius: '+esc($('annual-employees').value||'[neįvesta]')+'. Bendras turto kiekis: '+esc($('annual-assets').value||'[neįvesta]')+'. Bendras transporto priemonių kiekis: '+esc($('annual-vehicles').value||'[neįvesta]')+'. '+($('type').value==='MB'?'Bendras MB narių skaičius: '+esc($('annual-members').value||'[neįvesta]')+'.':'')+'</p>':''}${mixedPast()?'<p>Ankstesnės apskaitos tvarkymas: '+esc($('backlog-from').value)+'–'+esc($('backlog-to').value)+'. Viso laikotarpio pirkimo dokumentai: '+esc($('backlog-purchases').value)+', pardavimo dokumentai: '+esc($('backlog-sales').value)+', banko operacijos: '+esc($('backlog-bank').value)+'. Šių darbų kaina vertinama atskirai.</p>':''}${historyOnly()?'<p>Tvarkomas laikotarpis: '+esc($('backlog-from').value)+'–'+esc($('backlog-to').value)+'.</p>':''}${$('situation').value==='backlog'?'<p>Ankstesnių laikotarpių apskaitos sutvarkymas įvertinamas individualiai. Pasirinkta įmonė peržiūrės dokumentus ir pateiks atskirą pasiūlymą. Mėnesinės apskaitos pasiūlymas lieka nepakitęs.</p>':''}<h4>3. Kaina ir atsiskaitymas</h4><p>Orientacinė suma pagal nurodytas apimtis: <b>${eur(estimate(selected))}${historyOnly()?" už visą laikotarpį":" / mėn."} be PVM</b>. ${historyOnly()?"Suma už visą pasirinktą laikotarpį apima toliau nurodytus darbus ir metines deklaracijas.":"Mokėtina mėnesio suma kinta pagal faktįnį dokumentų ir kitų darbų kiekį bei žemiau nurodytus įkainius."} Taikomas PVM turi būti nurodytas tikroje sutartyje.</p>${annualMarkup(selected)}<p>${quoteIssues(selected).map(esc).join(" ")}</p>${rateTable()}<p></p><h4>4. Pradžia ir kitos sąlygos</h4><p>${historyOnly()?'Tvarkomas laikotarpis: '+esc($('backlog-from').value)+'–'+esc($('backlog-to').value)+'.':'Pageidaujama pradžia: '+esc($('startdate').value||'[data]')+'.'} Atsakomybė, dokumentų pateikimo terminai, konfidencialumas, duomenų tvarkymas ir nutraukimo sąlygos bus nustatyti tiekėjo patvirtintoje sutartyje.</p><h4>5. Pasirašymas</h4><p>Tai sutarties projektas. Šalių parašų nėra. Sutartis įsigalioja tik suderinus visas sąlygas ir ją pasirašius nustatyta tvarka.</p>`;}
-$('business').onsubmit=e=>{e.preventDefault();hasQuote=true;$('profile').textContent=`${$('type').value} · ${$('industry').value} · PVM: ${$('vat').value} · ${$('employees').value} darbuotojų · ${Number($('purchases').value)+Number($('sales').value)} sąskaitų / mėn.`;render();compare();view(1)};$('back').onclick=()=>view(1);$('back-bottom').onclick=()=>view(1);$('sort').onchange=render;
-$('startdate').oninput=()=>{$('service-start').value=$('startdate').value;$('startdate').classList.remove('invalid');$('startdate-msg').textContent='';updateContract();};
-function validLtDate(v){const m=v.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);const dt=new Date(Date.UTC(y,mo-1,d));return y>=1000&&dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d;}
-$('sign').onclick=()=>{
- const historical=historyOnly();
- const startVal=$('startdate').value.trim();
- if(!historical&&!startVal){$('startdate').classList.add('invalid');$('startdate-msg').textContent='Nurodykite pageidaujamą pradžios datą.';$('startdate').focus();return;}
- if(!historical&&!validLtDate(startVal)){$('startdate').classList.add('invalid');$('startdate-msg').textContent='Tokios datos nėra. Įveskite galiojančią datą formatu MMMM-MM-DD.';$('startdate').focus();return;}
- $('startdate').classList.remove('invalid');$('startdate-msg').textContent='';
- updateContract();
- const situationOpt=document.querySelector('#situation option:checked');
- // contractHtml - pilnas sutarties projekto tekstas (paslaugų apimtis, kainos skaičiavimas,
- // metinės deklaracijos ir t.t.), kad pasirašymo puslapyje "Peržiūrėti sutartį" rodytų VISĄ
- // sutartį, ne tik glaustą santrauką. 1-ą skyrių (šalys) pasirašymo puslapis perrašo pats su
- // tikrais įmonės/atstovo duomenimis, tad čia perduodamas sekcijas nuo 2 toliau pakanka turėti.
- const payload={providerName:providers[selected].name,priceEur:estimate(selected),contractHtml:$('contracttext').innerHTML,summary:{legalForm:$('type').value,situation:situationOpt?situationOpt.textContent:$('situation').value,employees:amount('employees'),invoices:amount('purchases')+amount('sales'),startDate:historical?'':$('startdate').value}};
- try{sessionStorage.setItem('2uno-sign',JSON.stringify(payload));}catch(e){}
- location.href='pasirasymas.html';
-};
-
-render();
-
-function refreshPrices(){switchQuantityScope();$('startdate').value=$('service-start').value;syncConditionalFields();hasQuote=true;const invoices=amount('purchases')+amount('sales');$('profile').textContent=`${$('type').value||'Veiklos forma nepasirinkta'} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko operacijos: ${amount('bank')}`;render();compare();}
-$('business').addEventListener('input',refreshPrices);$('business').addEventListener('change',refreshPrices);
-
-$('business').onsubmit=e=>{e.preventDefault();refreshPrices()};
-
-$('close-next').onclick=()=>$('nextsteps').close();
-
-syncConditionalFields();
-
-// Įmonės informacijos modalinis langas (nekeičia #skaiciuokle būsenos)
-(function initProviderInfoModal(){
- let detailsCache=null;
- let detailsPromise=null;
- let modalEl=null;
- let modalBodyEl=null;
- let modalCardEl=null;
- let modalCloseEl=null;
- let lastTriggerEl=null;
-
- function fmtEurModal(n){
-  return `${Number(n).toFixed(2).replace('.',',')} €`;
- }
-
- function fallbackProviderDetail(index){
-  const p=providers[index];
-  const t=tariffConfigs[index];
-  if(!p||!t)return null;
-  return {
-   slug:String(p.mark||'').toLowerCase(),
-   mark:p.mark,
-   name:p.name,
-   tag:p.tag,
-   desc:p.desc,
-   summary:p.desc,
-   features:p.features||[],
-   highlights:[],
-   software:t.software||[],
-   legalForms:['UAB','MB'],
-   workStyle:{
-    focus:p.desc,
-    documents:'Dokumentai perduodami elektroniniu būdu pagal suderintą grafiką.',
-    communication:'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis.'
-   },
-   pricing:{
-    model:t.model,
-    base:t.base,
-    included:t.included,
-    invoiceRate:t.rates.invoice,
-    bankImportRate:t.rates.bankImport,
-    bankPdfRate:t.rates.bankPdf,
-    employeeRate:t.rates.employee,
-    annual:t.annual
-   },
-   rating:p.rating,
-   reviews:p.reviews,
-   clients:p.clients
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const eur = (n) => new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR' }).format(n);
+  const amount = (id) => Math.max(0, Number(($(id) && $(id).value) || 0));
+  const yes = (id) => {
+    const el = $(id);
+    if (!el) return false;
+    return el.type === 'checkbox' ? el.checked : el.value === 'yes';
   };
- }
 
- function loadProviderDetails(){
-  if(detailsCache)return Promise.resolve(detailsCache);
-  if(!detailsPromise){
-   detailsPromise=fetch('data/providers.json')
-    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-    .then(list=>{detailsCache=Array.isArray(list)?list:null;return detailsCache;})
-    .catch(()=>null);
+  let providers = [];
+  let selected = 0;
+  let selectedProviderId = null;
+  let hasQuote = false;
+
+  const historyOnly = () => $('situation').value === 'history';
+  const hasPast = () => ['self', 'history'].includes($('situation').value);
+  const mixedPast = () => ['self'].includes($('situation').value);
+  const historicalYears = () => {
+    const a = $('backlog-from').value;
+    const b = $('backlog-to').value;
+    return a && b && b >= a ? Number(b.slice(0, 4)) - Number(a.slice(0, 4)) + 1 : 1;
+  };
+
+  function calculateCommissionEur(monthlyFee) {
+    const n = Number(monthlyFee);
+    if (!Number.isFinite(n) || n <= 0) return 30;
+    return Math.round(Math.min(100, Math.max(30, n)) * 100) / 100;
   }
-  return detailsPromise;
- }
 
- function ensureModal(){
-  if(modalEl)return modalEl;
-  modalEl=document.createElement('div');
-  modalEl.className='provider-modal-backdrop';
-  modalEl.id='provider-modal';
-  modalEl.setAttribute('role','dialog');
-  modalEl.setAttribute('aria-modal','true');
-  modalEl.setAttribute('aria-labelledby','provider-modal-title');
-  modalEl.hidden=true;
-  modalEl.innerHTML='<div class="provider-modal-card" tabindex="-1"><div class="provider-modal-header"><div class="pm-head"></div><button type="button" class="provider-modal-close" aria-label="Uždaryti">×</button></div><div class="provider-modal-body"></div></div>';
-  document.body.appendChild(modalEl);
-  modalCardEl=modalEl.querySelector('.provider-modal-card');
-  modalCloseEl=modalEl.querySelector('.provider-modal-close');
-  modalBodyEl=modalEl.querySelector('.provider-modal-body');
-
-  modalCloseEl.addEventListener('click',closeModal);
-  modalEl.addEventListener('click',e=>{
-   if(e.target===modalEl)closeModal();
-  });
-  document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&modalEl&&!modalEl.hidden){
-    e.preventDefault();
-    closeModal();
-   }
-  });
-  return modalEl;
- }
-
- function buildModalHeadHtml(p){
-  return `<div class="pm-monogram">${esc(p.mark)}</div><div class="pm-head-text"><h2 id="provider-modal-title">${esc(p.name)}</h2><span class="pm-tag">${esc(p.tag)}</span></div>`;
- }
-
- function buildModalHtml(p){
-  const ratingStr=Number(p.rating||0).toFixed(1).replace('.',',');
-  const allStrengths=[...(p.features||[]),...(p.highlights||[])];
-  const featuresHtml=allStrengths.map(f=>`<li>${esc(f)}</li>`).join('');
-  const software=Array.isArray(p.software)?p.software:[];
-  const softwareChips=software.map(s=>`<span class="pm-chip">${esc(s)}</span>`).join('');
-  const legalFormsStr=Array.isArray(p.legalForms)?p.legalForms.join(', '):'UAB, MB';
-  const ws=p.workStyle||{};
-  const pr=p.pricing||{};
-  const inc=pr.included||{invoices:0,bank:0,employees:0};
-  const ann=pr.annual||{included:false,base:0,member:8,employee:4,asset:2,vehicle:15};
-  const isPackage=pr.model==='package';
-  const modelLabel=isPackage?'Planas su įskaičiuotais kiekiais':'Bazinis mokestis ir atskiri darbai';
-  const includedText=isPackage
-   ?`${inc.invoices} sąskaitų, ${inc.bank} banko operacijų, ${inc.employees} darbuotojas`
-   :'0 (visi kiekiai skaičiuojami atskirai)';
-  const annualShort=ann.included?'įskaičiuotos į mėnesinę kainą':`vienkartinis mokestis (bazė ${ann.base} €)`;
-  const annualDetailsHtml=ann.included
-   ?`<p>Metinės finansinės atskaitomybės ir metinių deklaracijų parengimas nuolatiniams klientams yra <strong>įskaičiuotas į mėnesinį mokestį</strong> – atskiro metinio mokesčio nėra.</p><p class="pm-pricing-sub">Jei užsakomas tik ankstesnio laikotarpio apskaitos sutvarkymas (be nuolatinės mėnesinės apskaitos), skaičiuoklėje apskaičiuojama atskira bendra suma už pasirinktus laikotarpio metus ir kiekius.</p>`
-   :`<p>Metinės deklaracijos skaičiuojamos kaip <strong>vienkartinis mokestis</strong> pagal jūsų veiklos apimtį deklaruojamu laikotarpiu.</p><dl class="pm-rates"><div><dt>Metinių deklaracijų bazė</dt><dd>${ann.base} € be PVM</dd></div><div><dt>MB narių metinės paslaugos</dt><dd>${fmtEurModal(ann.member)}</dd></div><div><dt>Darbuotojų metinės paslaugos</dt><dd>${fmtEurModal(ann.employee)}</dd></div><div><dt>Ilgalaikio turto metinės paslaugos</dt><dd>${fmtEurModal(ann.asset)}</dd></div><div><dt>Transporto priemonių metinės paslaugos</dt><dd>${fmtEurModal(ann.vehicle)}</dd></div></dl>`;
-
-  return `
-   <div class="pm-stats">
-    <span><span class="pm-star" aria-hidden="true">★</span> <b>${ratingStr}</b> · ${p.reviews} atsiliepimai</span>
-    <span>Pasirinko <b>${p.clients}</b> klientai</span>
-    <span>Bazinis mokestis nuo <b>${pr.base} € / mėn.</b></span>
-    <span>Metinės deklaracijos: <b>${esc(annualShort)}</b></span>
-   </div>
-   <section class="pm-section">
-    <div class="eyebrow">Apžvalga ir stiprybės</div>
-    <h3>Apie įmonę: ${esc(p.name)}</h3>
-    <p class="pm-lead">${esc(p.summary||p.desc)}</p>
-    <ul class="pm-features">${featuresHtml}</ul>
-   </section>
-   <section class="pm-section">
-    <div class="eyebrow">Darbo tvarka</div>
-    <h3>Darbo ir apskaitos parametrai</h3>
-    <div class="pm-specs-grid">
-     <div class="pm-spec-item">
-      <h4>Apskaitos programos</h4>
-      <div class="pm-chips">${softwareChips}</div>
-      <p>Jei jau naudojate vieną iš šių programų ir klausimyne pasirinksite jos nekeisti, šis partneris bus rodomas jūsų palyginime.</p>
-     </div>
-     <div class="pm-spec-item">
-      <h4>Aptarnaujamos formos ir sritys</h4>
-      <p class="pm-spec-lead">${esc(legalFormsStr)}</p>
-      <p>${esc(ws.focus||p.desc)}</p>
-     </div>
-     <div class="pm-spec-item">
-      <h4>Dokumentai ir komunikacija</h4>
-      <p>${esc(ws.documents||'Dokumentai perduodami elektroniniu būdu pagal suderintą grafiką.')}</p>
-      <p class="pm-spec-sub">${esc(ws.communication||'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis.')}</p>
-     </div>
-    </div>
-   </section>
-   <section class="pm-section">
-    <div class="eyebrow">Kainodaros principai</div>
-    <h3>Mėnesio ir metinių deklaracijų skaičiavimas</h3>
-    <p class="pm-section-intro">Skaičiuoklėje orientacinė kaina apskaičiuojama pagal tuos pačius tarifus, kurie pateikti žemiau, atsižvelgiant į jūsų įvestus mėnesio ar laikotarpio kiekius.</p>
-    <div class="pm-pricing-grid">
-     <div class="pm-panel">
-      <span class="pm-badge">${esc(modelLabel)}</span>
-      <h4>Mėnesinė apskaita</h4>
-      <dl class="pm-rates">
-       <div><dt>Bazinis mėnesio mokestis</dt><dd>nuo ${pr.base} € / mėn. be PVM</dd></div>
-       <div><dt>Įskaičiuota į bazę</dt><dd>${esc(includedText)}</dd></div>
-       <div><dt>${isPackage?'Sąskaita virš limito':'Sąskaita (pirkimo / pardavimo)'}</dt><dd>${fmtEurModal(pr.invoiceRate)}</dd></div>
-       <div><dt>Banko operacija</dt><dd>${fmtEurModal(pr.bankImportRate)} (importas) · ${fmtEurModal(pr.bankPdfRate)} (PDF)</dd></div>
-       <div><dt>Darbuotojo apskaita</dt><dd>${fmtEurModal(pr.employeeRate)} / mėn.</dd></div>
-      </dl>
-     </div>
-     <div class="pm-panel">
-      <span class="pm-badge">${ann.included?'Įskaičiuota į planą':'Vienkartinis mokestis'}</span>
-      <h4>Metinės deklaracijos</h4>
-      ${annualDetailsHtml}
-     </div>
-    </div>
-    <p class="pm-footnote">Papildomos paslaugos (PVM / SVS apskaita, kasa, ilgalaikis turtas, transporto priemonės, komandiruotės, valiutiniai ar ES / OSS sandoriai, sandėlio apskaita) skaičiuoklėje pridedamos tik tada, kai jas pažymite klausimyne. Visi įkainiai nurodyti be PVM.</p>
-   </section>`;
- }
-
- async function openModal(index,triggerEl){
-  lastTriggerEl=triggerEl||null;
-  const list=await loadProviderDetails();
-  const baseProvider=providers[index];
-  const detail=(list&&baseProvider&&list.find(item=>item.mark===baseProvider.mark||item.name===baseProvider.name))
-   ||(list&&list[index])
-   ||fallbackProviderDetail(index);
-  if(!detail)return;
-  ensureModal();
-  modalCardEl.querySelector('.pm-head').innerHTML=buildModalHeadHtml(detail);
-  modalBodyEl.innerHTML=buildModalHtml(detail);
-  modalEl.hidden=false;
-  document.body.classList.add('modal-open');
-  modalBodyEl.scrollTop=0;
-  modalCloseEl.focus({preventScroll:true});
- }
-
- function closeModal(){
-  if(!modalEl||modalEl.hidden)return;
-  modalEl.hidden=true;
-  document.body.classList.remove('modal-open');
-  if(lastTriggerEl&&typeof lastTriggerEl.focus==='function'){
-   lastTriggerEl.focus({preventScroll:true});
+  function baseFormKey(legalForm, vatStatus) {
+    const isVat = vatStatus === 'Taip';
+    const f = String(legalForm || '').toLowerCase();
+    if (f.includes('individuali')) return isVat ? 'iv_vat' : 'iv_no_vat';
+    if (f === 'mb') return isVat ? 'mb_vat' : 'mb_no_vat';
+    if (f === 'uab') return isVat ? 'uab_vat' : 'uab_no_vat';
+    if (f === 'iį' || f === 'ii') return isVat ? 'ii_vat' : 'ii_no_vat';
+    if (f === 'všį' || f === 'vsi') return isVat ? 'vsi_vat' : 'vsi_no_vat';
+    return null;
   }
-  lastTriggerEl=null;
- }
 
- const cardsRoot=$('cards');
- if(cardsRoot){
-  cardsRoot.addEventListener('click',e=>{
-   const btn=e.target.closest('[data-provider-info]');
-   if(!btn)return;
-   e.preventDefault();
-   openModal(Number(btn.dataset.providerInfo),btn);
-  });
- }
+  function normalizeProvider(p, idx) {
+    const pr = p.pricing || {};
+    const rates = pr.rates || {};
+    const inc = pr.included || { invoices: 0, bank: 0, employees: 0 };
+    const ann = pr.annual || { included: false, base: 100, member: 8, employee: 4, asset: 2, vehicle: 15 };
+    return {
+      ...p,
+      id: p.id || `storno-cat-${idx + 1}`,
+      contractMode: p.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard',
+      software: Array.isArray(p.software) ? p.software : ['B1', 'Rivilė'],
+      legalForms: Array.isArray(p.legalForms) ? p.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+      features: Array.isArray(p.features) ? p.features : [],
+      pricing: {
+        model: pr.model === 'itemized' ? 'itemized' : 'package',
+        base: Number(pr.base ?? 90),
+        minimum: Number(pr.minimum ?? 40),
+        baseByForm: pr.baseByForm || {
+          iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120,
+          uab_no_vat: 110, uab_vat: 140, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
+        },
+        included: {
+          invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
+          bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 0),
+          employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 0),
+        },
+        rates: {
+          invoice: Number(rates.invoice ?? pr.invoiceRate ?? 1.3),
+          bankImport: Number(rates.bankImport ?? pr.bankImportRate ?? 0.3),
+          bankPdf: Number(rates.bankPdf ?? pr.bankPdfRate ?? 0.65),
+          employee: Number(rates.employee ?? pr.employeeRate ?? 18),
+          paidMember: Number(rates.paidMember ?? 8),
+          svs: Number(rates.svs ?? 10),
+          cash: Number(rates.cash ?? 0.8),
+          register: Number(rates.register ?? 5),
+          asset: Number(rates.asset ?? 1),
+          vehicle: Number(rates.vehicle ?? 5),
+          trip: Number(rates.trip ?? 6),
+          fx: Number(rates.fx ?? 1.5),
+          euReport: Number(rates.euReport ?? 8),
+          oss: Number(rates.oss ?? 25),
+          stock: Number(rates.stock ?? 25),
+          stockSummary: Number(rates.stockSummary ?? 10),
+          access: Number(rates.access ?? 5),
+          hr: Number(rates.hr ?? 10),
+          report: Number(rates.report ?? 20),
+        },
+        annual: {
+          included: Boolean(ann.included),
+          base: Number(ann.base ?? 100),
+          member: Number(ann.member ?? 8),
+          employee: Number(ann.employee ?? 4),
+          asset: Number(ann.asset ?? 2),
+          vehicle: Number(ann.vehicle ?? 15),
+        },
+      },
+    };
+  }
 
- loadProviderDetails();
+  const quantityFields = [
+    'purchases', 'sales', 'bank', 'employees', 'members', 'paid-members', 'cash',
+    'registers', 'assets', 'vehicles', 'trips', 'fx-purchases', 'eu-sales', 'access', 'hr-docs', 'reports',
+  ];
+  let quantityScope = 'monthly';
+  const quantityDrafts = { monthly: {}, history: {} };
+
+  function switchQuantityScope() {
+    const next = historyOnly() ? 'history' : 'monthly';
+    if (next === quantityScope) return;
+    for (const id of quantityFields) {
+      if (!$(id)) continue;
+      quantityDrafts[quantityScope][id] = $(id).value;
+      $(id).value = quantityDrafts[next][id] ?? '';
+    }
+    quantityScope = next;
+  }
+
+  function quoteData() {
+    return {
+      invoices: amount('purchases') + amount('sales'),
+      bank: amount('bank'),
+      employees: amount('employees'),
+      cash: yes('has-cash') ? amount('cash') : 0,
+      register: yes('has-cash') ? amount('registers') : 0,
+      asset: yes('has-assets') ? amount('assets') : 0,
+      vehicle: yes('has-vehicles') && $('fuel').value === 'yes' ? amount('vehicles') : 0,
+      trip: yes('has-trips') ? amount('trips') : 0,
+      fx: yes('has-foreign') ? amount('fx-purchases') : 0,
+      euReport: yes('has-foreign') && amount('eu-sales') > 0 ? 1 : 0,
+      oss: yes('has-foreign') && $('oss').value === 'yes' ? 1 : 0,
+      stock: yes('has-stock') && $('stock').value === 'Reikalinga' ? 1 : 0,
+      stockSummary: yes('has-stock') && $('stock').value === 'Suvestinė' ? 1 : 0,
+      access: yes('has-extra') ? amount('access') : 0,
+      hr: yes('has-extra') ? amount('hr-docs') : 0,
+      report: yes('has-extra') ? amount('reports') : 0,
+      paidMember: $('type').value === 'MB' && yes('member-payments') ? amount('paid-members') : 0,
+      svs: $('vat').value === 'SVS' ? 1 : 0,
+    };
+  }
+
+  function quote(i) {
+    const p = providers[i];
+    const original = p.pricing;
+    const t = historyOnly()
+      ? { ...original, model: 'historical', included: { invoices: 0, bank: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 100 } }
+      : original;
+    const d = quoteData();
+    const formKey = baseFormKey($('type').value, $('vat').value);
+    const basePrice = !historyOnly() && formKey && Number.isFinite(t.baseByForm[formKey])
+      ? t.baseByForm[formKey]
+      : t.base;
+
+    const baseLabel = historyOnly()
+      ? 'Ankstesnio laikotarpio tvarkymo bazinis mokestis'
+      : formKey
+        ? `Bazinis mokestis (${$('type').value}${$('vat').value === 'Taip' ? ', su PVM' : ', be PVM'})`
+        : (t.model === 'package' ? 'Bazinė plano kaina' : 'Bazinis mokestis');
+
+    const rows = [{ label: baseLabel, value: basePrice }];
+    const add = (key, label, rate, included = 0) => {
+      const units = Math.max(0, d[key] - included);
+      if (units > 0 && rate > 0) rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
+    };
+
+    add('invoices', 'Sąskaitos virš įskaičiuoto kiekio', t.rates.invoice, t.included.invoices);
+    add('bank', 'Banko operacijos', $('bank-format').value === 'pdf' ? t.rates.bankPdf : t.rates.bankImport, t.included.bank);
+    add('employees', 'Darbuotojų apskaita', t.rates.employee, t.included.employees);
+
+    [
+      ['cash', 'Kasos orderiai'],
+      ['register', 'Kasos aparatai'],
+      ['asset', 'Ilgalaikis turtas'],
+      ['vehicle', 'Kuro apskaita'],
+      ['trip', 'Komandiruotės'],
+      ['fx', 'Pirkimai ne eurais'],
+      ['euReport', 'ES pardavimų deklaravimas'],
+      ['oss', 'OSS / IOSS paslauga'],
+      ['stock', 'Sandėlio apskaita'],
+      ['stockSummary', 'Sandėlio suvestinės'],
+      ['access', 'Papildomos prieigos'],
+      ['hr', 'Personalo dokumentai'],
+      ['report', 'Papildomos ataskaitos'],
+      ['paidMember', 'MB narių išmokų apskaita'],
+      ['svs', 'SVS Lietuvoje PVM priežiūra'],
+    ].forEach(([key, label]) => add(key, label, t.rates[key]));
+
+    const subtotal = rows.reduce((s, r) => s + r.value, 0);
+    if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: t.minimum - subtotal });
+
+    const annualRows = t.annual.included
+      ? []
+      : [{ label: historyOnly() ? `Metinių deklaracijų bazė (${historicalYears()} m.)` : 'Metinių deklaracijų bazinis mokestis', value: t.annual.base * (historyOnly() ? historicalYears() : 1) }];
+
+    if (!t.annual.included) {
+      const historical = hasPast();
+      const parts = historical
+        ? [
+            ['MB narių metinės paslaugos', $('type').value === 'MB' ? (historyOnly() ? amount('members') : amount('annual-members')) : 0, t.annual.member],
+            ['Darbuotojų metinės paslaugos', historyOnly() ? amount('employees') : amount('annual-employees'), t.annual.employee],
+            ['Turto metinės paslaugos', historyOnly() ? d.asset : amount('annual-assets'), t.annual.asset],
+            ['Transporto metinės paslaugos', historyOnly() ? (yes('has-vehicles') ? amount('vehicles') : 0) : amount('annual-vehicles'), t.annual.vehicle],
+          ]
+        : [
+            ['MB metinių deklaracijų paslauga', $('type').value === 'MB' ? 1 : 0, t.annual.member],
+            ['Darbuotojų metinių deklaracijų paslauga', d.employees > 0 ? 1 : 0, t.annual.employee],
+            ['Turto metinių deklaracijų paslauga', yes('has-assets') ? 1 : 0, t.annual.asset],
+            ['Transporto metinių deklaracijų paslauga', yes('has-vehicles') ? 1 : 0, t.annual.vehicle],
+          ];
+      parts.forEach(([label, n, rate]) => {
+        if (n > 0 && rate > 0) annualRows.push({ label: historical ? `${label} (${n} × ${eur(rate)})` : label, value: n * rate });
+      });
+    }
+
+    const monthly = Math.round(rows.reduce((s, r) => s + r.value, 0) * 100) / 100;
+    const annual = Math.round(annualRows.reduce((s, r) => s + r.value, 0) * 100) / 100;
+    return { monthly, annual, rows, annualRows, tariff: t };
+  }
+
+  function estimate(i = 0) {
+    const q = quote(i);
+    return q.monthly + (historyOnly() ? q.annual : 0);
+  }
+
+  function quoteIssues() {
+    const notes = [];
+    const need = (id, label) => {
+      const el = $(id);
+      if (!el || el.value === '' || el.value === 'unknown') {
+        const title = document.querySelector(`label[for="${id}"]`)?.textContent;
+        notes.push(title ? `Užpildykite: ${title}.` : label);
+      }
+    };
+    ['type', 'vat', 'industry', 'situation', 'bank-format'].forEach((id) => need(id, 'Užpildykite pagrindinius verslo laukus.'));
+    ['purchases', 'sales', 'bank', 'employees'].forEach((id) => need(id, 'Nurodykite pagrindines mėnesio apimtis (0, jei nėra).'));
+    const requireNumbers = (gate, ids) => {
+      if (yes(gate)) ids.forEach((id) => need(id, 'Nurodykite pasirinktos paslaugos kiekius (0, jei nėra).'));
+    };
+    requireNumbers('has-cash', ['cash', 'registers']);
+    requireNumbers('has-assets', ['assets']);
+    requireNumbers('has-vehicles', ['vehicles']);
+    requireNumbers('has-trips', ['trips']);
+    requireNumbers('has-foreign', ['fx-purchases', 'eu-sales']);
+    requireNumbers('has-extra', ['access', 'hr-docs', 'reports']);
+    if ($('type').value === 'MB') {
+      if (amount('members') < 1) notes.push('Nurodykite MB narių skaičių.');
+      need('member-payments', 'Patikslinkite išmokas MB nariams.');
+      if (yes('member-payments')) {
+        need('paid-members', 'Nurodykite išmokas gaunančius MB narius.');
+        need('member-payment-type', 'Patikslinkite MB išmokų rūšį.');
+        if (amount('paid-members') > amount('members')) notes.push('Išmokas gaunančių narių negali būti daugiau nei MB narių.');
+      }
+    }
+    if (yes('has-foreign')) {
+      need('foreign', 'Patikslinkite užsienio sandorius.');
+      need('oss', 'Patikslinkite OSS / IOSS poreikį.');
+      if (amount('fx-purchases') > amount('purchases')) notes.push('Pirkimų ne eurais negali būti daugiau už visus pirkimus.');
+      if (amount('eu-sales') > amount('sales')) notes.push('ES pardavimų negali būti daugiau už visus pardavimus.');
+    }
+    if (yes('has-vehicles')) need('fuel', 'Patikslinkite kuro apskaitos poreikį.');
+    if (yes('has-stock')) need('stock', 'Patikslinkite sandėlio apskaitos apimtį.');
+    if (mixedPast() && (!$('annual-from').value || !$('annual-to').value)) notes.push('Nurodykite metinių deklaracijų laikotarpį.');
+    if (!historyOnly()) need('service-start', 'Nurodykite paslaugų pradžios datą.');
+    if (historyOnly()) {
+      need('backlog-from', 'Nurodykite laikotarpio pradžią.');
+      need('backlog-to', 'Nurodykite laikotarpio pabaigą.');
+      if ($('backlog-from').value && $('backlog-to').value && $('backlog-from').value > $('backlog-to').value) {
+        notes.push('Laikotarpio pabaiga turi būti ne ankstesnė už pradžią.');
+      }
+    }
+    document.querySelectorAll('#business input[type="number"]').forEach((el) => {
+      if (!el.closest('.hidden') && el.value !== '' && (!Number.isInteger(Number(el.value)) || Number(el.value) < 0)) {
+        notes.push('Kiekiai turi būti sveiki neneigiami skaičiai.');
+      }
+    });
+    return [...new Set(notes)];
+  }
+
+  function quoteNotices() {
+    const notes = [];
+    if (yes('has-vehicles')) notes.push('Specialių deklaracijų poreikis derinamas atskirai.');
+    if (!historyOnly() && $('situation').value && $('situation').value !== 'new') {
+      notes.push('Apskaitos perėmimo ar ankstesnio laikotarpio darbų kaina derinama atskirai.');
+    }
+    if (['Gamyba', 'Kita'].includes($('industry').value)) notes.push('Nestandartinių darbų apimtis derinama atskirai.');
+    return notes;
+  }
+
+  function annualMarkup(i) {
+    const q = quote(i);
+    const issues = quoteIssues();
+    const label = historyOnly()
+      ? 'Metinės deklaracijos (įtrauktos į sumą)'
+      : q.tariff.annual.included
+        ? 'Metinės deklaracijos'
+        : 'Metinės deklaracijos (vienkartinis)';
+    const val = !hasQuote
+      ? '–'
+      : q.tariff.annual.included
+        ? 'Įskaičiuota į mėnesio kainą'
+        : eur(q.annual) + (hasPast() ? ' už laikotarpį' : ' / metus');
+    return `<div class="annual-price"><span>${label}</span><b>${val}</b></div>` +
+      (hasQuote && issues.length ? `<div class="quote-note">${issues.slice(0, 2).map(esc).join('<br>')}</div>` : '');
+  }
+
+  function breakdownMarkup(i) {
+    const q = quote(i);
+    return `<details class="price-breakdown"><summary>Kaip apskaičiuota kaina?</summary>` +
+      `<p>${q.tariff.model === 'package' ? 'Planas su įskaičiuotais kiekiais' : 'Bazinis mokestis ir kintamųjų įkainiai'}. Įskaičiuota: ${q.tariff.included.invoices} sąsk., ${q.tariff.included.bank} banko op., ${q.tariff.included.employees} darb.</p>` +
+      `<table>${q.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td></tr>`).join('')}</table>` +
+      `<p>Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos' : eur(q.annual)}.</p>` +
+      `<p>Visi įkainiai nurodyti be PVM.</p></details>`;
+  }
+
+  function syncConditionalFields() {
+    const historical = historyOnly();
+    $('annual-history').classList.toggle('hidden', !mixedPast());
+    ['annual-from-field', 'annual-to-field'].forEach((id) => $(id).classList.toggle('hidden', !mixedPast()));
+    document.querySelectorAll('[data-branch]').forEach((el) => el.classList.toggle('hidden', !yes(el.dataset.branch)));
+    $('annual-members-field').classList.toggle('hidden', $('type').value !== 'MB');
+    $('members-field').classList.toggle('hidden', $('type').value !== 'MB');
+    $('transfer-fields').classList.toggle('hidden', !$('situation').value || $('situation').value === 'new');
+    $('backlog-fields').classList.toggle('hidden', !hasPast());
+    $('backlog-note').classList.toggle('hidden', $('situation').value !== 'backlog');
+    $('service-start-fields').classList.toggle('hidden', historical);
+    document.querySelectorAll('[data-mixed-history]').forEach((el) => el.classList.toggle('hidden', historical));
+    const startLabel = document.querySelector('label[for="startdate"]');
+    if (startLabel) startLabel.parentElement.classList.toggle('hidden', historical);
+    $('quantities-heading').textContent = historical ? '2. Bendri pasirinkto laikotarpio kiekiai' : '2. Įprastos mėnesio apimtys';
+  }
+
+  function view(step) {
+    const showContract = step === 2;
+    $('formview').classList.toggle('hidden', showContract);
+    $('resultview').classList.toggle('hidden', showContract);
+    $('step1head').classList.toggle('hidden', showContract);
+    $('step2head').classList.toggle('hidden', showContract);
+    $('contractview').classList.toggle('hidden', !showContract);
+    try {
+      (showContract ? $('contractview') : $('skaiciuokle')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch {}
+  }
+
+  function filteredProviders() {
+    const contractFilter = $('filter-contract') ? $('filter-contract').value : '';
+    const formVal = $('type').value;
+    let list = providers.map((p, i) => ({ ...p, i })).filter((p) => {
+      if ($('situation').value !== 'new' && $('keep-software').value === 'keep' && $('software').value && $('software').value !== 'Nežinau') {
+        if (!p.software.includes($('software').value)) return false;
+      }
+      if (formVal && Array.isArray(p.legalForms) && p.legalForms.length && !p.legalForms.includes(formVal)) {
+        return false;
+      }
+      if (contractFilter && p.contractMode !== contractFilter) return false;
+      return true;
+    });
+
+    const sortBy = $('sort').value;
+    if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+      const dir = sortBy === 'price-asc' ? 1 : -1;
+      list.sort((a, b) => dir * (estimate(a.i) - estimate(b.i)) || a.i - b.i);
+    } else if (sortBy === 'rating') {
+      list.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.reviews || 0) - (a.reviews || 0));
+    } else if (sortBy === 'clients') {
+      list.sort((a, b) => (b.clients || 0) - (a.clients || 0));
+    } else if (sortBy === 'name') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'lt'));
+    }
+    return list;
+  }
+
+  function render() {
+    if (!providers.length) return;
+    const list = filteredProviders();
+    const grid = $('cards');
+    if ($('providers-count')) {
+      $('providers-count').textContent = `Rasta buhalterių ir įmonių: ${list.length}`;
+    }
+
+    if (!list.length) {
+      grid.innerHTML = '<div class="card"><p>Pagal pasirinktus filtrus (programą, veiklos formą ar sutarties tipą) pasiūlymų nerasta. Pabandykite pakeisti pasirinkimus.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = list.map((p) => {
+      const priceVal = estimate(p.i);
+      const isSelected = hasQuote && selectedProviderId === p.id;
+      const contractLabel = p.contractMode === 'custom_pdf' ? 'Savo PDF + priedas' : 'Standartinė sutartis';
+      const baseHint = p.pricing && p.pricing.baseByForm
+        ? `IV nuo ${p.pricing.baseByForm.iv_no_vat} € · MB nuo ${p.pricing.baseByForm.mb_no_vat} €`
+        : `Nuo ${p.pricing.base} € / mėn.`;
+      return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
+        <div class="providerhead">
+          <div class="monogram">${esc(p.mark)}</div>
+          <h3>${esc(p.name)}</h3>
+        </div>
+        <div class="provider-badges">
+          <span class="tag">${esc(p.tag)}</span>
+          <span class="tag contract-tag">${esc(contractLabel)}</span>
+        </div>
+        <div class="review-stats">
+          <span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</strong> · ${p.reviews || 0} atsiliepimai · ${p.clients || 0} klientai
+        </div>
+        <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        <div class="price">
+          <div class="price-main">
+            <strong>${hasQuote ? eur(priceVal) : `nuo ${p.pricing.baseByForm ? p.pricing.baseByForm.iv_no_vat : p.pricing.base} €`}</strong>
+            <span>${hasQuote ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : ' / mėn.'}</span>
+          </div>
+          <small>${hasQuote ? 'Apskaičiuota kaina be PVM' : esc(baseHint)}</small>
+          ${annualMarkup(p.i)}
+        </div>
+        <div class="cardactions">
+          <button type="button" class="btn" data-select="${p.i}">Peržiūrėti sutartį</button>
+        </div>
+        ${hasQuote ? breakdownMarkup(p.i) : ''}
+        <button type="button" class="provider-more-btn" data-provider-info="${p.i}">
+          <span>Apie buhalterį ir kainas</span><span aria-hidden="true">+</span>
+        </button>
+      </article>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-select]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hasQuote = true;
+        selected = Number(btn.dataset.select);
+        selectedProviderId = providers[selected].id;
+        render();
+        updateContract();
+        view(2);
+      });
+    });
+  }
+
+  function updateContract() {
+    const p = providers[selected];
+    if (!p) return;
+    const q = quote(selected);
+    const totalPrice = estimate(selected);
+    const isCustom = p.contractMode === 'custom_pdf';
+    const commEur = calculateCommissionEur(totalPrice);
+    const contractTitle = $('contract-doc-title');
+    if (contractTitle) {
+      contractTitle.textContent = isCustom
+        ? 'Storno užsakymo priedas prie buhalterio sąlygų (PDF)'
+        : 'Storno standartinė buhalterinės apskaitos paslaugų sutartis';
+    }
+
+    const templateNotice = isCustom
+      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema automatiškai prideda šį Storno užsakymo priedą su jūsų apimtimi, kaina ir platformos taisyklėmis.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti įkeltą PDF</a>` : ''}</div>`
+      : '';
+
+    $('contracttext').innerHTML = templateNotice + `
+      <h4>1. Šalys ir paslaugų apimtis</h4>
+      <p><strong>Paslaugų teikėjas (buhalteris):</strong> ${esc(p.name)} (${esc(p.legalForm || 'UAB')}). Teikėjo rekvizitai automatiškai įrašomi į galutinį PDF dokumentą.</p>
+      <p><strong>Klientas:</strong> įmonės / IV rekvizitai, adresas ir pasirašančio asmens duomenys įvedami kitame pasirašymo žingsnyje.</p>
+      <p><strong>Paslaugų apimtis pagal skaičiuoklę:</strong> veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${amount('employees')}; pirkimo sąskaitos – ${amount('purchases')}, pardavimo sąskaitos – ${amount('sales')}, banko operacijos – ${amount('bank')} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}.</p>
+      <p>Papildomi parametrai: kasos orderiai – ${quoteData().cash}, ilgalaikis turtas – ${quoteData().asset}, transporto priemonės – ${yes('has-vehicles') ? amount('vehicles') : 0}, užsienio sandoriai – ${yes('has-foreign') ? esc($('foreign').value || 'Taip') : 'Nėra'}, sandėlis – ${yes('has-stock') ? esc($('stock').value || 'Taip') : 'Nereikalinga'}, komandiruotės – ${quoteData().trip}.</p>
+
+      <h4>2. Kaina ir kada ji gali keistis</h4>
+      <p>Apskaičiuota mėnesinė kaina pagal įvestus duomenis: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} be PVM</strong>. Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos į mėnesio mokestį' : eur(q.annual) + ' be PVM'}.</p>
+      <p>Kaina gali keistis pasikeitus faktiniam dokumentų (sąskaitų, banko operacijų), darbuotojų kiekiui, PVM statusui ar atsiradus papildomoms paslaugoms pagal buhalterio kintamųjų įkainius. Apie bazinių įkainių keitimą buhalteris įspėja ne vėliau kaip prieš 30 kalendorinių dienų.</p>
+      ${breakdownMarkup(selected)}
+
+      <h4>3. Dokumentų pateikimo terminai ir būdas</h4>
+      <p>Klientas mėnesio apskaitos dokumentus pateikia ne vėliau kaip iki kito mėnesio 5 darbo dienos elektroniniu būdu per buhalterio nurodytą sistemą arba saugų el. pašto kanalą. Pageidaujama pradžia: <strong>${esc($('startdate').value || 'nurodykite aukščiau')}</strong>.</p>
+
+      <h4>4. Atsakomybė už klaidas ir vėlavimus</h4>
+      <p>Paslaugų teikėjas atsako už apskaitos ir deklaracijų teisingumą bei pateikimo terminus, kai Klientas laiku ir tiksliai pateikia dokumentus. Už vėlavimą pateikti dokumentus ar neteisingus pirminius duomenis atsako Klientas.</p>
+
+      <h4>5. Konfidencialumas ir asmens duomenų tvarkymas</h4>
+      <p>Šalys saugo gautą konfidencialią informaciją ir tvarko asmens duomenis pagal BDAR (ES 2016/679) tik apskaitos paslaugų vykdymo tikslais.</p>
+
+      <h4>6. Sutarties galiojimas ir nutraukimas</h4>
+      <p>Sutartis įsigalioja ją pasirašius kvalifikuotais elektroniniais parašais ir galioja neterminuotai. Bet kuri Šalis gali nutraukti sutartį raštu įspėjusi prieš 30 kalendorinių dienų.</p>
+
+      <h4>7. Platformos vaidmuo (svarbi pastaba)</h4>
+      <p><strong>Platforma Storno (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) NĖRA šios sutarties šalis.</strong> Klientui platforma yra nemokama. Buhalteriui taikomas vienkartinis ${eur(commEur)} Storno komisinis (1 mėn. kliento mokesčio dydžio, ribojamas 30–100 € rėžiu) su 30 dienų grąžinimo garantija.</p>
+    `;
+
+    const sideStatus = $('contract-side-info');
+    if (sideStatus) {
+      sideStatus.innerHTML = `
+        <p><strong>Teikėjas:</strong> ${esc(p.name)}</p>
+        <p><strong>Sutarties tipas:</strong> ${isCustom ? 'Buhalterio PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis'}</p>
+        <p><strong>Mėnesio kaina:</strong> ${eur(totalPrice)} be PVM</p>
+        <p><strong>Klientui Storno:</strong> 0,00 € (nemokama)</p>
+      `;
+    }
+  }
+
+  function validLtDate(v) {
+    const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return y >= 1000 && dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  }
+
+  function refreshPrices() {
+    switchQuantityScope();
+    if ($('startdate') && $('service-start')) $('startdate').value = $('service-start').value;
+    syncConditionalFields();
+    hasQuote = true;
+    const invoices = amount('purchases') + amount('sales');
+    if ($('profile')) {
+      $('profile').textContent = `${$('type').value || 'Veiklos forma nepasirinkta'} · PVM: ${$('vat').value || '–'} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`;
+    }
+    render();
+  }
+
+  // Modalas „Apie buhalterį ir kainas“
+  let modalEl = null, modalBodyEl = null, modalCardEl = null, modalCloseEl = null, lastTriggerEl = null;
+
+  function ensureModal() {
+    if (modalEl) return modalEl;
+    modalEl = document.createElement('div');
+    modalEl.className = 'provider-modal-backdrop';
+    modalEl.id = 'provider-modal';
+    modalEl.setAttribute('role', 'dialog');
+    modalEl.setAttribute('aria-modal', 'true');
+    modalEl.setAttribute('aria-labelledby', 'provider-modal-title');
+    modalEl.hidden = true;
+    modalEl.innerHTML = '<div class="provider-modal-card" tabindex="-1"><div class="provider-modal-header"><div class="pm-head"></div><button type="button" class="provider-modal-close" aria-label="Uždaryti">×</button></div><div class="provider-modal-body"></div></div>';
+    document.body.appendChild(modalEl);
+    modalCardEl = modalEl.querySelector('.provider-modal-card');
+    modalCloseEl = modalEl.querySelector('.provider-modal-close');
+    modalBodyEl = modalEl.querySelector('.provider-modal-body');
+    modalCloseEl.addEventListener('click', closeModal);
+    modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalEl && !modalEl.hidden) { e.preventDefault(); closeModal(); }
+    });
+    return modalEl;
+  }
+
+  function openModal(index, triggerEl) {
+    const p = providers[index];
+    if (!p) return;
+    lastTriggerEl = triggerEl || null;
+    ensureModal();
+    const pr = p.pricing;
+    const bf = pr.baseByForm || {};
+    const ann = pr.annual || {};
+    const contractText = p.contractMode === 'custom_pdf'
+      ? `Savo sąlygos (PDF: ${p.templateName || 'įkelta'}) + Storno užsakymo priedas`
+      : 'Storno standartinė sutartis (automatinis duomenų įrašymas)';
+
+    modalCardEl.querySelector('.pm-head').innerHTML = `
+      <div class="pm-monogram">${esc(p.mark)}</div>
+      <div>
+        <h2 id="provider-modal-title">${esc(p.name)}</h2>
+        <span class="tag">${esc(p.tag)}</span>
+      </div>`;
+
+    modalBodyEl.innerHTML = `
+      <div class="pm-stats">
+        <span>★ <b>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</b> (${p.reviews || 0} atsiliepimai)</span>
+        <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
+        <span>Sutartis: <b>${esc(contractText)}</b></span>
+      </div>
+      <div>
+        <div class="eyebrow">Apie buhalterį</div>
+        <p>${esc(p.summary || p.desc)}</p>
+        <ul class="pm-features">${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      </div>
+      <div class="pm-specs-grid">
+        <div class="pm-spec-item">
+          <h4>Apskaitos programos</h4>
+          <div class="pm-chips">${(p.software || []).map((s) => `<span class="pm-chip">${esc(s)}</span>`).join('')}</div>
+          <p class="pm-footnote">Aptarnaujamos formos: ${esc((p.legalForms || []).join(', '))}</p>
+        </div>
+        <div class="pm-spec-item">
+          <h4>Darbo tvarka</h4>
+          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.documents) || 'Elektroninis dokumentų pateikimas.')}</p>
+          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 1 darbo dieną.')}</p>
+        </div>
+      </div>
+      <div class="pm-pricing-grid">
+        <div class="pm-panel">
+          <h4>Baziniai tarifai pagal veiklos formą</h4>
+          <dl class="pm-rates">
+            <div><dt>IV be PVM / su PVM</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
+            <div><dt>MB be PVM / su PVM</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 120} €</dd></div>
+            <div><dt>UAB be PVM / su PVM</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 140} €</dd></div>
+            <div><dt>IĮ be PVM / su PVM</dt><dd>${bf.ii_no_vat ?? 75} € / ${bf.ii_vat ?? 100} €</dd></div>
+          </dl>
+        </div>
+        <div class="pm-panel">
+          <h4>Kintamųjų įkainiai (be PVM)</h4>
+          <dl class="pm-rates">
+            <div><dt>Papildoma sąskaita</dt><dd>${eur(pr.rates.invoice)}</dd></div>
+            <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>
+            <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
+            <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuota' : `nuo ${ann.base} €`}</dd></div>
+          </dl>
+        </div>
+      </div>
+    `;
+
+    modalEl.hidden = false;
+    modalCloseEl.focus({ preventScroll: true });
+  }
+
+  function closeModal() {
+    if (!modalEl || modalEl.hidden) return;
+    modalEl.hidden = true;
+    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') lastTriggerEl.focus({ preventScroll: true });
+    lastTriggerEl = null;
+  }
+
+  // Lietuviškas datos įvedimo formatuotojas ir kalendoriaus dialogas (išorinis kodas be inline script)
+  function initDatePickers() {
+    document.querySelectorAll('[data-lt-date]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const day = el.dataset.ltDate === 'date';
+        const digits = el.value.replace(/\D/g, '').slice(0, day ? 8 : 6);
+        let formatted = digits.slice(0, 4);
+        if (digits.length >= 4) formatted += '-' + digits.slice(4, 6);
+        if (day && digits.length >= 6) formatted += '-' + digits.slice(6, 8);
+        if (formatted !== el.value) {
+          el.value = formatted;
+          el.setSelectionRange(formatted.length, formatted.length);
+        }
+        const v = el.value;
+        const match = v.match(day ? /^(\d{4})-(\d{2})-(\d{2})$/ : /^(\d{4})-(\d{2})$/);
+        let valid = !v;
+        if (match) {
+          const y = Number(match[1]), m = Number(match[2]), d = day ? Number(match[3]) : 1;
+          const dt = new Date(Date.UTC(y, m - 1, d));
+          valid = y >= 1000 && dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+        }
+        el.setCustomValidity(valid ? '' : day ? 'Įveskite galiojančią datą formatu MMMM-MM-DD.' : 'Įveskite galiojantį laikotarpį formatu MMMM-MM.');
+      }, true);
+    });
+
+    const months = ['Sausis', 'Vasaris', 'Kovas', 'Balandis', 'Gegužė', 'Birželis', 'Liepa', 'Rugpjūtis', 'Rugsėjis', 'Spalis', 'Lapkritis', 'Gruodis'];
+    const dialog = document.createElement('dialog');
+    dialog.id = 'lt-calendar';
+    dialog.lang = 'lt';
+    dialog.setAttribute('aria-label', 'Pasirinkite datą');
+    document.body.append(dialog);
+    let target, year, month;
+    const pad = (n) => String(n).padStart(2, '0');
+    function choose(value) {
+      target.value = value;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+      dialog.close();
+      target.focus();
+    }
+    function renderCal() {
+      const monthOnly = target.dataset.ltDate === 'month';
+      dialog.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:16px">' + (monthOnly ? 'Pasirinkite mėnesį' : 'Pasirinkite datą') + '</h3><button type="button" class="calendar-close" aria-label="Uždaryti kalendorių">Uždaryti</button></div>' +
+        '<div class="calendar-head"><button type="button" data-nav="-1" aria-label="Ankstesnis">‹</button><div>' +
+        (!monthOnly ? '<select aria-label="Mėnuo" id="calendar-month">' + months.map((v, i) => `<option value="${i}" ${i === month ? 'selected' : ''}>${v}</option>`).join('') + '</select> ' : '') +
+        '<select aria-label="Metai" id="calendar-year">' + Array.from({ length: 61 }, (_, i) => 2000 + i).map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('') +
+        '</select></div><button type="button" data-nav="1" aria-label="Kitas">›</button></div><div class="calendar-grid ' + (monthOnly ? 'months' : '') + '"></div>';
+      const grid = dialog.querySelector('.calendar-grid');
+      if (monthOnly) {
+        months.forEach((name, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = name;
+          b.setAttribute('aria-pressed', String(target.value === `${year}-${pad(i + 1)}`));
+          b.onclick = () => choose(`${year}-${pad(i + 1)}`);
+          grid.append(b);
+        });
+      } else {
+        ['Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št', 'Sk'].forEach((v) => { const e = document.createElement('span'); e.textContent = v; grid.append(e); });
+        const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+        for (let i = 0; i < offset; i++) grid.append(document.createElement('span'));
+        for (let d = 1; d <= new Date(year, month + 1, 0).getDate(); d++) {
+          const value = `${year}-${pad(month + 1)}-${pad(d)}`;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = d;
+          b.setAttribute('aria-pressed', String(target.value === value));
+          b.onclick = () => choose(value);
+          grid.append(b);
+        }
+      }
+      dialog.querySelector('.calendar-close').onclick = () => dialog.close();
+      dialog.querySelector('#calendar-year').onchange = (e) => { year = Number(e.target.value); renderCal(); };
+      const ms = dialog.querySelector('#calendar-month');
+      if (ms) ms.onchange = (e) => { month = Number(e.target.value); renderCal(); };
+      dialog.querySelectorAll('[data-nav]').forEach((b) => {
+        b.onclick = () => {
+          const step = Number(b.dataset.nav);
+          if (monthOnly) year += step;
+          else { const dt = new Date(year, month + step, 1); year = dt.getFullYear(); month = dt.getMonth(); }
+          year = Math.max(2000, Math.min(2060, year));
+          renderCal();
+        };
+      });
+    }
+    document.querySelectorAll('[data-lt-date]').forEach((input) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'date-entry';
+      input.before(wrap);
+      wrap.append(input);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'date-toggle';
+      button.setAttribute('aria-label', 'Atidaryti kalendorių');
+      button.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>';
+      wrap.append(button);
+      button.onclick = () => {
+        target = input;
+        const now = new Date();
+        const parts = input.value.split('-');
+        year = Number(parts[0]) || now.getFullYear();
+        month = parts[1] ? Number(parts[1]) - 1 : now.getMonth();
+        if (month < 0 || month > 11) month = now.getMonth();
+        renderCal();
+        dialog.showModal();
+      };
+    });
+  }
+
+  async function loadProviders() {
+    let list = null;
+    try {
+      const res = await fetch('/api/providers');
+      if (res.ok) {
+        const d = await res.json();
+        if (d && Array.isArray(d.providers) && d.providers.length) list = d.providers;
+      }
+    } catch {}
+    if (!list) {
+      try {
+        const res2 = await fetch('data/providers.json');
+        if (res2.ok) list = await res2.json();
+      } catch {}
+    }
+    providers = (Array.isArray(list) ? list : []).map(normalizeProvider);
+    render();
+  }
+
+  if ($('business')) {
+    $('business').addEventListener('input', refreshPrices);
+    $('business').addEventListener('change', refreshPrices);
+    $('business').addEventListener('submit', (e) => { e.preventDefault(); refreshPrices(); });
+    $('sort').addEventListener('change', render);
+    if ($('filter-contract')) $('filter-contract').addEventListener('change', render);
+    $('back').addEventListener('click', () => view(1));
+    $('back-bottom').addEventListener('click', () => view(1));
+    $('startdate').addEventListener('input', () => {
+      $('service-start').value = $('startdate').value;
+      $('startdate').classList.remove('invalid');
+      $('startdate-msg').textContent = '';
+      updateContract();
+    });
+
+    $('sign').addEventListener('click', () => {
+      const historical = historyOnly();
+      const startVal = $('startdate').value.trim();
+      if (!historical && !startVal) {
+        $('startdate').classList.add('invalid');
+        $('startdate-msg').textContent = 'Nurodykite pageidaujamą pradžios datą.';
+        $('startdate').focus();
+        return;
+      }
+      if (!historical && !validLtDate(startVal)) {
+        $('startdate').classList.add('invalid');
+        $('startdate-msg').textContent = 'Įveskite galiojančią datą formatu MMMM-MM-DD.';
+        $('startdate').focus();
+        return;
+      }
+      $('startdate').classList.remove('invalid');
+      $('startdate-msg').textContent = '';
+      updateContract();
+      const p = providers[selected];
+      const q = quote(selected);
+      const situationOpt = document.querySelector('#situation option:checked');
+      const payload = {
+        partnerId: p.source === 'db' ? p.id : null,
+        providerName: p.name,
+        contractMode: p.contractMode,
+        templateName: p.templateName || null,
+        hasTemplatePdf: !!p.hasTemplatePdf,
+        priceEur: estimate(selected),
+        annualEur: q.annual,
+        contractHtml: $('contracttext').innerHTML,
+        summary: {
+          legalForm: $('type').value,
+          vat: $('vat').value,
+          industry: $('industry').value,
+          situation: situationOpt ? situationOpt.textContent : $('situation').value,
+          employees: amount('employees'),
+          invoices: amount('purchases') + amount('sales'),
+          startDate: historical ? '' : $('startdate').value,
+        },
+      };
+      try { sessionStorage.setItem('storno-sign', JSON.stringify(payload)); } catch {}
+      location.href = 'pasirasymas.html';
+    });
+
+    $('cards').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-provider-info]');
+      if (!btn) return;
+      e.preventDefault();
+      openModal(Number(btn.dataset.providerInfo), btn);
+    });
+
+    initDatePickers();
+    syncConditionalFields();
+    loadProviders();
+  }
 })();

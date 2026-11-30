@@ -2,7 +2,7 @@ import { requirePartner, UNLOCKED } from '../../../../_lib/partner.js';
 import { json, notFound, audit } from '../../../../_lib/http.js';
 import { decryptBytes, sha256Hex } from '../../../../_lib/crypto.js';
 
-// GET /api/partner/contracts/:id/download?t=... – reikia ir prisijungimo, ir vienkartinio žetono.
+// GET /api/partner/contracts/:id/download?t=... – reikia ir Bearer sesijos, ir vienkartinio žetono.
 export async function onRequestGet({ request, env, params }) {
   const { session, error } = await requirePartner(request, env);
   if (error) return error;
@@ -29,6 +29,6 @@ export async function onRequestGet({ request, env, params }) {
   if ((await sha256Hex(pdf)) !== c.sha256) return json({ error: 'Failo vientisumo klaida' }, 500);
   await audit(env, { actorType: 'partner', actorId: session.userId, action: 'contract_downloaded', objectType: 'contract', objectId: id, request });
   return new Response(pdf, {
-    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="2uno-sutartis.pdf"', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="storno-sutartis.pdf"', 'Cache-Control': 'no-store' },
   });
 }

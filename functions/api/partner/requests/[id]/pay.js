@@ -1,10 +1,9 @@
-import { requirePartner, loadRequest, commissionEurForPartner } from '../../../../_lib/partner.js';
+import { requirePartner, loadRequest, commissionEurForRequest } from '../../../../_lib/partner.js';
 import { json, notFound, audit } from '../../../../_lib/http.js';
 import { randomId } from '../../../../_lib/crypto.js';
 import { createOrder, createPaymentLink } from '../../../../_lib/paysera.js';
 
-// POST /api/partner/requests/:id/pay – sukuria tikrą Paysera mokėjimo nuorodą komisiniui.
-// Būseną į „apmoketa“ pakeičia TIK pasirašytas Paysera webhook (žr. functions/api/payments/paysera-webhook.js).
+// POST /api/partner/requests/:id/pay – sukuria Paysera mokėjimo nuorodą Storno vienkartiniam komisiniui (30–100 €).
 export async function onRequestPost({ request, env, params }) {
   const { session, error } = await requirePartner(request, env, { write: true });
   if (error) return error;
@@ -21,11 +20,11 @@ export async function onRequestPost({ request, env, params }) {
     return json({ error: 'Terminas pasibaigė' }, 409);
   }
 
-  const commissionEur = await commissionEurForPartner(env, session.partnerId);
+  const commissionEur = commissionEurForRequest(r.price_eur, r.commission_eur);
   const amountCents = Math.round(commissionEur * 100);
   const summary = JSON.parse(r.summary || '{}');
   const origin = new URL(request.url).origin;
-  const reference = `2uno-${r.id}-${Date.now().toString(36)}`;
+  const reference = `storno-${r.id}-${Date.now().toString(36)}`;
 
   let order, link;
   try {
@@ -33,19 +32,19 @@ export async function onRequestPost({ request, env, params }) {
       reference,
       amountCents,
       currency: 'EUR',
-      successUrl: `${origin}/partneris?u=${encodeURIComponent(r.id)}&pay=ok`,
-      failureUrl: `${origin}/partneris?u=${encodeURIComponent(r.id)}&pay=fail`,
+      successUrl: `${origin}/partneris.html?u=${encodeURIComponent(r.id)}&pay=ok`,
+      failureUrl: `${origin}/partneris.html?u=${encodeURIComponent(r.id)}&pay=fail`,
       callbackUrl: `${origin}/api/payments/paysera-webhook`,
     });
     link = await createPaymentLink(env, {
       orderId: order.order_id,
       amountCents,
-      name: `2uno komisinis – užklausa Nr. ${summary.number || r.id}`.slice(0, 255),
+      name: `Storno komisinis – užklausa Nr. ${summary.number || r.id}`.slice(0, 255),
       language: 'lt',
     });
   } catch (e) {
     console.error('Paysera klaida', e && e.message);
-    return json({ error: 'Nepavyko sukurti mokėjimo. Pabandykite vėliau arba rašykite info@2uno.lt.' }, 502);
+    return json({ error: 'Nepavyko sukurti mokėjimo. Pabandykite vėliau arba rašykite info@storno.lt.' }, 502);
   }
 
   const paymentUrl = link.payment_url || link.payment_URL || link.paymentUrl || link.url;

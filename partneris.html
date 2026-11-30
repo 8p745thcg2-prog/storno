@@ -2,123 +2,309 @@
 <html lang="lt">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Partnerio paskyra | 2UNO</title>
-<style>
-:root{--ink:#0b2569;--brand:#0b2569;--teal:#38b3b3;--muted:#607089;--paper:#f5f8fc;--line:#e1e8f2;--err:#b42318;--ok:#0f6b46}
-[hidden]{display:none!important}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}
-header{background:#fff;border-bottom:1px solid var(--line);height:64px;padding:0 24px;display:flex;align-items:center;gap:16px}
-header img{height:52px;width:auto}header .who{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:center}
-main{max-width:1200px;margin:28px auto 60px;padding:0 32px}
-h1{margin:0 0 8px}p.lead{margin:0 0 22px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
-.login{max-width:440px;margin:40px auto}
-label{display:block;font-size:13px;font-weight:600;margin-top:14px}
-input{width:100%;margin-top:6px;border:1px solid #cfdbe9;border-radius:8px;padding:11px 12px;font:inherit;color:var(--ink)}
-input.code{font-size:24px;letter-spacing:8px;text-align:center}
-button{border:0;background:var(--brand);color:#fff;border-radius:9px;padding:11px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-button:hover{background:#14358a}
-button.light{background:#edf3fa;color:var(--ink);border:1px solid #d4e0ef}button.light:hover{background:#e1ebf7}button.danger{background:#fff;color:var(--err);border:1px solid #f1c3c0}
-button:disabled{opacity:.6;cursor:wait}.full{width:100%;margin-top:16px}
-.msg{font-size:13px;padding:10px 13px;border-radius:8px;margin-top:12px;display:none;line-height:1.5}
-.msg.ok{display:block;background:#e9f8f1;color:var(--ok)}.msg.warn{display:block;background:#fff6e0;color:#7a5200}.msg.bad{display:block;background:#fdecec;color:var(--err)}
-.grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
-.list{display:flex;flex-direction:column;gap:10px}
-.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;color:var(--ink);font-weight:400}
-.item:hover{background:#f8fbff}
-.item.active{border-color:var(--teal);box-shadow:0 0 0 2px #b6e6e6}
-.item b{display:block;font-size:14px;margin-bottom:4px}.item small{color:var(--muted)}
-.badge{display:inline-block;font-size:11px;border-radius:20px;padding:4px 9px;margin-top:8px;background:#eef2f8;color:#3b4b66}
-.badge.wait{background:#fff4d6;color:#7a5200}.badge.open{background:#e3f6ee;color:var(--ok)}.badge.off{background:#f1f1f1;color:#777}
-dl{display:grid;grid-template-columns:190px 1fr;gap:9px 14px;font-size:14px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
-.lock{background:#f6f8fc;border:1px dashed #b9c8de;border-radius:10px;padding:16px;font-size:14px;color:#3b4b66;line-height:1.6}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.empty{color:var(--muted);font-size:14px}.testbox{margin-top:18px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:14px}
-.back-btn{display:none;margin-bottom:14px}
-@media(max-width:820px){
-  main{padding:0 16px}
-  .grid{grid-template-columns:1fr}
-  dl{grid-template-columns:1fr}
-  #grid.show-detail .list{display:none}
-  #grid:not(.show-detail) .detail-col{display:none}
-  #grid.show-detail .back-btn{display:inline-block}
-}
-
-</style>
-<link rel="stylesheet" href="assets/typography.css?v=67">
+<title>Buhalterio paskyra | Storno</title>
+<meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
+<link rel="stylesheet" href="assets/typography.css?v=1">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<meta name="description" content="2UNO partnerių prisijungimas ir užklausų valdymas.">
 </head>
 <body>
-<header><img src="assets/2uno-logo.png" alt="2uno.lt"><div class="who" id="who" hidden><span id="whoName"></span><button class="light" id="logout">Atsijungti</button></div></header>
-<main>
-  <section id="loginView" class="login card" hidden>
-    <h1>Partnerio paskyra</h1>
-    <p class="lead">Prisijungimui naudojamas vienkartinis kodas, siunčiamas į jūsų el. paštą.</p>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <div class="header-who" id="who" hidden>
+      <span id="whoName"></span>
+      <button type="button" class="btn light sm" id="logout">Atsijungti</button>
+    </div>
+  </div>
+</header>
+
+<main class="portal-main">
+  <section id="loginView" class="card portal-login" hidden>
+    <div class="eyebrow">Storno buhalteriams</div>
+    <h1 style="margin-bottom:8px">Buhalterio paskyra</h1>
+    <p class="lead" style="margin-bottom:18px">Prisijungimui ir registracijai naudojamas 6 skaitmenų vienkartinis kodas el. paštu per Resend (be slapukų).</p>
+
+    <div class="tabs-bar">
+      <button type="button" class="tab-btn active" id="authTabLogin">Prisijungti</button>
+      <button type="button" class="tab-btn" id="authTabReg">Registruotis</button>
+    </div>
+
     <form id="emailForm">
-      <label>El. paštas<input name="email" type="email" autocomplete="email" required></label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAF_LsLYphbN-n8UU" data-language="lt" style="margin-top:14px"></div>
-      <button class="full" id="sendBtn">Gauti kodą</button>
+      <div class="field">
+        <label for="pLoginEmail">El. paštas</label>
+        <input id="pLoginEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
+      </div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAF_LsLYphbN-n8UU" data-language="lt" style="margin:14px 0"></div>
+      <button type="submit" class="btn full" id="sendBtn">Gauti 6 skaitmenų kodą</button>
     </form>
-    <form id="codeForm" hidden>
-      <label>6 skaitmenų kodas<input class="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
-      <button class="full" id="verifyBtn">Prisijungti</button>
+
+    <form id="regForm" hidden>
+      <div class="fields cols-2">
+        <div class="field"><label>Pavadinimas / Vardas Pavardė<input name="name" required></label></div>
+        <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option></select></label></div>
+        <div class="field"><label>Kodas / IV pažymos Nr.<input name="companyCode" required></label></div>
+        <div class="field"><label>Telefonas<input name="phone"></label></div>
+        <div class="field"><label>Atstovas<input name="representative" required></label></div>
+        <div class="field"><label>El. paštas<input name="email" type="email" required></label></div>
+      </div>
+      <div class="contract-choice-grid">
+        <label class="contract-choice"><span><input type="radio" name="contractMode" value="standard" checked><strong>Storno standartinė sutartis</strong></span><span>Automatinis duomenų ir kainos įrašymas.</span></label>
+        <label class="contract-choice"><span><input type="radio" name="contractMode" value="custom_pdf"><strong>Savo sąlygos (PDF)</strong></span><span>Įkelsite PDF + Storno užsakymo priedas.</span></label>
+      </div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAF_LsLYphbN-n8UU" data-language="lt" style="margin:14px 0"></div>
+      <button type="submit" class="btn accent full" id="regBtn">Registruotis ir gauti kodą</button>
     </form>
+
+    <form id="codeForm" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle)">
+      <div class="field">
+        <label for="pCode">6 skaitmenų kodas iš el. laiško</label>
+        <input id="pCode" class="code-input" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="btn accent full" id="verifyBtn" style="margin-top:12px">Prisijungti</button>
+    </form>
+
     <div class="msg" id="loginMsg"></div>
-    <div class="testbox">Testinė aplinka: <button class="light" id="seedBtn" type="button">Sukurti demo užklausą šiam el. paštui</button><div class="msg" id="seedMsg"></div></div>
+    <div class="testbox">Testinė aplinka: <button class="btn light sm" id="seedBtn" type="button">Sukurti demo užklausą šiam el. paštui</button><div class="msg" id="seedMsg"></div></div>
   </section>
 
   <section id="appView" hidden>
-    <h1>Klientų užklausos</h1>
-    <p class="lead">Kliento duomenys ir sutartis atrakinami automatiškai, kai tik apmokamas komisinis.</p>
-    <div class="grid" id="grid">
-      <div class="list" id="list"></div>
-      <div class="detail-col">
-        <button class="light back-btn" id="backToList" type="button">← Atgal į sąrašą</button>
-        <div class="card" id="detail"><p class="empty">Pasirinkite užklausą.</p></div>
+    <div class="eyebrow">Buhalterio darbo erdvė</div>
+    <h1 style="margin-bottom:6px">Jūsų Storno paskyra</h1>
+    <p class="lead" style="margin-bottom:20px">Valdykite kliento užklausas, savo profilį, kainas Storno skaičiuoklėje ir sutarties pasirinkimą. Mėnesinio abonemento nėra – komisinis 30–100 € mokamas tik už pasirašytą klientą.</p>
+
+    <div class="tabs-bar" role="tablist">
+      <button type="button" class="tab-btn active" id="tab-requests">Klientų užklausos ir sutartys</button>
+      <button type="button" class="tab-btn" id="tab-profile">Profilis ir rekvizitai</button>
+      <button type="button" class="tab-btn" id="tab-pricing">Kainodara skaičiuoklėje</button>
+      <button type="button" class="tab-btn" id="tab-contract">Sutarties nustatymai</button>
+    </div>
+
+    <!-- 1. Užklausos -->
+    <div id="pane-requests">
+      <div class="split-grid-list" id="grid">
+        <div class="list-col">
+          <div class="list-stack" id="list"></div>
+        </div>
+        <div class="detail-col">
+          <button class="btn light sm back-btn" id="backToList" type="button">← Atgal į sąrašą</button>
+          <div class="card" id="detail"><p>Pasirinkite užklausą kairėje.</p></div>
+        </div>
+      </div>
+      <div class="testbox">Testinė aplinka: <button class="btn light sm" id="seedBtn2" type="button">Sukurti naują demo užklausą</button></div>
+    </div>
+
+    <!-- 2. Profilis ir rekvizitai -->
+    <div id="pane-profile" hidden>
+      <div class="card">
+        <h2 style="margin-bottom:6px">Profilis ir juridiniai rekvizitai</h2>
+        <p class="lead" style="margin-bottom:18px">Šie rekvizitai automatiškai įrašomi į Storno standartinę sutartį arba užsakymo priedą.</p>
+        <form id="profileForm">
+          <div class="fields cols-3">
+            <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" required></label></div>
+            <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option><option value="VšĮ">VšĮ</option></select></label></div>
+            <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode"></label></div>
+            <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode"></label></div>
+            <div class="field"><label>Buveinės / veiklos adresas<input name="address"></label></div>
+            <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative"></label></div>
+            <div class="field"><label>Pareigos<input name="position" placeholder="pvz. buhalteris (-ė) / direktorius (-ė)"></label></div>
+            <div class="field"><label>Veikimo pagrindas<input name="basis" placeholder="pvz. įstatus / IV pažymą"></label></div>
+            <div class="field"><label>Telefonas<input name="phone"></label></div>
+            <div class="field"><label>Banko sąskaita (IBAN)<input name="bankAccount"></label></div>
+            <div class="field"><label>El. paštai pranešimams<input name="notifyEmails" placeholder="vardas@imone.lt"></label></div>
+            <div class="field"><label>Specializacijos žyma<input name="tag" placeholder="pvz. IV ir MB apskaita"></label></div>
+          </div>
+
+          <div class="fields cols-2" style="margin-top:16px">
+            <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2"></textarea></label></div>
+            <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2"></textarea></label></div>
+            <div class="field"><label>Stiprybės (po vieną eilutėje)<textarea name="features" rows="3"></textarea></label></div>
+            <div class="field">
+              <label>Naudojamos apskaitos programos (per kablelį)<input name="software" placeholder="B1, Rivilė, Site.pro"></label>
+              <label style="margin-top:10px">Aptarnaujamos veiklos formos (per kablelį)<input name="legalForms" placeholder="Individuali veikla, MB, UAB"></label>
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-top:16px">
+            <input type="checkbox" name="active">
+            <span><strong>Rodyti mano profilį klientams Storno skaičiuoklėje</strong></span>
+          </label>
+          <div class="actions-row">
+            <button type="submit" class="btn" id="saveProfileBtn">Išsaugoti profilį</button>
+          </div>
+          <div class="msg" id="profileMsg"></div>
+        </form>
       </div>
     </div>
-    <div class="testbox">Testinė aplinka: <button class="light" id="seedBtn2" type="button">Sukurti naują demo užklausą</button></div>
+
+    <!-- 3. Kainodara pagal Storno skaičiuoklės kintamuosius -->
+    <div id="pane-pricing" hidden>
+      <div class="card">
+        <h2 style="margin-bottom:6px">Kainodara pagal Storno skaičiuoklės kintamuosius</h2>
+        <p class="lead" style="margin-bottom:14px">Įrašykite savo įkainius be PVM. Kaina klientui skaičiuojama automatiškai, o vienkartinis Storno komisinis lygus 1 mėnesio kliento kainai (min. 30 €, maks. 100 €).</p>
+
+        <div class="pricing-preview-bar" id="pricingPreviewBar"></div>
+
+        <form id="pricingForm">
+          <h3 style="margin:18px 0 10px">1. Bazinės mėnesio kainos pagal veiklos formą ir PVM statusą (€ / mėn.)</h3>
+          <div class="fields cols-5">
+            <div class="field"><label>IV (be PVM)<input name="bf_iv_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>IV (su PVM)<input name="bf_iv_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>MB (be PVM)<input name="bf_mb_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>MB (su PVM)<input name="bf_mb_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>UAB (be PVM)<input name="bf_uab_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>UAB (su PVM)<input name="bf_uab_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>IĮ (be PVM)<input name="bf_ii_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>IĮ (su PVM)<input name="bf_ii_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>VšĮ (be PVM)<input name="bf_vsi_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>VšĮ (su PVM)<input name="bf_vsi_vat" type="number" min="0" step="0.5"></label></div>
+          </div>
+
+          <h3 style="margin:22px 0 10px">2. Plano modelis ir į bazę įskaičiuoti kiekiai</h3>
+          <div class="fields cols-5">
+            <div class="field"><label>Kainodaros modelis<select name="model"><option value="package">Planas su įskaičiuotais kiekiais</option><option value="itemized">Bazė + kiekviena operacija atskirai</option></select></label></div>
+            <div class="field"><label>Minimalus mėn. mokestis (€)<input name="minimum" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Įskaičiuota sąskaitų (vnt.)<input name="inc_invoices" type="number" min="0" step="1"></label></div>
+            <div class="field"><label>Įskaičiuota banko op. (vnt.)<input name="inc_bank" type="number" min="0" step="1"></label></div>
+            <div class="field"><label>Įskaičiuota darbuotojų<input name="inc_employees" type="number" min="0" step="1"></label></div>
+          </div>
+
+          <h3 style="margin:22px 0 10px">3. Kintamųjų įkainiai (€ be PVM)</h3>
+          <div class="fields cols-5">
+            <div class="field"><label>Papildoma sąskaita (€/vnt.)<input name="rt_invoice" type="number" min="0" step="0.05"></label></div>
+            <div class="field"><label>Banko op. XML (€/vnt.)<input name="rt_bankImport" type="number" min="0" step="0.05"></label></div>
+            <div class="field"><label>Banko op. PDF (€/vnt.)<input name="rt_bankPdf" type="number" min="0" step="0.05"></label></div>
+            <div class="field"><label>Darbuotojas (€/mėn.)<input name="rt_employee" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>MB nario išmokos (€/mėn.)<input name="rt_paidMember" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>SVS PVM priežiūra (€/mėn.)<input name="rt_svs" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Kasos orderis (€/vnt.)<input name="rt_cash" type="number" min="0" step="0.05"></label></div>
+            <div class="field"><label>Kasos aparatas (€/vnt.)<input name="rt_register" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Ilgalaikis turtas (€/vnt.)<input name="rt_asset" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Kuro apskaita (€/auto)<input name="rt_vehicle" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Komandiruotė (€/vnt.)<input name="rt_trip" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Sąskaita ne EUR (€/vnt.)<input name="rt_fx" type="number" min="0" step="0.1"></label></div>
+            <div class="field"><label>ES pardavimų dek. (€/mėn.)<input name="rt_euReport" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>OSS / IOSS (€/mėn.)<input name="rt_oss" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Pilnas sandėlis (€/mėn.)<input name="rt_stock" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Sandėlio suvestinė (€/mėn.)<input name="rt_stockSummary" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Papildoma prieiga (€/mėn.)<input name="rt_access" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Personalo dok. (€/vnt.)<input name="rt_hr" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Valdymo ataskaita (€/vnt.)<input name="rt_report" type="number" min="0" step="0.5"></label></div>
+          </div>
+
+          <h3 style="margin:22px 0 10px">4. Metinės deklaracijos</h3>
+          <label class="checkbox-row" style="margin-bottom:12px">
+            <input type="checkbox" name="ann_included">
+            <span>Metinės deklaracijos įskaičiuotos į mėnesio mokestį (atskiro mokesčio nėra)</span>
+          </label>
+          <div class="fields cols-5">
+            <div class="field"><label>Metinė bazė (€)<input name="ann_base" type="number" min="0" step="1"></label></div>
+            <div class="field"><label>MB narys (€)<input name="ann_member" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Darbuotojas (€)<input name="ann_employee" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Ilgalaikis turtas (€)<input name="ann_asset" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>Transportas (€)<input name="ann_vehicle" type="number" min="0" step="0.5"></label></div>
+          </div>
+
+          <div class="actions-row">
+            <button type="submit" class="btn accent" id="savePricingBtn">Išsaugoti skaičiuoklės kainodarą</button>
+          </div>
+          <div class="msg" id="pricingMsg"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 4. Sutarties nustatymai (Standartinė vs Savo PDF + užsakymo priedas) -->
+    <div id="pane-contract" hidden>
+      <div class="card">
+        <h2 style="margin-bottom:6px">Sutarties pasirinkimas</h2>
+        <p class="lead" style="margin-bottom:14px">Pasirinkite, kaip bus sudaroma sutartis, kai klientas jus pasirinks Storno platformoje.</p>
+
+        <form id="contractModeForm">
+          <div class="contract-choice-grid">
+            <label class="contract-choice">
+              <span><input type="radio" name="contractMode" value="standard" checked><strong>Naudoti Storno standartinę sutartį</strong></span>
+              <span>Jums nieko įkelti nereikia. Kai klientas užsako ir pasirašo, sistema automatiškai įrašo jūsų rekvizitus, kliento duomenis ir skaičiuoklėje apskaičiuotą kainą.</span>
+            </label>
+            <label class="contract-choice">
+              <span><input type="radio" name="contractMode" value="custom_pdf"><strong>Įkelti savo sąlygas (PDF)</strong></span>
+              <span>Įkeliate savo paslaugų sąlygų PDF failą. Prie jo Storno automatiškai prideda platformos užsakymo priedą su apimtimi, kaina, komisinio/grąžinimo ir platformos sąlygomis.</span>
+            </label>
+          </div>
+
+          <div id="standardPreviewBox" class="notice-box" style="margin:14px 0">
+            <strong>Storno standartinės sutarties struktūra (7 skyriai):</strong>
+            <ol style="margin:8px 0 0;padding-left:20px">
+              <li>Šalys ir paslaugų apimtis pagal kliento įvestus duomenis</li>
+              <li>Kaina ir kada ji gali keistis (pvz., padaugėjus dokumentų)</li>
+              <li>Dokumentų pateikimo terminai ir būdas</li>
+              <li>Atsakomybė už klaidas ir vėlavimus</li>
+              <li>Konfidencialumas ir asmens duomenų tvarkymas (BDAR)</li>
+              <li>Sutarties galiojimas ir nutraukimas (įspėjus prieš 30 dienų)</li>
+              <li>Aiški pastaba, kad platforma Storno nėra sutarties šalis</li>
+            </ol>
+          </div>
+
+          <div id="customPdfBox" class="notice-box" hidden style="margin:14px 0">
+            <strong>Įkelkite savo paslaugų sąlygų PDF failą (iki 5 MB)</strong>
+            <p id="uploadedPdfStatus" style="margin:8px 0">PDF failas dar neįkeltas.</p>
+            <div class="actions-row" style="align-items:center">
+              <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="max-width:320px">
+              <button type="button" class="btn sm" id="uploadPdfBtn">Įkelti PDF failą</button>
+              <button type="button" class="btn danger sm" id="deletePdfBtn" hidden>Pašalinti PDF</button>
+            </div>
+            <p class="field-hint" style="margin-top:10px">Pasirašymo metu sistema sugeneruos Storno užsakymo priedą su kliento apimtimi, kaina, 30–100 € komisinio / 30 d. grąžinimo nuostatomis ir įterps jūsų PDF failą pasirašymui el. parašu.</p>
+          </div>
+
+          <div class="actions-row">
+            <button type="submit" class="btn" id="saveContractModeBtn">Išsaugoti sutarties pasirinkimą</button>
+          </div>
+          <div class="msg" id="contractMsg"></div>
+        </form>
+      </div>
+    </div>
   </section>
 </main>
+
 <footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="index.html#skaiciuokle">Skaičiuoklė</a>
-<a href="kaip-tai-veikia.html">Kaip veikia</a>
-<a href="imones.html">Buhalterinės įmonės</a>
-<a href="index.html#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="privatumo-politika.html">Privatumo politika</a>
-<a href="slapukai.html">Slapukų politika</a>
-<a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Viktorija Andrulytė</h4>
+        <p>Storno – buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li>Individuali veikla, pažyma Nr. 1455349</li>
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Platforma</h4>
+        <a href="index.html#skaiciuokle">Skaičiuoklė</a>
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="index.html#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="buhalteriams.html">Prisijungti / Registruotis</a>
+        <a href="partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="privatumo-politika.html">Privatumo politika</a>
+        <a href="naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349). Platforma nenaudoja slapukų.</span>
+    </div>
+  </div>
 </footer>
-<script src="assets/partneris.js"></script>
-<link rel="stylesheet" href="assets/cookie-consent.css"><script src="assets/cookie-consent.js" defer></script></body>
+
+<script src="assets/partneris.js?v=1" defer></script>
+</body>
 </html>

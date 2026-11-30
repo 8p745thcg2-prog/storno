@@ -21,15 +21,15 @@ export async function onRequestPost({ request, env }) {
   if (!sameOrigin(request)) return json({ error: 'Draudžiama' }, 403);
   let body = {};
   try { body = await readJson(request, 2048); } catch { /* tuščias */ }
-  const email = normEmail(body.email || 'demo@2uno.lt');
+  const email = normEmail(body.email || 'demo@storno.lt');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: 'Neteisingas el. paštas' }, 400);
 
   await env.DB.prepare(
-    "INSERT OR IGNORE INTO partners (id, name, company_code, notify_emails, active) VALUES (?, 'UAB „Demo apskaita“', '300000000', ?, 1)"
+    "INSERT OR IGNORE INTO partners (id, name, company_code, notify_emails, contract_mode, active) VALUES (?, 'UAB „Tiksli apskaita“', '300000000', ?, 'standard', 1)"
   ).bind(DEMO_PARTNER_ID, JSON.stringify([email])).run();
   await env.DB.prepare('INSERT OR IGNORE INTO partner_users (id, partner_id, email) VALUES (?, ?, ?)').bind(randomId(), DEMO_PARTNER_ID, email).run();
   const owner = await env.DB.prepare('SELECT partner_id FROM partner_users WHERE email = ?').bind(email).first();
-  if (!owner || owner.partner_id !== DEMO_PARTNER_ID) return json({ error: 'Šis el. paštas priskirtas kitam partneriui' }, 409);
+  if (!owner || owner.partner_id !== DEMO_PARTNER_ID) return json({ error: 'Šis el. paštas priskirtas kitam buhalteriui' }, 409);
 
   const count = await env.DB.prepare('SELECT count(*) AS n FROM requests WHERE partner_id = ?').bind(DEMO_PARTNER_ID).first();
   const c = CLIENTS[(count.n || 0) % CLIENTS.length];
@@ -37,19 +37,19 @@ export async function onRequestPost({ request, env }) {
   const now = new Date();
   const requestId = randomId();
   const contractId = randomId();
-  const number = `2UNO-DEMO-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomId(3).toUpperCase()}`;
-  const pdf = await renderDemoContract({ number, date: now, client, priceEur: 150 });
+  const number = `STORNO-DEMO-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomId(3).toUpperCase()}`;
+  const pdf = await renderDemoContract({ number, date: now, client, priceEur: 90, demo: true });
   const box = await encryptBytes(env, pdf, `contract:${contractId}`);
   const fileKey = `contracts/${contractId}.bin`;
   await env.CONTRACTS.put(fileKey, box.ciphertext, { customMetadata: { v: box.version } });
 
   await env.DB.batch([
     env.DB.prepare(
-      "INSERT INTO requests (id, status, partner_id, client_enc, summary, price_eur, deadline_at) VALUES (?, 'laukia_apmokejimo', ?, ?, ?, 150, ?)"
+      "INSERT INTO requests (id, status, partner_id, client_enc, summary, price_eur, commission_eur, contract_mode, deadline_at) VALUES (?, 'laukia_apmokejimo', ?, ?, ?, 90, 90, 'standard', ?)"
     ).bind(requestId, DEMO_PARTNER_ID, await encryptField(env, JSON.stringify(client), `request:${requestId}`),
       JSON.stringify({ ...summary, number }), responseDeadline(now)),
     env.DB.prepare(
-      "INSERT INTO contracts (id, request_id, file_key, wrapped_key, sha256, signing_provider, client_signed_at, delete_after) VALUES (?, ?, ?, ?, ?, 'internal', ?, ?)"
+      "INSERT INTO contracts (id, request_id, contract_mode, file_key, wrapped_key, sha256, signing_provider, client_signed_at, delete_after) VALUES (?, ?, 'standard', ?, ?, ?, 'internal', ?, ?)"
     ).bind(contractId, requestId, fileKey, box.wrappedKey, await sha256Hex(pdf), now.toISOString(), new Date(now.getTime() + 90 * 864e5).toISOString()),
   ]);
   await audit(env, { actorType: 'system', action: 'demo_request_created', objectType: 'request', objectId: requestId, request });

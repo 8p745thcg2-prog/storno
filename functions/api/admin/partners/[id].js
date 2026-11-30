@@ -1,22 +1,55 @@
 import { requireAdmin } from '../../../_lib/admin-auth.js';
-import { json, readJson, notFound, audit } from '../../../_lib/http.js';
+import { json, notFound, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers } from '../../../_lib/partner-admin.js';
+import { sanitizePricing } from '../../../_lib/pricing.js';
 
-// POST /api/admin/partners/:id – keičia įmonės duomenis, naudotojus ir ar ji rodoma.
+// POST /api/admin/partners/:id – atnaujina buhalterio profilį, kainodarą, sutarties tipą ir naudotojus.
 export async function onRequestPost({ request, env, params }) {
   const { session, error } = await requireAdmin(request, env, { write: true });
   if (error) return error;
-  const p = await env.DB.prepare('SELECT id, active FROM partners WHERE id = ?').bind(String(params.id || '')).first();
-  if (!p) return notFound();
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(String(params.id || ''))) return notFound();
+  const existing = await env.DB.prepare('SELECT * FROM partners WHERE id = ?').bind(params.id).first();
+  if (!existing) return notFound();
+
   let body;
-  try { body = await readJson(request, 8 * 1024); } catch { return json({ error: 'Netinkami duomenys' }, 400); }
-  const v = validatePartner(body);
+  try { body = await readJson(request, 32 * 1024); } catch { return json({ error: 'Netinkami duomenys' }, 400); }
+  const v = validatePartner({
+    ...body,
+    legalForm: body.legalForm ?? existing.legal_form,
+    vatCode: body.vatCode ?? existing.vat_code,
+    address: body.address ?? existing.address,
+    representative: body.representative ?? existing.representative,
+    position: body.position ?? existing.position,
+    basis: body.basis ?? existing.basis,
+    phone: body.phone ?? existing.phone,
+    bankAccount: body.bankAccount ?? existing.bank_account,
+    contractMode: body.contractMode ?? existing.contract_mode,
+    profile: body.profile !== undefined ? body.profile : JSON.parse(existing.profile || '{}'),
+    pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
+  });
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
-  const u = await syncUsers(env, p.id, v.data.userEmails);
-  if (u.error) return json({ error: u.error, fields: { userEmails: u.error } }, 409);
-  await env.DB.prepare('UPDATE partners SET name = ?, company_code = ?, notify_emails = ?, active = ? WHERE id = ?')
-    .bind(v.data.name, v.data.companyCode || null, JSON.stringify(v.data.notifyEmails), v.data.active, p.id).run();
-  const action = p.active && !v.data.active ? 'partner_hidden' : !p.active && v.data.active ? 'partner_shown' : 'partner_updated';
-  await audit(env, { actorType: 'admin', actorId: session.adminId, action, objectType: 'partner', objectId: p.id, request });
+
+  const d = v.data;
+  await env.DB.prepare(
+    `UPDATE partners
+        SET name = ?, legal_form = ?, company_code = ?, vat_code = ?, address = ?,
+            representative = ?, position = ?, basis = ?, phone = ?, bank_account = ?,
+            notify_emails = ?, profile = ?, pricing = ?, contract_mode = ?, active = ?
+      WHERE id = ?`
+  ).bind(
+    d.name, d.legalForm, d.companyCode || null, d.vatCode || null, d.address || null,
+    d.representative || null, d.position || null, d.basis || null, d.phone || null, d.bankAccount || null,
+    JSON.stringify(d.notifyEmails), JSON.stringify(d.profile), JSON.stringify(d.pricing || sanitizePricing({})),
+    d.contractMode, d.active, params.id
+  ).run();
+
+  if (body.userEmails !== undefined) {
+    const u = await syncUsers(env, params.id, d.userEmails);
+    if (u.error) {
+      await audit(env, { actorType: 'admin', actorId: session.adminId, action: 'partner_updated', objectType: 'partner', objectId: params.id, request });
+      return json({ ok: true, warning: u.error });
+    }
+  }
+  await audit(env, { actorType: 'admin', actorId: session.adminId, action: 'partner_updated', objectType: 'partner', objectId: params.id, request });
   return json({ ok: true });
 }

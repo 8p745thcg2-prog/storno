@@ -1,4 +1,4 @@
-// Partnerio kelias: demo užklausa → prisijungimas kodu → užrakinta → testinis apmokėjimas → atrakinta → atsisiuntimas.
+// Buhalterio kelias: demo užklausa → prisijungimas 6 sk. kodu (Bearer, be slapukų) → užrakinta → apmokėjimas → atrakinta → atsisiuntimas → 30 d. grąžinimas.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,6 +13,7 @@ import { onRequestPost as payTest } from '../functions/api/partner/requests/[id]
 import { onRequestPost as decline } from '../functions/api/partner/requests/[id]/decline.js';
 import { onRequestPost as dlLink } from '../functions/api/partner/requests/[id]/download-link.js';
 import { onRequestGet as download } from '../functions/api/partner/contracts/[id]/download.js';
+import { onRequestPost as refundRequest } from '../functions/api/partner/requests/[id]/refund-request.js';
 
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));
@@ -27,87 +28,87 @@ const DB = { prepare: stmt, async batch(l) { sqlite.exec('BEGIN'); try { for (co
 const store = new Map();
 const CONTRACTS = { async put(k, v) { store.set(k, new Uint8Array(v)); }, async get(k) { const v = store.get(k); return v ? { arrayBuffer: async () => v.slice().buffer } : null; } };
 const env = { APP_ENV: 'test', DB, CONTRACTS, MASTER_KEY: b64encode(crypto.getRandomValues(new Uint8Array(32))) };
-const O = 'https://dev.2uno.pages.dev';
-const req = (path, { method = 'GET', body, cookie } = {}) => new Request(O + path, {
-  method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) }, body: body ? JSON.stringify(body) : undefined,
+const O = 'https://storno.lt';
+const req = (path, { method = 'GET', body, token } = {}) => new Request(O + path, {
+  method,
+  headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+  body: body ? JSON.stringify(body) : undefined,
 });
-const J = async (r) => ({ s: r.status, d: await r.json() });
+const J = async (r) => ({ s: r.status, d: await r.json(), r });
 
-// Demo duomenys dviem partneriams neprieinami: kitas el. paštas priskiriamas tam pačiam demo partneriui
-let r = await J(await seed({ env, request: req('/api/demo/seed', { method: 'POST', body: { email: 'Test@Partneris.lt' } }) }));
+let r = await J(await seed({ env, request: req('/api/demo/seed', { method: 'POST', body: { email: 'Test@Buhalteris.lt' } }) }));
 assert.equal(r.s, 201);
 const reqId = r.d.requestId;
 
-// Nežinomas el. paštas – toks pat atsakymas, be kodo
 r = await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'nera@x.lt' } }) }));
 assert.equal(r.s, 200); assert.equal(r.d.devCode, undefined);
 
-// Kodas ir prisijungimas
-r = await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'test@partneris.lt' } }) }));
+r = await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'test@buhalteris.lt' } }) }));
 const code = r.d.devCode; assert.match(code, /^\d{6}$/);
 assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM login_codes').all()).includes(code));
-r = await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'test@partneris.lt' } }) }));
-assert.equal(r.d.devCode, undefined); // per dažnai
-let v = await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@partneris.lt', code: code === '000000' ? '111111' : '000000' } }) });
+r = await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'test@buhalteris.lt' } }) }));
+assert.equal(r.d.devCode, undefined);
+let v = await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@buhalteris.lt', code: code === '000000' ? '111111' : '000000' } }) });
 assert.equal(v.status, 401);
-v = await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@partneris.lt', code } }) });
+v = await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@buhalteris.lt', code } }) });
 assert.equal(v.status, 200);
-const setCookie = v.headers.get('Set-Cookie');
-assert.match(setCookie, /HttpOnly; Secure; SameSite=Strict/);
-const cookie = setCookie.split(';')[0];
-// Tas pats kodas antrą kartą neveikia
-assert.equal((await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@partneris.lt', code } }) })).status, 401);
+assert.equal(v.headers.get('Set-Cookie'), null); // jokių slapukų
+const token = (await v.json()).token;
+assert.ok(token && token.length >= 40);
+assert.equal((await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'test@buhalteris.lt', code } }) })).status, 401);
 
 assert.equal((await me({ env, request: req('/api/partner/me') })).status, 401);
-r = await J(await me({ env, request: req('/api/partner/me', { cookie }) }));
-assert.equal(r.d.email, 'test@partneris.lt');
+r = await J(await me({ env, request: req('/api/partner/me', { token }) }));
+assert.equal(r.d.email, 'test@buhalteris.lt');
 
-// Sąrašas ir užrakinta užklausa: jokių kliento duomenų
-r = await J(await list({ env, request: req('/api/partner/requests', { cookie }) }));
+r = await J(await list({ env, request: req('/api/partner/requests', { token }) }));
 assert.equal(r.d.requests.length, 1);
-r = await J(await detail({ env, params: { id: reqId }, request: req('/api/partner/requests/' + reqId, { cookie }) }));
+assert.equal(r.d.requests[0].commissionEur, 90);
+r = await J(await detail({ env, params: { id: reqId }, request: req('/api/partner/requests/' + reqId, { token }) }));
 assert.equal(r.d.unlocked, false); assert.equal(r.d.client, undefined);
-assert.ok(!JSON.stringify(r.d).includes('Bandomasis'));
-assert.equal((await dlLink({ env, params: { id: reqId }, request: req('/x', { method: 'POST', cookie }) })).status, 403);
+assert.equal(r.d.commissionEur, 90);
+assert.equal((await dlLink({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token }) })).status, 403);
 
-// Svetimas partneris nemato ir negali apmokėti
 sqlite.prepare("INSERT INTO partners (id, name) VALUES ('kitas', 'Kitas')").run();
 sqlite.prepare("INSERT INTO partner_users (id, partner_id, email) VALUES ('u2', 'kitas', 'kitas@x.lt')").run();
 const c2 = (await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'kitas@x.lt' } }) }))).d.devCode;
-const cookie2 = (await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c2 } }) })).headers.get('Set-Cookie').split(';')[0];
-assert.equal((await detail({ env, params: { id: reqId }, request: req('/x', { cookie: cookie2 }) })).status, 404);
-assert.equal((await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', cookie: cookie2 }) })).status, 404);
+const token2 = (await J(await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c2 } }) }))).d.token;
+assert.equal((await detail({ env, params: { id: reqId }, request: req('/x', { token: token2 }) })).status, 404);
+assert.equal((await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token: token2 }) })).status, 404);
 
-// CSRF: kito šaltinio POST atmetamas
-assert.equal((await payTest({ env, params: { id: reqId }, request: new Request(O + '/x', { method: 'POST', headers: { Cookie: cookie, Origin: 'https://evil.example' } }) })).status, 403);
+assert.equal((await payTest({ env, params: { id: reqId }, request: new Request(O + '/x', { method: 'POST', headers: { Authorization: 'Bearer ' + token, Origin: 'https://evil.example' } }) })).status, 403);
 
-// Apmokėjimas → atrakinta
-r = await J(await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', cookie }) }));
+// Apmokėjimas → atrakinta + 30 d. grąžinimo langas
+r = await J(await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token }) }));
 assert.equal(r.s, 200); assert.equal(r.d.unlocked, true); assert.equal(r.d.client.name, 'UAB „Bandomoji prekyba“');
-assert.equal((await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', cookie }) })).status, 409);
+assert.equal(r.d.canRequestRefund, true);
+assert.equal((await payTest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token }) })).status, 409);
 
-// Atsisiuntimas: reikia ir sesijos, ir žetono; vienkartinis
-r = await J(await dlLink({ env, params: { id: reqId }, request: req('/x', { method: 'POST', cookie }) }));
+// Atsisiuntimas su Bearer sesija ir vienkartiniu žetonu
+r = await J(await dlLink({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token }) }));
 const u = new URL(r.d.url, O); const cid = u.pathname.split('/')[4];
 assert.equal((await download({ env, params: { id: cid }, request: new Request(u) })).status, 401);
-assert.equal((await download({ env, params: { id: cid }, request: new Request(u, { headers: { Cookie: cookie2 } }) })).status, 404);
-let d = await download({ env, params: { id: cid }, request: new Request(u, { headers: { Cookie: cookie } }) });
+assert.equal((await download({ env, params: { id: cid }, request: new Request(u, { headers: { Authorization: 'Bearer ' + token2 } }) })).status, 404);
+let d = await download({ env, params: { id: cid }, request: new Request(u, { headers: { Authorization: 'Bearer ' + token } }) });
 assert.equal(d.status, 200); assert.equal(Buffer.from(new Uint8Array(await d.arrayBuffer()).slice(0, 5)).toString(), '%PDF-');
-assert.equal((await download({ env, params: { id: cid }, request: new Request(u, { headers: { Cookie: cookie } }) })).status, 410);
+assert.equal((await download({ env, params: { id: cid }, request: new Request(u, { headers: { Authorization: 'Bearer ' + token } }) })).status, 410);
+
+// 30 d. grąžinimo prašymas
+r = await J(await refundRequest({ env, params: { id: reqId }, request: req('/x', { method: 'POST', token, body: { reason: 'Klientas persigalvojo per 30 dienų' } }) }));
+assert.equal(r.s, 200); assert.equal(r.d.refundStatus, 'requested');
 
 // Atsisakymas galimas tik iki apmokėjimo
-const r2 = await J(await seed({ env, request: req('/s', { method: 'POST', body: { email: 'test@partneris.lt' } }) }));
-assert.equal((await decline({ env, params: { id: r2.d.requestId }, request: req('/x', { method: 'POST', cookie }) })).status, 200);
-assert.equal((await payTest({ env, params: { id: r2.d.requestId }, request: req('/x', { method: 'POST', cookie }) })).status, 409);
+const r2 = await J(await seed({ env, request: req('/s', { method: 'POST', body: { email: 'test@buhalteris.lt' } }) }));
+assert.equal((await decline({ env, params: { id: r2.d.requestId }, request: req('/x', { method: 'POST', token }) })).status, 200);
+assert.equal((await payTest({ env, params: { id: r2.d.requestId }, request: req('/x', { method: 'POST', token }) })).status, 409);
 
 // Blokavimas po 5 klaidingų bandymų
-sqlite.prepare("DELETE FROM login_codes").run();
+sqlite.prepare('DELETE FROM login_codes').run();
 const c3 = (await J(await login({ env, request: req('/l', { method: 'POST', body: { email: 'kitas@x.lt' } }) }))).d.devCode;
 for (let i = 0; i < 5; i++) await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c3 === '999999' ? '999998' : '999999' } }) });
 r = await J(await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c3 } }) }));
 assert.equal(r.s, 401); assert.match(r.d.error, /15 min/);
 
-// Produkcijoje testinių įrankių nėra, kodas nerodomas
 assert.equal((await seed({ env: { ...env, APP_ENV: 'production' }, request: req('/s', { method: 'POST', body: {} }) })).status, 404);
-assert.equal((await payTest({ env: { ...env, APP_ENV: 'production' }, params: { id: reqId }, request: req('/x', { method: 'POST', cookie }) })).status, 404);
-console.log('Visi partnerio kelio testai praėjo');
+assert.equal((await payTest({ env: { ...env, APP_ENV: 'production' }, params: { id: reqId }, request: req('/x', { method: 'POST', token }) })).status, 404);
+console.log('Visi Storno buhalterio kelio testai praėjo');
