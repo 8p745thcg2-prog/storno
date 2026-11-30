@@ -737,9 +737,12 @@ h4 {
   gap: 12px;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--text-secondary);
-  padding: 6px 2px;
-  transition: color 0.18s var(--ease);
+  color: var(--brand-red);
+  background: var(--brand-red-soft);
+  border: 1px solid rgba(217, 29, 44, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  transition: color 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease);
 }
 
 .calc-more > summary::-webkit-details-marker {
@@ -747,14 +750,15 @@ h4 {
 }
 
 .calc-more > summary:hover {
-  color: var(--text-primary);
+  color: var(--brand-red-dark);
+  border-color: var(--brand-red);
 }
 
 .calc-more > summary::after {
   content: "+";
   font-size: 18px;
   line-height: 1;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--brand-red);
   flex-shrink: 0;
 }
