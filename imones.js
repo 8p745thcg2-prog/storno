@@ -29,7 +29,6 @@
     const softwareStr = Array.isArray(p.software) && p.software.length ? p.software.join(', ') : '';
     const bf = (p.pricing && p.pricing.baseByForm) || {};
     const pricingSummary = `IV nuo ${bf.iv_no_vat ?? 40} € · MB nuo ${bf.mb_no_vat ?? 90} € / mėn.`;
-    const contractText = p.contractMode === 'custom_pdf' ? 'Savo PDF + Storno priedas' : 'Storno standartinė sutartis';
     return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
       <div class="providerhead">
         <div class="monogram">${esc(p.mark)}</div>
@@ -37,7 +36,6 @@
           <h2>${esc(p.name)}</h2>
           <div class="provider-badges" style="margin-top:6px">
             <span class="tag">${esc(p.tag)}</span>
-            <span class="tag contract-tag">${esc(contractText)}</span>
           </div>
         </div>
       </div>

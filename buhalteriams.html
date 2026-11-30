@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://storno.lt/buhalteriams.html">
 <link rel="stylesheet" href="assets/typography.css?v=1">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Buhalteriams – prisijungimas ir registracija | Storno","url":"https://storno.lt/buhalteriams.html","inLanguage":"lt","isPartOf":{"@type":"WebSite","name":"Storno","url":"https://storno.lt/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Buhalteriams – sąlygos, kainodara ir registracija | Storno","url":"https://storno.lt/buhalteriams.html","inLanguage":"lt","isPartOf":{"@type":"WebSite","name":"Storno","url":"https://storno.lt/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Kaip buhalteriai nustato kainas Storno skaičiuoklėje?","acceptedAnswer":{"@type":"Answer","text":"Kiekvienas buhalteris susikuria profilį ir savo paskyroje įrašo įkainius pagal Storno skaičiuoklės kintamuosius (veiklos formą, PVM statusą, dokumentų, banko operacijų, darbuotojų kiekį). Viešame sąraše profilis paskelbiamas po administratoriaus patvirtinimo."}},{"@type":"Question","name":"Kaip skaičiuojamas Storno komisinis mokestis ir ar yra mėnesinis abonementas?","acceptedAnswer":{"@type":"Answer","text":"Mėnesinio abonemento nėra. Buhalteris moka vienkartinį 1 mėnesio kliento mokesčio dydžio komisinį tik už pasirašytą klientą (min. 30 €, maks. 100 €). Kliento kontaktai ir pasirašyta sutartis atrakinami gavus komisinio apmokėjimą."}},{"@type":"Question","name":"Kuo skiriasi Storno standartinė sutartis ir savo PDF sąlygos su užsakymo priedu?","acceptedAnswer":{"@type":"Answer","text":"Buhalteris renkasi Storno standartinę sutartį (sistema automatiškai įrašo šalių rekvizitus ir kainą) arba įkelia savo sąlygų PDF, prie kurio Storno prideda platformos užsakymo priedą."}},{"@type":"Question","name":"Kaip veikia 30 dienų komisinio grąžinimo garantija?","acceptedAnswer":{"@type":"Answer","text":"Jei klientas pasitraukia per 30 kalendorinių dienų nuo sutarties pasirašymo, buhalteris savo paskyroje gali pateikti prašymą grąžinti sumokėtą komisinį."}}]}]}</script>
 </head>
 <body>
 <header class="site-header">
@@ -49,19 +49,19 @@
 
       <div class="auth-story-item">
         <h3>1 mėn. kliento mokesčio komisinis (30–100 €)</h3>
-        <p>Mokate tik vieną kartą ir tik tada, kai klientas pasirašo sutartį. Minimumas – 30 €, maksimumas – 100 €. Jokių mėnesinių abonementų.</p>
+        <p>Mokate tik vieną kartą ir tik tada, kai klientas pasirašo sutartį. Minimumas – 30 €, maksimumas – 100 €. Jokių mėnesinių abonementų. Kliento kontaktai ir pasirašyta sutartis atrakinami apmokėjus komisinį.</p>
       </div>
       <div class="auth-story-item">
         <h3>30 dienų komisinio grąžinimo garantija</h3>
-        <p>Jei klientas pasitraukia per 30 dienų, komisinis grąžinamas pagal platformos taisykles.</p>
+        <p>Jei pasirašęs klientas pasitraukia per pirmąsias 30 dienų, komisinis grąžinamas pateikus prašymą paskyroje.</p>
       </div>
       <div class="auth-story-item">
         <h3>Du sutarčių variantai</h3>
         <p>Naudokite Storno standartinę sutartį (automatiškai įrašomi duomenys ir kaina) arba įkelkite savo sąlygų PDF, prie kurio sistema pridės užsakymo priedą.</p>
       </div>
       <div class="auth-story-item">
-        <h3>Paprastas prisijungimas per 6 skaitmenų kodą</h3>
-        <p>Jokių slaptažodžių ir jokių slapukų – vienkartinis kodas išsiunčiamas į jūsų el. paštą per Resend.</p>
+        <h3>Profilio patvirtinimas ir prisijungimas 6 skaitmenų kodu</h3>
+        <p>Užpildžius profilį ir kainas, jis peržiūrimas ir paskelbiamas administratoriaus. Prisijungimui nereikia slaptažodžių ar slapukų – kodas atsiunčiamas el. paštu.</p>
       </div>
     </section>
 
@@ -99,7 +99,7 @@
           </div>
           <div class="field">
             <label for="regCode">Įmonės kodas arba IV pažymos Nr.</label>
-            <input id="regCode" name="companyCode" placeholder="Pvz. 300000000 arba 1455349" required>
+            <input id="regCode" name="companyCode" placeholder="Pvz. 300000000 arba 1234567" required>
           </div>
           <div class="field">
             <label for="regPhone">Telefonas</label>
@@ -145,22 +145,49 @@
       <p class="field-hint" style="margin-top:16px">Jau prisijungėte šiame skirtuke? <a href="partneris.html" style="text-decoration:underline;font-weight:600">Atidaryti buhalterio paskyrą →</a></p>
     </section>
   </div>
+
+  <section class="section" id="buhalteriams-duk" style="margin-top:44px">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Sąlygos buhalteriams</div>
+        <h2>Dažniausi klausimai buhalteriams ir apskaitos įmonėms</h2>
+      </div>
+      <p>Kainodara, profilių patvirtinimas, sutarčių pasirinkimas, komisinis ir 30 dienų grąžinimo tvarka.</p>
+    </div>
+    <div class="faq-list">
+      <details open>
+        <summary>Kaip nustatomos kainos Storno skaičiuoklėje ir kada paskelbiamas profilis?</summary>
+        <p>Prisijungę prie paskyros įvedate savo įkainius kiekvienam Storno skaičiuoklės kintamajam (pvz., rinkos orientyrai: IV be PVM ~40 €, IV su PVM ~65 €, MB be PVM ~90 €, MB su PVM ~120 €, sąskaitų, banko operacijų, darbuotojų ir metinių deklaracijų įkainiai). Suvedus kainas profilis pateikiamas patvirtinimui ir viešame sąraše rodomas tik po administratoriaus patvirtinimo.</p>
+      </details>
+      <details>
+        <summary>Kaip veikia 30–100 € komisinis ir sutarties atrakinimas?</summary>
+        <p>Mėnesinio abonemento mokesčio nėra. Kai klientas pasirašo sutartį su jumis, gaunate pranešimą ir matote kliento veiklos apimtis bei mėnesio kainą. Vienkartinis Storno komisinis lygus 1 mėnesio kliento mokesčiui, ribojamam <strong>30–100 €</strong> rėžiu (pvz., 40 € → 40 €, 120 € → 100 €). Kliento rekvizitai, kontaktai ir pasirašyta sutartis atrakinami iš karto apmokėjus komisinį.</p>
+      </details>
+      <details>
+        <summary>Kuo skiriasi Storno standartinė sutartis ir savo PDF sąlygos?</summary>
+        <p>1) <strong>Storno standartinė sutartis:</strong> nieko įkelti nereikia, sistema automatiškai įrašo jūsų rekvizitus, kliento duomenis ir skaičiuoklės kainą (apimtis, kainos keitimas, dokumentų terminai, atsakomybė, konfidencialumas, 30 d. nutraukimas ir pastaba, kad platforma nėra sutarties šalis). 2) <strong>Savo sąlygos (PDF):</strong> įkeliate savo PDF failą, o Storno prie jo automatiškai prideda platformos užsakymo priedą.</p>
+      </details>
+      <details>
+        <summary>Kaip veikia 30 dienų komisinio grąžinimo garantija?</summary>
+        <p>Jei klientas pasitraukia per pirmąsias 30 kalendorinių dienų po komisinio apmokėjimo, savo paskyroje prie konkrečios užklausos galite pateikti grąžinimo prašymą, ir komisinis grąžinamas pagal platformos taisykles.</p>
+      </details>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-col">
-        <h4>Viktorija Andrulytė</h4>
-        <p>Storno – buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <h4>Storno</h4>
+        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
         <ul class="footer-meta">
-          <li>Individuali veikla, pažyma Nr. 1455349</li>
           <li><a href="tel:+37064111306">+370 641 11306</a></li>
           <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>Platforma</h4>
+        <h4>Klientams</h4>
         <a href="index.html#skaiciuokle">Skaičiuoklė</a>
         <a href="kaip-tai-veikia.html">Kaip veikia</a>
         <a href="imones.html">Buhalteriai</a>
@@ -168,7 +195,7 @@
       </div>
       <div class="footer-col">
         <h4>Buhalteriams</h4>
-        <a href="buhalteriams.html">Prisijungti / Registruotis</a>
+        <a href="buhalteriams.html">Informacija buhalteriams</a>
         <a href="partneris.html">Buhalterio paskyra</a>
       </div>
       <div class="footer-col">
@@ -180,7 +207,7 @@
     </div>
     <div class="footer-bottom">
       <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
-      <span>© 2026 Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349). Platforma nenaudoja slapukų.</span>
+      <span>© 2026 Storno. Platforma nenaudoja slapukų.</span>
     </div>
   </div>
 </footer>

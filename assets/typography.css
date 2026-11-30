@@ -590,7 +590,7 @@ h4 {
    ========================================================================== */
 
 .page-hero {
-  padding: 44px 0 28px;
+  padding: 28px 0 18px;
 }
 
 .page-hero.centered {
@@ -599,22 +599,22 @@ h4 {
 
 .page-hero.centered h1 {
   font-size: var(--text-h1-hero);
-  max-width: 920px;
-  margin: 0 auto 14px;
+  max-width: 860px;
+  margin: 0 auto 10px;
 }
 
 .page-hero.centered p {
-  max-width: 720px;
+  max-width: 680px;
   margin: 0 auto;
 }
 
 .page-hero h1 {
-  margin-bottom: 12px;
-  max-width: 880px;
+  margin-bottom: 10px;
+  max-width: 860px;
 }
 
 .page-hero p {
-  max-width: 740px;
+  max-width: 700px;
   color: var(--text-secondary);
   font-size: var(--text-lead);
 }
@@ -623,8 +623,8 @@ h4 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px 20px;
-  margin-top: 20px;
+  gap: 8px 18px;
+  margin-top: 14px;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -643,13 +643,13 @@ h4 {
   background: var(--brand-red);
 }
 
-/* Pagrindinė skaičiuoklės darbo erdvė – pilno pločio forma viršuje, 4 stulpelių buhalterių sąrašas apačioje */
+/* Pagrindinė skaičiuoklės darbo erdvė – kompaktiška pilno pločio forma viršuje, 4 stulpelių buhalterių sąrašas apačioje */
 .workspace {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   min-width: 0;
-  margin-bottom: 48px;
+  margin-bottom: 40px;
 }
 
 .workspace-step-head {
@@ -657,19 +657,19 @@ h4 {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 10px 16px;
 }
 
 .workspace-step-title {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .step-num {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: var(--radius-sm);
   background: var(--brand-ink);
   color: #ffffff;
@@ -686,19 +686,19 @@ h4 {
   background: var(--brand-red);
 }
 
-/* Pilno pločio skaičiuoklės forma */
+/* Pilno pločio kompaktiška skaičiuoklės forma */
 .calc-form-panel {
   width: 100%;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-panel);
-  padding: 28px;
+  padding: 20px 22px;
 }
 
 .question-section {
   border: 0;
-  padding: 22px 0;
+  padding: 14px 0;
   margin: 0;
   border-bottom: 1px solid var(--border-subtle);
   min-width: 0;
@@ -715,17 +715,65 @@ h4 {
 
 .question-section legend {
   font-family: var(--font-heading);
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-primary);
-  padding: 0 0 14px;
+  padding: 0 0 10px;
   letter-spacing: -0.01em;
+}
+
+.calc-more {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.calc-more > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 6px 2px;
+  transition: color 0.18s var(--ease);
+}
+
+.calc-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.calc-more > summary:hover {
+  color: var(--text-primary);
+}
+
+.calc-more > summary::after {
+  content: "+";
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--brand-red);
+  flex-shrink: 0;
+}
+
+.calc-more[open] > summary::after {
+  content: "−";
+}
+
+.calc-more-body {
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 .fields.cols-5 {
@@ -741,7 +789,7 @@ h4 {
 }
 
 .fields + .fields {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .field {
@@ -752,11 +800,11 @@ h4 {
 
 .field label {
   display: block;
-  font-size: var(--text-sm);
+  font-size: 0.82rem;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.35;
   color: var(--text-primary);
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .fields > .field > label {
@@ -768,8 +816,8 @@ h4 {
 .field textarea {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 40px;
+  padding: 8px 10px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);

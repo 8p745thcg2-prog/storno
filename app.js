@@ -391,7 +391,6 @@
     grid.innerHTML = list.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
-      const contractLabel = p.contractMode === 'custom_pdf' ? 'Savo PDF + priedas' : 'Standartinė sutartis';
       const baseHint = p.pricing && p.pricing.baseByForm
         ? `IV nuo ${p.pricing.baseByForm.iv_no_vat} € · MB nuo ${p.pricing.baseByForm.mb_no_vat} €`
         : `Nuo ${p.pricing.base} € / mėn.`;
@@ -402,7 +401,6 @@
         </div>
         <div class="provider-badges">
           <span class="tag">${esc(p.tag)}</span>
-          <span class="tag contract-tag">${esc(contractLabel)}</span>
         </div>
         <div class="review-stats">
           <span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</strong> · ${p.reviews || 0} atsiliepimai · ${p.clients || 0} klientai
@@ -444,16 +442,15 @@
     const q = quote(selected);
     const totalPrice = estimate(selected);
     const isCustom = p.contractMode === 'custom_pdf';
-    const commEur = calculateCommissionEur(totalPrice);
     const contractTitle = $('contract-doc-title');
     if (contractTitle) {
       contractTitle.textContent = isCustom
-        ? 'Storno užsakymo priedas prie buhalterio sąlygų (PDF)'
-        : 'Storno standartinė buhalterinės apskaitos paslaugų sutartis';
+        ? 'Buhalterinės apskaitos paslaugų sutartis (su teikėjo sąlygomis)'
+        : 'Buhalterinės apskaitos paslaugų sutartis';
     }
 
     const templateNotice = isCustom
-      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema automatiškai prideda šį Storno užsakymo priedą su jūsų apimtimi, kaina ir platformos taisyklėmis.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti įkeltą PDF</a>` : ''}</div>`
+      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema prideda šį užsakymo priedą su jūsų apimtimi ir apskaičiuota kaina.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti PDF</a>` : ''}</div>`
       : '';
 
     $('contracttext').innerHTML = templateNotice + `
@@ -481,14 +478,13 @@
       <p>Sutartis įsigalioja ją pasirašius kvalifikuotais elektroniniais parašais ir galioja neterminuotai. Bet kuri Šalis gali nutraukti sutartį raštu įspėjusi prieš 30 kalendorinių dienų.</p>
 
       <h4>7. Platformos vaidmuo (svarbi pastaba)</h4>
-      <p><strong>Platforma Storno (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) NĖRA šios sutarties šalis.</strong> Klientui platforma yra nemokama. Buhalteriui taikomas vienkartinis ${eur(commEur)} Storno komisinis (1 mėn. kliento mokesčio dydžio, ribojamas 30–100 € rėžiu) su 30 dienų grąžinimo garantija.</p>
+      <p><strong>Platforma Storno (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
     `;
 
     const sideStatus = $('contract-side-info');
     if (sideStatus) {
       sideStatus.innerHTML = `
         <p><strong>Teikėjas:</strong> ${esc(p.name)}</p>
-        <p><strong>Sutarties tipas:</strong> ${isCustom ? 'Buhalterio PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis'}</p>
         <p><strong>Mėnesio kaina:</strong> ${eur(totalPrice)} be PVM</p>
         <p><strong>Klientui Storno:</strong> 0,00 € (nemokama)</p>
       `;
