@@ -1104,6 +1104,12 @@ h4 {
   min-width: 0;
 }
 
+.cards-more-bar {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
 .provider {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
@@ -3117,6 +3123,7 @@ dialog::backdrop {
 .calc-form-panel.hidden,
 .results-section.hidden,
 .workspace-step-head.hidden,
+.cards-more-bar[hidden],
 .provider-modal-backdrop[hidden] {
   display: none;
 }

@@ -456,10 +456,16 @@
     return list;
   }
 
+  const INITIAL_VISIBLE_PROVIDERS = 8;
+  let showAllProviders = false;
+
   function render() {
     const grid = $('cards');
+    const moreBar = $('cards-more-bar');
+    const moreBtn = $('toggle-all-providers');
     if (!providers.length) {
       if ($('providers-count')) $('providers-count').textContent = 'Rasta buhalterių ir įmonių: 0';
+      if (moreBar) moreBar.hidden = true;
       if (grid) {
         grid.innerHTML = '<div class="card"><p>Šiuo metu tvirtiname pirmuosius Storno buhalterius ir buhalterines įmones. Esate buhalteris? <a href="buhalteriams.html" style="text-decoration:underline">Prisijunkite be mėnesinio abonemento</a>.</p></div>';
       }
@@ -471,6 +477,7 @@
     }
 
     if (!list.length) {
+      if (moreBar) moreBar.hidden = true;
       const d = quoteData();
       const requested = OPTIONAL_SERVICES.filter(([k]) => (d[k] || 0) > 0).map(([, l]) => l);
       const hint = requested.length
@@ -480,7 +487,20 @@
       return;
     }
 
-    grid.innerHTML = list.map((p) => {
+    const hasMore = list.length > INITIAL_VISIBLE_PROVIDERS;
+    const visibleList = (!hasMore || showAllProviders) ? list : list.slice(0, INITIAL_VISIBLE_PROVIDERS);
+    if (moreBar && moreBtn) {
+      moreBar.hidden = !hasMore;
+      if (hasMore) {
+        const remaining = list.length - INITIAL_VISIBLE_PROVIDERS;
+        moreBtn.textContent = showAllProviders
+          ? `Rodyti mažiau (pirmus ${INITIAL_VISIBLE_PROVIDERS})`
+          : `Rodyti visus buhalterius (dar ${remaining})`;
+        moreBtn.setAttribute('aria-expanded', String(showAllProviders));
+      }
+    }
+
+    grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
       const baseHint = p.pricing && p.pricing.baseByForm
@@ -852,6 +872,15 @@
     $('business').addEventListener('submit', (e) => { e.preventDefault(); refreshPrices(); });
     $('sort').addEventListener('change', render);
     if ($('filter-contract')) $('filter-contract').addEventListener('change', render);
+    if ($('toggle-all-providers')) {
+      $('toggle-all-providers').addEventListener('click', () => {
+        showAllProviders = !showAllProviders;
+        render();
+        if (!showAllProviders && $('resultview')) {
+          try { $('resultview').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch {}
+        }
+      });
+    }
     $('back').addEventListener('click', () => view(1));
     $('back-bottom').addEventListener('click', () => view(1));
     $('startdate').addEventListener('input', () => {
