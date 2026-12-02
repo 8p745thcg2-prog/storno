@@ -197,6 +197,7 @@ export async function renderStandardContract({
   demo = false,
 }) {
   const doc = new PdfDoc({ title: `Storno apskaitos paslaugų sutartis Nr. ${number}`, footer: `Storno sutartis Nr. ${number}` });
+  const hourlyRate = Number((summary && summary.hourlyRate) || (partner && partner.pricing && partner.pricing.rates && partner.pricing.rates.hourly) || 0);
   const vars = {
     contract_number: number,
     contract_date: ltDate(date),
@@ -206,9 +207,10 @@ export async function renderStandardContract({
     client_name: client.name,
     scope_summary: buildScopeSummary(summary),
     monthly_price_eur: Number(priceEur).toFixed(2).replace('.', ','),
-    annual_price_text: annualEur > 0
+    annual_price_text: (annualEur > 0
       ? `Metinių deklaracijų mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
-      : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.',
+      : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
+      (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : ''),
     start_date: summary.startDate || 'suderinama su Paslaugų teikėju',
     operator_full: `${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm})`,
     operator_email: STORNO_OPERATOR.email,

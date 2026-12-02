@@ -120,7 +120,7 @@
           </div>
 
           <div class="quote-note hidden" id="backlog-note">
-            Ankstesnių laikotarpių apskaitos sutvarkymas įvertinamas individualiai. Pasirinktas buhalteris peržiūrės dokumentus ir pateiks atskirą pasiūlymą. Mėnesinės apskaitos kaina lieka nepakitusi.
+            Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai su pasirinkta buhalterine kompanija (kaina įvertinama peržiūrėjus dokumentus). Skaičiuoklėje rodoma tik einamojo mėnesio apskaitos kaina.
           </div>
 
           <div class="fields cols-3 hidden" id="members-field">
@@ -179,26 +179,14 @@
             </div>
           </div>
 
-          <div class="fields cols-5 hidden" id="backlog-fields">
+          <div class="fields cols-2 hidden" id="backlog-fields">
             <div class="field">
-              <label for="backlog-from">Laikotarpio pradžia</label>
+              <label for="backlog-from">Ankstesnio laikotarpio pradžia (nebūtina)</label>
               <input id="backlog-from" type="text" lang="lt" data-lt-date="month" placeholder="MMMM-MM" inputmode="numeric" maxlength="7" pattern="[0-9]{4}-[0-9]{2}">
             </div>
             <div class="field">
-              <label for="backlog-to">Laikotarpio pabaiga</label>
+              <label for="backlog-to">Ankstesnio laikotarpio pabaiga (nebūtina)</label>
               <input id="backlog-to" type="text" lang="lt" data-lt-date="month" placeholder="MMMM-MM" inputmode="numeric" maxlength="7" pattern="[0-9]{4}-[0-9]{2}">
-            </div>
-            <div class="field" data-mixed-history>
-              <label for="backlog-purchases">Pirkimo dok. (laikotarpiu)</label>
-              <input id="backlog-purchases" type="number" min="0" max="1000000" step="1" placeholder="0">
-            </div>
-            <div class="field" data-mixed-history>
-              <label for="backlog-sales">Pardavimo dok. (laikotarpiu)</label>
-              <input id="backlog-sales" type="number" min="0" max="1000000" step="1" placeholder="0">
-            </div>
-            <div class="field" data-mixed-history>
-              <label for="backlog-bank">Banko op. (laikotarpiu)</label>
-              <input id="backlog-bank" type="number" min="0" max="1000000" step="1" placeholder="0">
             </div>
           </div>
 
@@ -282,7 +270,7 @@
                   </div>
                   <div class="branch-children hidden" data-branch="has-foreign">
                     <div class="field"><label for="foreign">Sandorių šalys</label><select id="foreign"><option value="">Pasirinkti</option><option value="ES">ES</option><option value="Ne ES">Ne ES</option><option value="ES ir ne ES">ES ir ne ES</option><option value="Nėra">Tik kita valiuta</option></select></div>
-                    <div class="field"><label for="fx-purchases">Pirkimai ne eurais</label><input id="fx-purchases" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="fx-purchases">Iš jų pirkimai ne eurais / mėn.</label><input id="fx-purchases" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="eu-sales">Pardavimai ES verslams</label><input id="eu-sales" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="oss">OSS / IOSS?</label><select id="oss"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
                   </div>
@@ -312,18 +300,6 @@
               </div>
             </div>
           </details>
-        </fieldset>
-
-        <fieldset class="question-section hidden" id="annual-history">
-          <legend>Ankstesnio laikotarpio metinės deklaracijos</legend>
-          <div class="fields cols-3">
-            <div class="field hidden" id="annual-from-field"><label for="annual-from">Laikotarpio pradžia</label><input id="annual-from" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" maxlength="10"></div>
-            <div class="field hidden" id="annual-to-field"><label for="annual-to">Laikotarpio pabaiga</label><input id="annual-to" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" maxlength="10"></div>
-            <div class="field"><label for="annual-employees">Darbuotojai per laikotarpį</label><input id="annual-employees" type="number" min="0" step="1" placeholder="0"></div>
-            <div class="field"><label for="annual-assets">Ilgalaikis turtas</label><input id="annual-assets" type="number" min="0" step="1" placeholder="0"></div>
-            <div class="field"><label for="annual-vehicles">Transporto priemonės</label><input id="annual-vehicles" type="number" min="0" step="1" placeholder="0"></div>
-            <div class="field hidden" id="annual-members-field"><label for="annual-members">MB nariai per laikotarpį</label><input id="annual-members" type="number" min="0" step="1" placeholder="0"></div>
-          </div>
         </fieldset>
       </form>
     </div>
@@ -519,6 +495,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=5" defer></script>
+<script src="app.js?v=6" defer></script>
 </body>
 </html>

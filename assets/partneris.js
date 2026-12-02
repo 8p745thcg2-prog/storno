@@ -415,6 +415,13 @@
     return 'fixed';
   }
 
+  function getPricingIncludedMode() {
+    var f = $('pricingForm');
+    if (!f) return 'split';
+    var checked = f.querySelector('input[name="includedMode"]:checked');
+    return checked && checked.value === 'combined' ? 'combined' : 'split';
+  }
+
   function syncPricingVisibility() {
     var f = $('pricingForm');
     if (!f) return;
@@ -423,6 +430,8 @@
     var baseMode = getPricingBaseMode();
     var isUniform = baseMode === 'uniform';
     var vatMode = getPricingVatMode();
+    var incMode = getPricingIncludedMode();
+    var isCombined = !isItemized && incMode === 'combined';
     if ($('baseHeading')) {
       $('baseHeading').textContent = isItemized
         ? '2. Bazinė mėnesio dalis (ne PVM mokėtojui, prie kurios pridedamos operacijos)'
@@ -434,10 +443,16 @@
     if ($('vatPercentRow')) $('vatPercentRow').hidden = vatMode !== 'percent';
     if ($('vatByFormRow')) $('vatByFormRow').hidden = vatMode !== 'by_form';
     if ($('includedBlock')) $('includedBlock').hidden = isItemized;
+    if ($('incSplitRow')) $('incSplitRow').hidden = isCombined;
+    if ($('incCombinedRow')) $('incCombinedRow').hidden = !isCombined;
+    if ($('opsSplitRow')) $('opsSplitRow').hidden = isCombined;
+    if ($('opsCombinedRow')) $('opsCombinedRow').hidden = !isCombined;
     if ($('opsHeading')) {
       $('opsHeading').textContent = isItemized
         ? '3. Kiekvienos operacijos įkainiai (pridedami prie bazinės kainos)'
-        : '3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)';
+        : (isCombined
+            ? '3. Papildomų operacijų įkainiai (viršijus bendrą operacijų limitą)'
+            : '3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)');
     }
     var annInc = f.elements.ann_included && f.elements.ann_included.checked;
     if ($('annualRatesRow')) $('annualRatesRow').hidden = annInc;
@@ -452,12 +467,14 @@
     var rt = pr.rates || {};
     var ann = pr.annual || {};
     var model = pr.model === 'itemized' ? 'itemized' : 'package';
+    var includedMode = pr.includedMode === 'combined' ? 'combined' : 'split';
     var baseMode = pr.baseMode === 'uniform' ? 'uniform' : 'by_form';
     var vatMode = (pr.vatMode === 'percent' || pr.vatMode === 'by_form') ? pr.vatMode : (pr.customVatByForm ? 'by_form' : 'fixed');
     var vatAddon = pr.vatAddon != null ? pr.vatAddon : Math.max(0, (bf.mb_vat ?? 115) - (bf.mb_no_vat ?? 90));
     var vatPercent = pr.vatPercent != null ? pr.vatPercent : 20;
 
     f.querySelectorAll('input[name="model"]').forEach(function (r) { r.checked = r.value === model; });
+    f.querySelectorAll('input[name="includedMode"]').forEach(function (r) { r.checked = r.value === includedMode; });
     f.querySelectorAll('input[name="baseMode"]').forEach(function (r) { r.checked = r.value === baseMode; });
     f.querySelectorAll('input[name="vatMode"]').forEach(function (r) { r.checked = r.value === vatMode; });
     if (f.elements.uniform_base) f.elements.uniform_base.value = bf.mb_no_vat ?? pr.base ?? 90;
@@ -469,11 +486,15 @@
     if (f.elements.inc_purchases) f.elements.inc_purchases.value = inc.purchases != null ? inc.purchases : Math.ceil(legacyInvInc / 2);
     if (f.elements.inc_sales) f.elements.inc_sales.value = inc.sales != null ? inc.sales : Math.floor(legacyInvInc / 2);
     if (f.elements.inc_bank) f.elements.inc_bank.value = inc.bank ?? 0;
+    if (f.elements.inc_totalOps) f.elements.inc_totalOps.value = inc.totalOps ?? 50;
     if (f.elements.inc_employees) f.elements.inc_employees.value = inc.employees ?? 0;
     Object.keys(rt).forEach(function (k) { if (f.elements['rt_' + k]) f.elements['rt_' + k].value = rt[k]; });
     if (f.elements.rt_purchaseInvoice && rt.purchaseInvoice == null) f.elements.rt_purchaseInvoice.value = rt.invoice ?? 1.5;
     if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
+    if (f.elements.rt_extraOp && rt.extraOp == null) f.elements.rt_extraOp.value = 0.7;
+    if (f.elements.rt_hourly && rt.hourly == null) f.elements.rt_hourly.value = 60;
     f.elements.ann_included.checked = !!ann.included;
+    if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
     syncPricingVisibility();
     updatePricingPreview();
@@ -482,6 +503,7 @@
   function readPricingFromForm() {
     var f = $('pricingForm');
     var model = getPricingModel();
+    var includedMode = getPricingIncludedMode();
     var baseMode = getPricingBaseMode();
     var vatMode = getPricingVatMode();
     var forms = ['iv', 'mb', 'uab', 'ii', 'vsi'];
@@ -507,22 +529,25 @@
 
     var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
     var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
+    var incTotalOps = model === 'itemized' ? 0 : Number(f.elements.inc_totalOps && f.elements.inc_totalOps.value || 0);
     var included = model === 'itemized'
-      ? { purchases: 0, sales: 0, invoices: 0, bank: 0, employees: 0 }
+      ? { purchases: 0, sales: 0, invoices: 0, bank: 0, totalOps: 0, employees: 0 }
       : {
           purchases: incPurchases,
           sales: incSales,
           invoices: incPurchases + incSales,
           bank: Number(f.elements.inc_bank.value || 0),
+          totalOps: incTotalOps,
           employees: Number(f.elements.inc_employees.value || 0),
         };
     var rates = {};
-    ['purchaseInvoice', 'saleInvoice', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'stock', 'stockSummary', 'access', 'hr', 'report'].forEach(function (k) {
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'stock', 'stockSummary', 'access', 'hr', 'report'].forEach(function (k) {
       rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
     });
     rates.invoice = rates.purchaseInvoice;
     var annual = {
       included: f.elements.ann_included.checked,
+      ivBase: Number(f.elements.ann_iv_base && f.elements.ann_iv_base.value || 0),
       base: Number(f.elements.ann_base.value || 0),
       member: Number(f.elements.ann_member.value || 0),
       employee: Number(f.elements.ann_employee.value || 0),
@@ -531,6 +556,7 @@
     };
     return {
       model: model,
+      includedMode: includedMode,
       baseMode: baseMode,
       vatMode: vatMode,
       vatAddon: vatAddon,

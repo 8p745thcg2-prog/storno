@@ -1,4 +1,5 @@
 import providers from '../_lib/providers-catalog.js';
+import { sanitizePricing } from '../_lib/pricing.js';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,13 +18,18 @@ function renderPage(p, baseUrl) {
   const softwareChips = software.map((s) => `<span class="pm-chip">${esc(s)}</span>`).join('');
   const legalFormsStr = Array.isArray(p.legalForms) ? p.legalForms.join(', ') : 'Individuali veikla, MB, UAB';
   const ws = p.workStyle || {};
-  const pr = p.pricing || {};
+  const pr = sanitizePricing(p.pricing);
   const bf = pr.baseByForm || {};
   const rt = pr.rates || {};
-  const ann = pr.annual || { included: false, base: 100 };
+  const ann = pr.annual || { included: false, ivBase: 45, base: 150 };
   const contractLabel = p.contractMode === 'custom_pdf'
     ? 'Savo sąlygos (PDF) + Storno užsakymo priedas'
     : 'Storno standartinė sutartis';
+  const opsRows = pr.model === 'package' && pr.includedMode === 'combined'
+    ? `<div><dt>Įskaičiuota operacijų (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>
+          <div><dt>Papildoma operacija virš limito</dt><dd>${fmtEur(rt.extraOp)}</dd></div>`
+    : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${fmtEur(rt.purchaseInvoice)} / ${fmtEur(rt.saleInvoice)}</dd></div>
+          <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport)} / ${fmtEur(rt.bankPdf)}</dd></div>`;
 
   return `<!doctype html>
 <html lang="lt">
@@ -40,7 +46,7 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=1">
+<link rel="stylesheet" href="/assets/typography.css?v=5">
 </head>
 <body>
 <header class="site-header">
@@ -99,16 +105,16 @@ function renderPage(p, baseUrl) {
         <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
       </div>
       <div class="card">
-        <div class="eyebrow">Kainodara Storno skaičiuoklėje</div>
+        <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
         <h2>Įkainiai pagal kintamuosius</h2>
         <dl class="pm-rates">
           <div><dt>Individuali veikla (be PVM / su PVM)</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
-          <div><dt>MB (be PVM / su PVM)</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 120} €</dd></div>
-          <div><dt>UAB (be PVM / su PVM)</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 140} €</dd></div>
-          <div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${fmtEur(rt.purchaseInvoice ?? rt.invoice ?? 1.5)} / ${fmtEur(rt.saleInvoice ?? rt.invoice ?? 1.0)}</dd></div>
-          <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport ?? 0.3)} / ${fmtEur(rt.bankPdf ?? 0.65)}</dd></div>
-          <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee ?? 18)} / mėn.</dd></div>
-          <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `nuo ${ann.base} €`}</dd></div>
+          <div><dt>MB (be PVM / su PVM)</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 115} €</dd></div>
+          <div><dt>UAB (be PVM / su PVM)</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 135} €</dd></div>
+          ${opsRows}
+          <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>
+          <div><dt>Metinės deklaracijos (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
+          ${rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
         </dl>
       </div>
     </div>
@@ -172,10 +178,56 @@ function renderPage(p, baseUrl) {
 </html>`;
 }
 
+async function findPublishedDbProvider(env, slug) {
+  if (!env || !env.DB) return null;
+  try {
+    const { results = [] } = await env.DB.prepare(
+      `SELECT id, name, profile, pricing, contract_mode
+         FROM partners
+        WHERE active = 1 AND profile_status = 'published'`
+    ).all();
+    for (const row of results) {
+      let prof = {};
+      let pr = {};
+      try { prof = JSON.parse(row.profile || '{}'); } catch { prof = {}; }
+      try { pr = JSON.parse(row.pricing || '{}'); } catch { pr = {}; }
+      const rowSlug = prof.slug || row.id;
+      if (rowSlug === slug || row.id === slug) {
+        const mark = prof.mark || row.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+        return {
+          id: row.id,
+          slug: rowSlug,
+          mark,
+          name: row.name,
+          tag: prof.tag || 'Buhalterinė apskaita',
+          desc: prof.desc || `${row.name} – buhalterinės apskaitos paslaugos per Storno.`,
+          summary: prof.summary || prof.desc || '',
+          features: Array.isArray(prof.features) && prof.features.length
+            ? prof.features
+            : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 1 d. d.'],
+          highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
+          software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
+          legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+          workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
+          pricing: pr,
+          contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
+          rating: 5.0,
+          reviews: 0,
+          clients: 0,
+        };
+      }
+    }
+  } catch (e) {
+    console.error('Nepavyko užkrauti D1 profilio:', e && e.message);
+  }
+  return null;
+}
+
 export async function onRequestGet(context) {
-  const { params, request } = context;
-  const slug = params.slug;
-  const provider = providers.find((p) => p.slug === slug);
+  const { params, request, env } = context;
+  const slug = String(params.slug || '');
+  const dbProvider = await findPublishedDbProvider(env, slug);
+  const provider = dbProvider || providers.find((p) => p.slug === slug);
   if (!provider) return new Response('Not found', { status: 404 });
   const url = new URL(request.url);
   const baseUrl = `${url.protocol}//${url.host}`;

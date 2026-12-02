@@ -97,6 +97,29 @@ const splitSan = sanitizePricing({
 // 15 pirkimų (10 apmokestinamų * 2 € = 20 €) + 20 pardavimų (10 apmokestinamų * 0.8 € = 8 €) + 60 € bazė = 88 €
 assert.equal(calculateQuote(splitSan, { legalForm: 'MB', vat: 'Ne', purchases: 15, sales: 20, bank: 10, employees: 0 }).monthly, 88);
 
+// 2e. Bendras operacijų limitas (pirkimai + pardavimai + bankas kartu) ir atskiros IV vs įmonės metinės ataskaitos
+const combinedSan = sanitizePricing({
+  model: 'package',
+  includedMode: 'combined',
+  baseMode: 'by_form',
+  vatMode: 'fixed',
+  vatAddon: 25,
+  minimum: 40,
+  baseByForm: { iv_no_vat: 40, mb_no_vat: 100, uab_no_vat: 120, ii_no_vat: 80, vsi_no_vat: 80 },
+  included: { totalOps: 50, employees: 0 },
+  rates: { extraOp: 0.7, employee: 20, hourly: 75 },
+  annual: { included: false, ivBase: 45, base: 180, member: 10, employee: 5, asset: 2, vehicle: 15 },
+});
+// 30 + 20 + 20 = 70 op -> 20 virš limito * 0.70 = 14 € + 100 € bazė + 2 darb. * 20 € = 154 €
+const qCombMb = calculateQuote(combinedSan, { legalForm: 'MB', vat: 'Ne', purchases: 30, sales: 20, bank: 20, employees: 2, members: 2, vehicles: 1 });
+assert.equal(qCombMb.monthly, 154);
+// Metinės MB: 180 + 2*10 + 2*5 + 1*15 = 225 €
+assert.equal(qCombMb.annual, 225);
+// Metinės IV: 45 € (ne įmonių 180 €!)
+const qCombIv = calculateQuote(combinedSan, { legalForm: 'Individuali veikla', vat: 'Ne', purchases: 5, sales: 5, bank: 5, employees: 0 });
+assert.equal(qCombIv.annual, 45);
+assert.equal(combinedSan.rates.hourly, 75);
+
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));

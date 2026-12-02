@@ -21,7 +21,7 @@
   let hasQuote = false;
 
   const historyOnly = () => $('situation').value === 'history';
-  const hasPast = () => ['self', 'history'].includes($('situation').value);
+  const hasPast = () => ['backlog', 'self', 'history'].includes($('situation').value);
   const mixedPast = () => ['self'].includes($('situation').value);
   const historicalYears = () => {
     const a = $('backlog-from').value;
@@ -60,6 +60,7 @@
       features: Array.isArray(p.features) ? p.features : [],
       pricing: {
         model: pr.model === 'itemized' ? 'itemized' : 'package',
+        includedMode: pr.includedMode === 'combined' ? 'combined' : 'split',
         vatMode: pr.vatMode === 'percent' || pr.vatMode === 'by_form' ? pr.vatMode : 'fixed',
         vatAddon: Number(pr.vatAddon ?? 25),
         vatPercent: Number(pr.vatPercent ?? 20),
@@ -74,23 +75,26 @@
           sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 0)),
           invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
           bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 0),
+          totalOps: pr.model === 'itemized' ? 0 : Number(inc.totalOps ?? 50),
           employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 0),
         },
         rates: {
           purchaseInvoice: Number(rates.purchaseInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.5),
           saleInvoice: Number(rates.saleInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.0),
+          extraOp: Number(rates.extraOp ?? 0.7),
           invoice: Number(rates.invoice ?? rates.purchaseInvoice ?? pr.invoiceRate ?? 1.3),
           bankImport: Number(rates.bankImport ?? pr.bankImportRate ?? 0.3),
           bankPdf: Number(rates.bankPdf ?? pr.bankPdfRate ?? 0.65),
           employee: Number(rates.employee ?? pr.employeeRate ?? 18),
           paidMember: Number(rates.paidMember ?? 8),
+          hourly: Number(rates.hourly ?? 60),
           svs: Number(rates.svs ?? 10),
           cash: Number(rates.cash ?? 0.8),
           register: Number(rates.register ?? 5),
           asset: Number(rates.asset ?? 1),
           vehicle: Number(rates.vehicle ?? 5),
           trip: Number(rates.trip ?? 6),
-          fx: Number(rates.fx ?? 1.5),
+          fx: Number(rates.fx ?? 0.5),
           euReport: Number(rates.euReport ?? 8),
           oss: Number(rates.oss ?? 25),
           stock: Number(rates.stock ?? 25),
@@ -101,7 +105,8 @@
         },
         annual: {
           included: Boolean(ann.included),
-          base: Number(ann.base ?? 100),
+          ivBase: Number(ann.ivBase ?? 45),
+          base: Number(ann.base ?? 150),
           member: Number(ann.member ?? 8),
           employee: Number(ann.employee ?? 4),
           asset: Number(ann.asset ?? 2),
@@ -158,7 +163,7 @@
     const p = providers[i];
     const original = p.pricing;
     const t = historyOnly()
-      ? { ...original, model: 'historical', included: { purchases: 0, sales: 0, invoices: 0, bank: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 100 } }
+      ? { ...original, model: 'historical', included: { purchases: 0, sales: 0, invoices: 0, bank: 0, totalOps: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 150, ivBase: original.annual.ivBase || 45 } }
       : original;
     const d = quoteData();
     const isVatPercent = !historyOnly() && $('vat').value === 'Taip' && t.vatMode === 'percent';
@@ -181,9 +186,17 @@
       if (units > 0 && rate > 0) rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
     };
 
-    add('purchases', 'Pirkimo sąskaitos', t.rates.purchaseInvoice, t.included.purchases);
-    add('sales', 'Pardavimo sąskaitos', t.rates.saleInvoice, t.included.sales);
-    add('bank', 'Banko operacijos', $('bank-format').value === 'pdf' ? t.rates.bankPdf : t.rates.bankImport, t.included.bank);
+    if (t.model === 'package' && t.includedMode === 'combined') {
+      const totalOps = d.purchases + d.sales + d.bank;
+      const extraOps = Math.max(0, totalOps - (t.included.totalOps || 0));
+      if (extraOps > 0 && t.rates.extraOp > 0) {
+        rows.push({ label: `Papildomos operacijos virš limito (${extraOps} × ${eur(t.rates.extraOp)})`, value: extraOps * t.rates.extraOp });
+      }
+    } else {
+      add('purchases', 'Pirkimo sąskaitos', t.rates.purchaseInvoice, t.included.purchases);
+      add('sales', 'Pardavimo sąskaitos', t.rates.saleInvoice, t.included.sales);
+      add('bank', 'Banko operacijos', $('bank-format').value === 'pdf' ? t.rates.bankPdf : t.rates.bankImport, t.included.bank);
+    }
     add('employees', 'Darbuotojų apskaita', t.rates.employee, t.included.employees);
 
     [
@@ -192,7 +205,7 @@
       ['asset', 'Ilgalaikis turtas'],
       ['vehicle', 'Kuro apskaita'],
       ['trip', 'Komandiruotės'],
-      ['fx', 'Pirkimai ne eurais'],
+      ['fx', 'Priemoka už pirkimus ne eurais'],
       ['euReport', 'ES pardavimų deklaravimas'],
       ['oss', 'OSS / IOSS paslauga'],
       ['stock', 'Sandėlio apskaita'],
@@ -213,27 +226,25 @@
     const subtotal = rows.reduce((s, r) => s + r.value, 0);
     if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: t.minimum - subtotal });
 
+    const isIv = $('type').value.toLowerCase().includes('individuali');
+    const annBaseVal = isIv ? (t.annual.ivBase ?? 45) : (t.annual.base ?? 150);
+    const annBaseLabel = isIv
+      ? 'Metinė deklaracija (IV, GPM311)'
+      : (historyOnly() ? `Metinių ataskaitų bazė (${historicalYears()} m.)` : 'Metinių finansinių ataskaitų bazė');
+
     const annualRows = t.annual.included
       ? []
-      : [{ label: historyOnly() ? `Metinių deklaracijų bazė (${historicalYears()} m.)` : 'Metinių deklaracijų bazinis mokestis', value: t.annual.base * (historyOnly() ? historicalYears() : 1) }];
+      : [{ label: annBaseLabel, value: annBaseVal * (historyOnly() ? historicalYears() : 1) }];
 
     if (!t.annual.included) {
-      const historical = hasPast();
-      const parts = historical
-        ? [
-            ['MB narių metinės paslaugos', $('type').value === 'MB' ? (historyOnly() ? amount('members') : amount('annual-members')) : 0, t.annual.member],
-            ['Darbuotojų metinės paslaugos', historyOnly() ? amount('employees') : amount('annual-employees'), t.annual.employee],
-            ['Turto metinės paslaugos', historyOnly() ? d.asset : amount('annual-assets'), t.annual.asset],
-            ['Transporto metinės paslaugos', historyOnly() ? (yes('has-vehicles') ? amount('vehicles') : 0) : amount('annual-vehicles'), t.annual.vehicle],
-          ]
-        : [
-            ['MB metinių deklaracijų paslauga', $('type').value === 'MB' ? 1 : 0, t.annual.member],
-            ['Darbuotojų metinių deklaracijų paslauga', d.employees > 0 ? 1 : 0, t.annual.employee],
-            ['Turto metinių deklaracijų paslauga', yes('has-assets') ? 1 : 0, t.annual.asset],
-            ['Transporto metinių deklaracijų paslauga', yes('has-vehicles') ? 1 : 0, t.annual.vehicle],
-          ];
+      const parts = [
+        ['MB narių metinės paslaugos', $('type').value === 'MB' ? amount('members') : 0, t.annual.member],
+        ['Darbuotojų metinės paslaugos', d.employees, t.annual.employee],
+        ['Turto metinės paslaugos', d.asset, t.annual.asset],
+        ['Transporto metinės paslaugos', yes('has-vehicles') ? amount('vehicles') : 0, t.annual.vehicle],
+      ];
       parts.forEach(([label, n, rate]) => {
-        if (n > 0 && rate > 0) annualRows.push({ label: historical ? `${label} (${n} × ${eur(rate)})` : label, value: n * rate });
+        if (n > 0 && rate > 0) annualRows.push({ label: `${label} (${n} × ${eur(rate)})`, value: n * rate });
       });
     }
 
@@ -284,14 +295,9 @@
     }
     if (yes('has-vehicles')) need('fuel', 'Patikslinkite kuro apskaitos poreikį.');
     if (yes('has-stock')) need('stock', 'Patikslinkite sandėlio apskaitos apimtį.');
-    if (mixedPast() && (!$('annual-from').value || !$('annual-to').value)) notes.push('Nurodykite metinių deklaracijų laikotarpį.');
     if (!historyOnly()) need('service-start', 'Nurodykite paslaugų pradžios datą.');
-    if (historyOnly()) {
-      need('backlog-from', 'Nurodykite laikotarpio pradžią.');
-      need('backlog-to', 'Nurodykite laikotarpio pabaigą.');
-      if ($('backlog-from').value && $('backlog-to').value && $('backlog-from').value > $('backlog-to').value) {
-        notes.push('Laikotarpio pabaiga turi būti ne ankstesnė už pradžią.');
-      }
+    if (hasPast() && $('backlog-from') && $('backlog-to') && $('backlog-from').value && $('backlog-to').value && $('backlog-from').value > $('backlog-to').value) {
+      notes.push('Laikotarpio pabaiga turi būti ne ankstesnė už pradžią.');
     }
     document.querySelectorAll('#business input[type="number"]').forEach((el) => {
       if (!el.closest('.hidden') && el.value !== '' && (!Number.isInteger(Number(el.value)) || Number(el.value) < 0)) {
@@ -304,8 +310,10 @@
   function quoteNotices() {
     const notes = [];
     if (yes('has-vehicles')) notes.push('Specialių deklaracijų poreikis derinamas atskirai.');
-    if (!historyOnly() && $('situation').value && $('situation').value !== 'new') {
-      notes.push('Apskaitos perėmimo ar ankstesnio laikotarpio darbų kaina derinama atskirai.');
+    if (hasPast()) {
+      notes.push('Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai su pasirinkta kompanija.');
+    } else if ($('situation').value && $('situation').value !== 'new') {
+      notes.push('Apskaitos perėmimo darbai derinami atskirai su pasirinkta kompanija.');
     }
     if (['Gamyba', 'Kita'].includes($('industry').value)) notes.push('Nestandartinių darbų apimtis derinama atskirai.');
     return notes;
@@ -323,15 +331,20 @@
       ? '–'
       : q.tariff.annual.included
         ? 'Įskaičiuota į mėnesio kainą'
-        : eur(q.annual) + (hasPast() ? ' už laikotarpį' : ' / metus');
+        : eur(q.annual) + (historyOnly() ? ' už laikotarpį' : ' / metus');
     return `<div class="annual-price"><span>${label}</span><b>${val}</b></div>` +
       (hasQuote && issues.length ? `<div class="quote-note">${issues.slice(0, 2).map(esc).join('<br>')}</div>` : '');
   }
 
   function breakdownMarkup(i) {
     const q = quote(i);
+    const incDesc = q.tariff.model !== 'package'
+      ? 'Bazinis mokestis ir kintamųjų įkainiai.'
+      : (q.tariff.includedMode === 'combined'
+          ? `Planas su bendru operacijų limitu. Įskaičiuota: iki ${q.tariff.included.totalOps} op. kartu, ${q.tariff.included.employees} darb.`
+          : `Planas su įskaičiuotais kiekiais. Įskaičiuota: ${q.tariff.included.purchases} pirk., ${q.tariff.included.sales} pard., ${q.tariff.included.bank} banko op., ${q.tariff.included.employees} darb.`);
     return `<details class="price-breakdown"><summary>Kaip apskaičiuota kaina?</summary>` +
-      `<p>${q.tariff.model === 'package' ? 'Planas su įskaičiuotais kiekiais' : 'Bazinis mokestis ir kintamųjų įkainiai'}. Įskaičiuota: ${q.tariff.included.invoices} sąsk., ${q.tariff.included.bank} banko op., ${q.tariff.included.employees} darb.</p>` +
+      `<p>${incDesc}</p>` +
       `<table>${q.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td></tr>`).join('')}</table>` +
       `<p>Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos' : eur(q.annual)}.</p>` +
       `<p>Visi įkainiai nurodyti be PVM.</p></details>`;
@@ -339,16 +352,12 @@
 
   function syncConditionalFields() {
     const historical = historyOnly();
-    $('annual-history').classList.toggle('hidden', !mixedPast());
-    ['annual-from-field', 'annual-to-field'].forEach((id) => $(id).classList.toggle('hidden', !mixedPast()));
     document.querySelectorAll('[data-branch]').forEach((el) => el.classList.toggle('hidden', !yes(el.dataset.branch)));
-    $('annual-members-field').classList.toggle('hidden', $('type').value !== 'MB');
-    $('members-field').classList.toggle('hidden', $('type').value !== 'MB');
-    $('transfer-fields').classList.toggle('hidden', !$('situation').value || $('situation').value === 'new');
-    $('backlog-fields').classList.toggle('hidden', !hasPast());
-    $('backlog-note').classList.toggle('hidden', $('situation').value !== 'backlog');
-    $('service-start-fields').classList.toggle('hidden', historical);
-    document.querySelectorAll('[data-mixed-history]').forEach((el) => el.classList.toggle('hidden', historical));
+    if ($('members-field')) $('members-field').classList.toggle('hidden', $('type').value !== 'MB');
+    if ($('transfer-fields')) $('transfer-fields').classList.toggle('hidden', !$('situation').value || $('situation').value === 'new');
+    if ($('backlog-fields')) $('backlog-fields').classList.toggle('hidden', !hasPast());
+    if ($('backlog-note')) $('backlog-note').classList.toggle('hidden', !hasPast());
+    if ($('service-start-fields')) $('service-start-fields').classList.toggle('hidden', historical);
     const startLabel = document.querySelector('label[for="startdate"]');
     if (startLabel) startLabel.parentElement.classList.toggle('hidden', historical);
     const pLbl = document.querySelector('label[for="purchases"]');
@@ -615,10 +624,14 @@
         <div class="pm-panel">
           <h4>Kintamųjų įkainiai (be PVM)</h4>
           <dl class="pm-rates">
-            <div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${eur(pr.rates.purchaseInvoice)} / ${eur(pr.rates.saleInvoice)}</dd></div>
-            <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>
+            ${pr.model === 'package' && pr.includedMode === 'combined'
+              ? `<div><dt>Įskaičiuota op. (kartu)</dt><dd>iki ${pr.included.totalOps} vnt.</dd></div>
+                 <div><dt>Papildoma operacija</dt><dd>${eur(pr.rates.extraOp)}</dd></div>`
+              : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${eur(pr.rates.purchaseInvoice)} / ${eur(pr.rates.saleInvoice)}</dd></div>
+                 <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>`}
             <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
-            <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuota' : `nuo ${ann.base} €`}</dd></div>
+            <div><dt>Metinės (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuota' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
+            ${pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
           </dl>
         </div>
       </div>
@@ -816,6 +829,7 @@
           situation: situationOpt ? situationOpt.textContent : $('situation').value,
           employees: amount('employees'),
           invoices: amount('purchases') + amount('sales'),
+          hourlyRate: p.pricing && p.pricing.rates ? p.pricing.rates.hourly : 0,
           startDate: historical ? '' : $('startdate').value,
         },
       };
