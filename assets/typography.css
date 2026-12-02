@@ -511,6 +511,42 @@ h4 {
   padding: 24px;
 }
 
+.profile-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.profile-block {
+  border-top: 4px solid var(--brand-ink);
+}
+
+.profile-block-public {
+  border-top-color: var(--brand-red);
+}
+
+.profile-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.profile-block-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.profile-block-desc {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 .msg {
   display: none;
   font-size: var(--text-sm);

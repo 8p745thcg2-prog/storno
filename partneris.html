@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=1">
+<link rel="stylesheet" href="assets/typography.css?v=3">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -109,44 +109,52 @@
 
     <!-- 2. Profilis ir rekvizitai -->
     <div id="pane-profile" hidden>
-      <div class="card">
-        <h2 style="margin-bottom:6px">Profilis ir rekvizitai</h2>
-        <p class="lead" style="margin-bottom:18px">Aiškiai atskirta: pirmoje dalyje pildomi juridiniai duomenys sutartims, antroje – informacija, kurią klientai matys jūsų viešame profilyje.</p>
-        <form id="profileForm">
-          <fieldset class="question-section">
-            <legend>1. Juridiniai rekvizitai sutarčiai (automatiškai įrašomi į sutartį)</legend>
-            <p class="field-hint" style="margin:-4px 0 12px">Šie duomenys naudojami automatiškai generuojant sutartį arba užsakymo priedą su klientu. Banko sąskaita ir el. paštai kortelėje nerodomi.</p>
-            <div class="fields cols-3">
-              <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" required></label></div>
-              <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option><option value="VšĮ">VšĮ</option></select></label></div>
-              <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode"></label></div>
-              <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode"></label></div>
-              <div class="field"><label>Buveinės / veiklos adresas<input name="address"></label></div>
-              <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative"></label></div>
-              <div class="field"><label>Pareigos<input name="position" placeholder="pvz. buhalteris (-ė) / direktorius (-ė)"></label></div>
-              <div class="field"><label>Veikimo pagrindas<input name="basis" placeholder="pvz. įstatus / IV pažymą"></label></div>
-              <div class="field"><label>Telefonas<input name="phone"></label></div>
-              <div class="field"><label>Banko sąskaita (IBAN)<input name="bankAccount"></label></div>
-              <div class="field"><label>El. paštai pranešimams ir sutartims<input name="notifyEmails" placeholder="vardas@imone.lt"></label></div>
+      <form id="profileForm" class="profile-sections">
+        <section class="card profile-block profile-block-contract">
+          <div class="profile-block-head">
+            <div>
+              <h2>1. Sutarties ir sąskaitų rekvizitai</h2>
+              <p class="profile-block-desc">Naudojami tik automatiškai pildant sutartį su klientu. Adresas, IBAN ir el. paštai viešoje kortelėje nerodomi.</p>
             </div>
-          </fieldset>
+            <span class="badge off">Tik sutarčiai · Viešai nerodoma</span>
+          </div>
+          <div class="fields cols-3">
+            <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" required></label></div>
+            <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option><option value="VšĮ">VšĮ</option></select></label></div>
+            <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode"></label></div>
+            <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode"></label></div>
+            <div class="field"><label>Buveinės / veiklos adresas<input name="address"></label></div>
+            <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative"></label></div>
+            <div class="field"><label>Pareigos<input name="position" placeholder="pvz. buhalteris (-ė) / direktorius (-ė)"></label></div>
+            <div class="field"><label>Veikimo pagrindas<input name="basis" placeholder="pvz. įstatus / IV pažymą"></label></div>
+            <div class="field"><label>Telefonas<input name="phone"></label></div>
+            <div class="field"><label>Banko sąskaita (IBAN)<input name="bankAccount"></label></div>
+            <div class="field"><label>El. paštai pranešimams ir sutartims<input name="notifyEmails" placeholder="vardas@imone.lt"></label></div>
+          </div>
+        </section>
 
-          <fieldset class="question-section">
-            <legend>2. Viešas profilis klientams (rodomas Storno sąraše ir kortelėje)</legend>
-            <p class="field-hint" style="margin:-4px 0 12px">Šią informaciją matys potencialūs klientai lygindami buhalterius Storno platformoje.</p>
-            <div class="fields cols-3">
-              <div class="field"><label>Specializacijos žyma<input name="tag" placeholder="pvz. IV ir MB apskaita"></label></div>
-              <div class="field"><label>Naudojamos apskaitos programos (per kablelį)<input name="software" placeholder="B1, Rivilė, Site.pro"></label></div>
-              <div class="field"><label>Aptarnaujamos veiklos formos (per kablelį)<input name="legalForms" placeholder="Individuali veikla, MB, UAB"></label></div>
+        <section class="card profile-block profile-block-public">
+          <div class="profile-block-head">
+            <div>
+              <h2>2. Viešas profilis klientams</h2>
+              <p class="profile-block-desc">Šią informaciją matys potencialūs klientai jūsų kortelėje Storno buhalterių sąraše ir skaičiuoklėje.</p>
             </div>
-            <div class="fields cols-2" style="margin-top:12px">
-              <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2"></textarea></label></div>
-              <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2"></textarea></label></div>
-              <div class="field"><label>Pagrindinės stiprybės (po vieną eilutėje)<textarea name="features" rows="3"></textarea></label></div>
-            </div>
-          </fieldset>
+            <span class="badge red">Viešas profilis · Matoma klientams</span>
+          </div>
+          <div class="fields cols-3">
+            <div class="field"><label>Specializacijos žyma<input name="tag" placeholder="pvz. IV ir MB apskaita"></label></div>
+            <div class="field"><label>Naudojamos apskaitos programos (per kablelį)<input name="software" placeholder="B1, Rivilė, Site.pro"></label></div>
+            <div class="field"><label>Aptarnaujamos veiklos formos (per kablelį)<input name="legalForms" placeholder="Individuali veikla, MB, UAB"></label></div>
+          </div>
+          <div class="fields cols-2" style="margin-top:12px">
+            <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2"></textarea></label></div>
+            <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2"></textarea></label></div>
+            <div class="field"><label>Pagrindinės stiprybės (po vieną eilutėje)<textarea name="features" rows="3"></textarea></label></div>
+          </div>
+        </section>
 
-          <div class="notice-box" style="margin-top:16px">
+        <div class="card">
+          <div class="notice-box" style="margin-top:0">
             <strong>Viešo paskelbimo tvarka:</strong> užpildžius profilį ir suvedus kainas, profilis pereina į būseną <em>Laukia patvirtinimo</em> ir viešame sąraše bei skaičiuoklėje rodomas tik po Storno administratoriaus patvirtinimo.
           </div>
           <div class="actions-row">
@@ -154,8 +162,8 @@
             <button type="button" class="btn accent" id="saveAndSubmitBtn" hidden>Išsaugoti ir pateikti patvirtinimui</button>
           </div>
           <div class="msg" id="profileMsg"></div>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
 
     <!-- 3. Kainodara pagal Storno skaičiuoklės kintamuosius -->
