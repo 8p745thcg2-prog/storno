@@ -3,7 +3,7 @@ import { json, notFound, audit } from '../../../../_lib/http.js';
 import { randomId } from '../../../../_lib/crypto.js';
 import { createOrder, createPaymentLink } from '../../../../_lib/paysera.js';
 
-// POST /api/partner/requests/:id/pay – sukuria Paysera mokėjimo nuorodą Storno vienkartiniam komisiniui (30–100 €).
+// POST /api/partner/requests/:id/pay – sukuria Paysera mokėjimo nuorodą Storno vienkartiniam komisiniui (30–200 €).
 export async function onRequestPost({ request, env, params }) {
   const { session, error } = await requirePartner(request, env, { write: true });
   if (error) return error;

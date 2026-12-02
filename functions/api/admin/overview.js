@@ -2,7 +2,7 @@ import { requireAdmin } from '../../_lib/admin-auth.js';
 import { calculateCommissionEur } from '../../_lib/pricing.js';
 import { json } from '../../_lib/http.js';
 
-// GET /api/admin/overview – Storno platformos suvestinė (profilių tvirtinimas, užrakintos/atrakintos sutartys, 30–100 € komisiniai, 30 d. grąžinimai).
+// GET /api/admin/overview – Storno platformos suvestinė (profilių tvirtinimas, užrakintos/atrakintos sutartys, 30–200 € komisiniai, 30 d. grąžinimai).
 export async function onRequestGet({ request, env }) {
   const { error } = await requireAdmin(request, env);
   if (error) return error;

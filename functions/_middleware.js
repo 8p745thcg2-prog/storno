@@ -9,7 +9,7 @@ const BLOCKED = [
 
 // JSON-LD struktūrizuotų duomenų blokų SHA-256 kontroliniai kodai (jokių įterptinių JS skriptų nėra).
 export const INLINE_SCRIPT_HASHES = [
-  "'sha256-ZuSf1vEjRmzoymXcmvUQtK4QgfgYcHIRYxtClEuH+40='",
+  "'sha256-Lkfx8HzVTTz5MSeWTTwRN7H/uTCZZS4t9hnc6ofzJdo='",
   "'sha256-6Td5V4ZMK9gCyi/oU5LAnE4G0nOwPlF8XCQwcrcq8m0='",
   "'sha256-LBDglQxoDZHmA8yPSDz5otgJtau2KP8VSoClPul1fE8='",
   "'sha256-rb5Pdth1s8dgaOkru+9vHSnAn4fvVkHn7XU1/dFWLCo='",

@@ -1,5 +1,5 @@
 // Storno platformos funkcijų testai:
-// 1) Komisinio formulė (30–100 €)
+// 1) Komisinio formulė (30–200 €)
 // 2) Buhalterio registracija su 6 skaitmenų Resend kodu + Bearer sesija (be slapukų)
 // 3) Profilis pradedamas kaip draft -> suvedus kainas pereina į pending_review (buhalteris negali pats paskelbti)
 // 4) Viešas paskelbimas (published) ir matomumas /api/providers įjungiamas TIK administratoriui patvirtinus
@@ -26,13 +26,14 @@ import { onRequestGet as adminOverview } from '../functions/api/admin/overview.j
 import { onRequestGet as adminRequests } from '../functions/api/admin/requests/index.js';
 import { onRequestPost as adminRefund } from '../functions/api/admin/requests/[id]/refund.js';
 
-// 1. Komisinio taisyklė: min 30 €, max 100 €, tarp jų – tiksli 1 mėn. kliento kaina
+// 1. Komisinio taisyklė: min 30 €, max 200 €, tarp jų – tiksli 1 mėn. kliento kaina
 assert.equal(calculateCommissionEur(20), 30);
 assert.equal(calculateCommissionEur(40), 40);
 assert.equal(calculateCommissionEur(65), 65);
 assert.equal(calculateCommissionEur(90), 90);
-assert.equal(calculateCommissionEur(120), 100);
-assert.equal(calculateCommissionEur(250), 100);
+assert.equal(calculateCommissionEur(120), 120);
+assert.equal(calculateCommissionEur(200), 200);
+assert.equal(calculateCommissionEur(250), 200);
 
 // 2. Skaičiuoklės kintamųjų kainodara pagal IV / MB ir PVM statusą
 const qIv = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'Individuali veikla', vat: 'Ne', invoices: 5, bank: 10, employees: 0 });
@@ -41,7 +42,7 @@ assert.equal(qIv.commissionEur, 40);
 
 const qMbVat = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 1 });
 assert.equal(qMbVat.monthly, 120);
-assert.equal(qMbVat.commissionEur, 100);
+assert.equal(qMbVat.commissionEur, 120);
 
 // 2b. Vienoda bazinė kaina, bendra PVM priemoka ir kainodaros modelis (package vs itemized)
 const defSan = sanitizePricing(defaultPricing());

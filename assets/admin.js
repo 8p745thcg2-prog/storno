@@ -1,6 +1,6 @@
 // Storno administratoriaus skydelis (info@storno.lt) – Bearer autentifikacija (be slapukų).
 // Apima: KPI suvestinę, užklausas/sutartis, buhalterių profilius/kainodarą/sutarčių tipus,
-// 30–100 € komisinius, mokėjimų būsenas ir 30 dienų grąžinimo atvejų valdymą.
+// 30–200 € komisinius, mokėjimų būsenas ir 30 dienų grąžinimo atvejų valdymą.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TOKEN_KEY = 'storno_admin_token';
@@ -182,7 +182,7 @@
       var dl = el('dl', { class: 'kv-list' }); box.appendChild(dl);
       row(dl, 'Buhalteris / įmonė', r.partnerName);
       row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
-      row(dl, 'Storno komisinis (30–100 €)', eur(r.commissionEur));
+      row(dl, 'Storno komisinis (30–200 €)', eur(r.commissionEur));
       row(dl, 'Atrakinimo būsena', r.unlocked ? 'Atrakinta – komisinis apmokėtas (kliento duomenys ir PDF prieinami buhalteriui)' : (r.unlockStatusLabel || 'Užrakinta – laukia komisinio apmokėjimo'));
       row(dl, 'Sutarties variantas', r.contractMode === 'custom_pdf' ? 'Savo PDF (' + (r.contract.templateName || '–') + ') + užsakymo priedas' : 'Storno standartinė sutartis');
       row(dl, 'Gauta', when(r.createdAt));
@@ -453,7 +453,7 @@
   }
   $('newPartner').addEventListener('click', function () { currentPart = null; loadPartners(); editPartner(null); });
 
-  // ---------- 3. Komisiniai (30–100 €), atrakinimo būsenos ir 30 d. grąžinimai ----------
+  // ---------- 3. Komisiniai (30–200 €), atrakinimo būsenos ir 30 d. grąžinimai ----------
   function loadCommissions() {
     api('/api/admin/requests').then(function (d) {
       if (d._status !== 200) return;

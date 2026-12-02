@@ -32,7 +32,7 @@
   function calculateCommissionEur(monthlyFee) {
     const n = Number(monthlyFee);
     if (!Number.isFinite(n) || n <= 0) return 30;
-    return Math.round(Math.min(100, Math.max(30, n)) * 100) / 100;
+    return Math.round(Math.min(200, Math.max(30, n)) * 100) / 100;
   }
 
   function baseFormKey(legalForm, vatStatus) {

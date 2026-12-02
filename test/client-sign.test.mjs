@@ -27,9 +27,9 @@ r = await post({ ...base, signature: { fullName: 'jonas jonaitis', consent: true
 assert.equal(r.status, 201);
 const out = await r.json();
 assert.match(out.number, /^STORNO-\d{8}-/);
-assert.equal(out.commissionEur, 100);
+assert.equal(out.commissionEur, 123.45);
 const row = sqlite.prepare('SELECT status, partner_id, price_eur, commission_eur, summary, client_enc, deadline_at FROM requests').get();
-assert.equal(row.status, 'laukia_apmokejimo'); assert.equal(row.partner_id, 'demo-partner-0001'); assert.equal(row.price_eur, 123.45); assert.equal(row.commission_eur, 100);
+assert.equal(row.status, 'laukia_apmokejimo'); assert.equal(row.partner_id, 'demo-partner-0001'); assert.equal(row.price_eur, 123.45); assert.equal(row.commission_eur, 123.45);
 assert.ok(!row.client_enc.includes('Jonaitis')); assert.equal(JSON.parse(row.summary).situation, 'Keičiu buhalterį');
 assert.ok(row.deadline_at > new Date().toISOString());
 const c = sqlite.prepare('SELECT signing_ref, client_signed_at FROM contracts').get();

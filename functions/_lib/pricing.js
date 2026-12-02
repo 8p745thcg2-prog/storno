@@ -7,11 +7,11 @@
 // app.js bei assets/partneris.js).
 
 export const COMMISSION_MIN_EUR = 30;
-export const COMMISSION_MAX_EUR = 100;
+export const COMMISSION_MAX_EUR = 200;
 export const REFUND_WINDOW_DAYS = 30;
 
 // Storno komisinio formulė: 1 mėnesio kliento mokesčio dydžio vienkartinis
-// komisinis, ribojamas 30 € minimumu ir 100 € maksimumu.
+// komisinis, ribojamas 30 € minimumu ir 200 € maksimumu.
 export function calculateCommissionEur(monthlyClientFee) {
   const fee = Number(monthlyClientFee);
   if (!Number.isFinite(fee) || fee <= 0) return COMMISSION_MIN_EUR;

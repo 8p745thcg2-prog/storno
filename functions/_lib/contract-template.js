@@ -276,7 +276,7 @@ export async function renderCustomOrderAppendix({
         : 'Klientas prieš pasirašydamas susipažino su Paslaugų teikėjo įkeltu sąlygų dokumentu platformoje storno.lt.',
     ]],
     ['PLATFORMOS SĄLYGOS, KOMISINIS IR 30 DIENŲ GRĄŽINIMAS', [
-      `Platformos Storno (${STORNO_OPERATOR.name}, ${STORNO_OPERATOR.legalForm}, ${STORNO_OPERATOR.email}, ${STORNO_OPERATOR.phone}) vienkartinis komisinis mokestis Paslaugų teikėjui už šį pasirašytą klientą sudaro ${comm.toFixed(2).replace('.', ',')} Eur (1 mėnesio kliento mokesčio dydis, ribojamas 30–100 Eur rėžiu; Klientui platforma yra nemokama).`,
+      `Platformos Storno (${STORNO_OPERATOR.name}, ${STORNO_OPERATOR.legalForm}, ${STORNO_OPERATOR.email}, ${STORNO_OPERATOR.phone}) vienkartinis komisinis mokestis Paslaugų teikėjui už šį pasirašytą klientą sudaro ${comm.toFixed(2).replace('.', ',')} Eur (1 mėnesio kliento mokesčio dydis, ribojamas 30–200 Eur rėžiu; Klientui platforma yra nemokama).`,
       'Platformoje nėra mėnesinio abonemento mokesčio. Jei Klientas pasitraukia per 30 kalendorinių dienų nuo sutarties pasirašymo / komisinio apmokėjimo, Paslaugų teikėjas gali pasinaudoti 30 dienų komisinio grąžinimo garantija pagal Storno naudojimosi taisykles.',
       'SVARBI PASTABA: Platforma Storno (Viktorija Andrulytė, IV pažyma Nr. 1455349) NĖRA buhalterinių paslaugų sutarties šalis ir neatsako už Paslaugų teikėjo vykdomų apskaitos paslaugų kokybę ar tarpusavio atsiskaitymus tarp Šalių.',
     ]],

@@ -1,7 +1,7 @@
 import { getPartnerSession } from './auth.js';
 import { json, sameOrigin } from './http.js';
 import { decryptField } from './crypto.js';
-import { calculateCommissionEur } from './pricing.js';
+import { calculateCommissionEur, COMMISSION_MIN_EUR, COMMISSION_MAX_EUR } from './pricing.js';
 
 export const UNLOCKED = ['apmoketa', 'pasirasyta'];
 
@@ -48,10 +48,10 @@ export async function requirePartner(request, env, { write = false } = {}) {
   return { session: s };
 }
 
-// Storno komisinio dydis: 1 mėn. kliento mokesčio suma, min 30 €, max 100 €.
+// Storno komisinio dydis: 1 mėn. kliento mokesčio suma, min 30 €, max 200 €.
 export function commissionEurForRequest(priceEur, storedCommissionEur = null) {
   const stored = Number(storedCommissionEur);
-  if (Number.isFinite(stored) && stored >= 30 && stored <= 100) return Math.round(stored * 100) / 100;
+  if (Number.isFinite(stored) && stored >= COMMISSION_MIN_EUR && stored <= COMMISSION_MAX_EUR) return Math.round(stored * 100) / 100;
   return calculateCommissionEur(priceEur);
 }
 
@@ -69,7 +69,7 @@ export async function loadRequest(env, id, partnerId) {
   ).bind(id, partnerId).first();
 }
 
-// Iki apmokėjimo – tik santrauka ir 30–100 € komisinis; po apmokėjimo – ir kliento duomenys bei 30 d. grąžinimo galimybė.
+// Iki apmokėjimo – tik santrauka ir 30–200 € komisinis; po apmokėjimo – ir kliento duomenys bei 30 d. grąžinimo galimybė.
 export async function presentRequest(env, r) {
   const unlocked = UNLOCKED.includes(r.status);
   const commissionEur = commissionEurForRequest(r.price_eur, r.commission_eur);
