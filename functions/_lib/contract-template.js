@@ -200,10 +200,16 @@ export async function renderStandardContract({
   const hourlyRate = Number((summary && summary.hourlyRate) || (partner && partner.pricing && partner.pricing.rates && partner.pricing.rates.hourly) || 0);
   const oo = (summary && summary.oneOff) || (partner && partner.pricing && partner.pricing.oneOff) || {};
   const ooParts = [];
-  if (Number(oo.hireFire) > 0) ooParts.push(`darbuotojo priėmimas / atleidimas – ${Number(oo.hireFire).toFixed(2).replace('.', ',')} Eur`);
-  if (Number(oo.interimReport) > 0) ooParts.push(`tarpinis balansas – ${Number(oo.interimReport).toFixed(2).replace('.', ',')} Eur`);
-  if (Number(oo.extraDeclaration) > 0) ooParts.push(`papildoma deklaracija – ${Number(oo.extraDeclaration).toFixed(2).replace('.', ',')} Eur`);
-  if (Number(oo.docPrep) > 0) ooParts.push(`sutarties / įsakymo paruošimas – ${Number(oo.docPrep).toFixed(2).replace('.', ',')} Eur`);
+  const addOneOff = (val, label) => {
+    if (val === null || val === undefined || val === '') return;
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return;
+    ooParts.push(n === 0 ? `${label} – įskaičiuota` : `${label} – ${n.toFixed(2).replace('.', ',')} Eur`);
+  };
+  addOneOff(oo.hireFire, 'darbuotojo priėmimas / atleidimas');
+  addOneOff(oo.interimReport, 'tarpinis balansas');
+  addOneOff(oo.extraDeclaration, 'papildoma deklaracija');
+  addOneOff(oo.docPrep, 'sutarties / įsakymo paruošimas');
   const vars = {
     contract_number: number,
     contract_date: ltDate(date),

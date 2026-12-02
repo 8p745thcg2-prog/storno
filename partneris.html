@@ -339,13 +339,14 @@
           </details>
 
           <details class="calc-more pricing-more">
-            <summary>Vienkartinių darbų kainoraštis (rodomas profilyje ir sutartyje, mėnesinės kainos nekeičia)</summary>
+            <summary><span>Vienkartinių darbų kainoraštis <small id="oneOffRatesCount" class="summary-meta">(tuščia = nenurodyta)</small></span></summary>
             <div class="calc-more-body">
+              <p class="pricing-hint-bar"><strong>Tuščias laukas = nenurodyta</strong> (į profilį ir sutartį neįtraukiama – derinama atskirai). <strong>0</strong> = įskaičiuota į mėnesio mokestį. <strong>Skaičius &gt; 0</strong> = rodoma profilyje ir įrašoma į sutartį. Mėnesinės kainos skaičiuoklėje nekeičia.</p>
               <div class="rate-table">
-                <label class="rate-row"><span class="rate-label">Darbuotojo priėmimas / atleidimas su dokumentais</span><span class="rate-control"><input name="oo_hireFire" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
-                <label class="rate-row"><span class="rate-label">Tarpinis balansas ir pelno (nuostolių) ataskaita</span><span class="rate-control"><input name="oo_interimReport" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
-                <label class="rate-row"><span class="rate-label">Papildoma / tikslinama deklaracija (NT, tarša, FR0600)</span><span class="rate-control"><input name="oo_extraDeclaration" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
-                <label class="rate-row"><span class="rate-label">Sutarties ar įsakymo paruošimas</span><span class="rate-control"><input name="oo_docPrep" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Darbuotojo priėmimas / atleidimas su dokumentais</span><span class="rate-state"></span></span><span class="rate-control"><input name="oo_hireFire" type="number" min="0" step="1" placeholder="Nenurodyta" data-optional-oneoff="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Tarpinis balansas ir pelno (nuostolių) ataskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="oo_interimReport" type="number" min="0" step="1" placeholder="Nenurodyta" data-optional-oneoff="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Papildoma / tikslinama deklaracija (NT, tarša, FR0600)</span><span class="rate-state"></span></span><span class="rate-control"><input name="oo_extraDeclaration" type="number" min="0" step="1" placeholder="Nenurodyta" data-optional-oneoff="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Sutarties ar įsakymo paruošimas</span><span class="rate-state"></span></span><span class="rate-control"><input name="oo_docPrep" type="number" min="0" step="1" placeholder="Nenurodyta" data-optional-oneoff="1"><span class="rate-unit">€</span></span></label>
               </div>
             </div>
           </details>
@@ -450,6 +451,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=10" defer></script>
+<script src="assets/partneris.js?v=11" defer></script>
 </body>
 </html>

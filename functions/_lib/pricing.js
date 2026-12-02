@@ -89,10 +89,10 @@ export const STORNO_CALCULATOR_VARIABLES = {
     { key: 'vehicle', label: 'Transporto metinės paslaugos', unit: '€ / vnt.', defaultValue: 15 },
   ],
   oneOff: [
-    { key: 'hireFire', label: 'Darbuotojo priėmimas / atleidimas (su dokumentais)', unit: '€ / vnt.', defaultValue: 20 },
-    { key: 'interimReport', label: 'Tarpinis balansas ir pelno (nuostolių) ataskaita', unit: '€ / vnt.', defaultValue: 100 },
-    { key: 'extraDeclaration', label: 'Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600)', unit: '€ / vnt.', defaultValue: 20 },
-    { key: 'docPrep', label: 'Sutarties ar įsakymo paruošimas', unit: '€ / vnt.', defaultValue: 10 },
+    { key: 'hireFire', label: 'Darbuotojo priėmimas / atleidimas (su dokumentais)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'interimReport', label: 'Tarpinis balansas ir pelno (nuostolių) ataskaita', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'extraDeclaration', label: 'Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'docPrep', label: 'Sutarties ar įsakymo paruošimas', unit: '€ / vnt.', defaultValue: null, optional: true },
   ],
 };
 
@@ -108,7 +108,7 @@ export function defaultPricing() {
   const annual = { included: false };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
   const oneOff = {};
-  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) oneOff[item.key] = item.defaultValue;
+  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) oneOff[item.key] = null;
   return {
     model: 'package',
     includedMode: 'split',
@@ -186,7 +186,7 @@ export function sanitizePricing(input) {
   }
   const oneOff = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
-    oneOff[item.key] = num(src.oneOff && src.oneOff[item.key], item.defaultValue, 0, 50000);
+    oneOff[item.key] = optNum(src.oneOff && src.oneOff[item.key], 0, 50000);
   }
   const base = num(src.base, baseByForm.mb_no_vat || def.base, 0, 50000);
   const minimum = num(src.minimum, Math.min(baseByForm.iv_no_vat || 40, base), 0, 50000);

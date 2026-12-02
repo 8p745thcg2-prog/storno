@@ -122,21 +122,26 @@ assert.equal(combinedSan.rates.hourly, 75);
 assert.equal(combinedSan.rates.bankPayment, null);
 assert.equal(combinedSan.rates.intrastat, null);
 assert.equal(combinedSan.rates.bClass, null);
-assert.equal(combinedSan.oneOff.hireFire, 20);
-assert.equal(combinedSan.oneOff.interimReport, 100);
+assert.equal(combinedSan.oneOff.hireFire, null);
+assert.equal(combinedSan.oneOff.interimReport, null);
 
-// 2f. 3 būsenų papildomos paslaugos: tuščia/null = neteikiu (eligible: false), 0 = įskaičiuota (eligible: true), >0 = kaina
+// 2f. 3 būsenų papildomos paslaugos ir vienkartiniai darbai: tuščia/null = neteikiu/nenurodyta, 0 = įskaičiuota, >0 = kaina
 const optSan = sanitizePricing({
   model: 'itemized',
   baseMode: 'uniform',
   baseByForm: { iv_no_vat: 50, mb_no_vat: 50, uab_no_vat: 50, ii_no_vat: 50, vsi_no_vat: 50 },
   minimum: 40,
   rates: { purchaseInvoice: 1, saleInvoice: 1, bankImport: 0.5, oss: null, stockSummary: 0, intrastat: 18 },
+  oneOff: { hireFire: 0, interimReport: 120, extraDeclaration: '', docPrep: null },
 });
 assert.equal(optSan.rates.oss, null);
 assert.equal(optSan.rates.stockSummary, 0);
 assert.equal(optSan.rates.intrastat, 18);
 assert.equal(optSan.rates.svs, null);
+assert.equal(optSan.oneOff.hireFire, 0);
+assert.equal(optSan.oneOff.interimReport, 120);
+assert.equal(optSan.oneOff.extraDeclaration, null);
+assert.equal(optSan.oneOff.docPrep, null);
 const qNeedsOss = calculateQuote(optSan, { legalForm: 'MB', vat: 'Ne', purchases: 10, sales: 0, bank: 0, oss: 1 });
 assert.equal(qNeedsOss.eligible, false);
 assert.ok(qNeedsOss.missingServices.some((s) => s.includes('OSS')));

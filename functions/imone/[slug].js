@@ -115,9 +115,10 @@ function renderPage(p, baseUrl) {
           <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>
           <div><dt>Metinės deklaracijos (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
           ${rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.hireFire > 0 ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.interimReport > 0 ? `<div><dt>Tarpinis balansas</dt><dd>${fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.extraDeclaration > 0 ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
+          ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
+          ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
+          ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
+          ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties ar įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : ''}
         </dl>
       </div>
     </div>

@@ -464,6 +464,8 @@
     'bankPayment', 'bClass', 'access', 'hr', 'report'
   ];
 
+  var ONE_OFF_KEYS = ['hireFire', 'interimReport', 'extraDeclaration', 'docPrep'];
+
   function syncOptionalRateStates() {
     var f = $('pricingForm');
     if (!f) return;
@@ -496,6 +498,37 @@
     });
     if ($('extraRatesCount')) {
       $('extraRatesCount').textContent = '(teikiate ' + activeCount + ' iš ' + OPTIONAL_RATE_KEYS.length + ' · tuščia = neteikiu)';
+    }
+
+    var oneOffCount = 0;
+    ONE_OFF_KEYS.forEach(function (k) {
+      var el = f.elements['oo_' + k];
+      if (!el) return;
+      var row = el.closest('.rate-row');
+      var badge = row ? row.querySelector('.rate-state') : null;
+      var raw = String(el.value || '').trim();
+      var isEmpty = raw === '';
+      var isZero = !isEmpty && Number(raw) === 0;
+      if (!isEmpty) oneOffCount += 1;
+      if (row) {
+        row.classList.toggle('is-off', isEmpty);
+        row.classList.toggle('is-included', isZero);
+      }
+      if (badge) {
+        if (isEmpty) {
+          badge.textContent = 'Nenurodyta';
+          badge.className = 'rate-state is-off';
+        } else if (isZero) {
+          badge.textContent = 'Įskaičiuota';
+          badge.className = 'rate-state is-included';
+        } else {
+          badge.textContent = '';
+          badge.className = 'rate-state';
+        }
+      }
+    });
+    if ($('oneOffRatesCount')) {
+      $('oneOffRatesCount').textContent = '(nurodyta ' + oneOffCount + ' iš ' + ONE_OFF_KEYS.length + ' · tuščia = nenurodyta)';
     }
   }
 
@@ -545,8 +578,11 @@
     if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
     var oo = pr.oneOff || {};
-    var ooDef = { hireFire: 20, interimReport: 100, extraDeclaration: 20, docPrep: 10 };
-    Object.keys(ooDef).forEach(function (k) { if (f.elements['oo_' + k]) f.elements['oo_' + k].value = oo[k] != null ? oo[k] : ooDef[k]; });
+    ONE_OFF_KEYS.forEach(function (k) {
+      if (!f.elements['oo_' + k]) return;
+      var v = oo[k];
+      f.elements['oo_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+    });
     syncPricingVisibility();
     syncOptionalRateStates();
     updatePricingPreview();
@@ -611,12 +647,12 @@
       asset: Number(f.elements.ann_asset.value || 0),
       vehicle: Number(f.elements.ann_vehicle.value || 0),
     };
-    var oneOff = {
-      hireFire: Number(f.elements.oo_hireFire && f.elements.oo_hireFire.value || 0),
-      interimReport: Number(f.elements.oo_interimReport && f.elements.oo_interimReport.value || 0),
-      extraDeclaration: Number(f.elements.oo_extraDeclaration && f.elements.oo_extraDeclaration.value || 0),
-      docPrep: Number(f.elements.oo_docPrep && f.elements.oo_docPrep.value || 0),
-    };
+    var oneOff = {};
+    ONE_OFF_KEYS.forEach(function (k) {
+      var el = f.elements['oo_' + k];
+      var raw = el ? String(el.value || '').trim() : '';
+      oneOff[k] = raw === '' ? null : Math.max(0, Number(raw));
+    });
     return {
       model: model,
       includedMode: includedMode,

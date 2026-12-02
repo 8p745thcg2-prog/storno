@@ -112,10 +112,10 @@
           vehicle: Number(ann.vehicle ?? 15),
         },
         oneOff: {
-          hireFire: Number((pr.oneOff && pr.oneOff.hireFire) ?? 20),
-          interimReport: Number((pr.oneOff && pr.oneOff.interimReport) ?? 100),
-          extraDeclaration: Number((pr.oneOff && pr.oneOff.extraDeclaration) ?? 20),
-          docPrep: Number((pr.oneOff && pr.oneOff.docPrep) ?? 10),
+          hireFire: optRate(pr.oneOff && pr.oneOff.hireFire),
+          interimReport: optRate(pr.oneOff && pr.oneOff.interimReport),
+          extraDeclaration: optRate(pr.oneOff && pr.oneOff.extraDeclaration),
+          docPrep: optRate(pr.oneOff && pr.oneOff.docPrep),
         },
       },
     };
@@ -685,9 +685,10 @@
             <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
             <div><dt>Metinės (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuota' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
             ${pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
-            ${pr.oneOff && pr.oneOff.hireFire > 0 ? `<div><dt>Priėmimas / atleidimas</dt><dd>${eur(pr.oneOff.hireFire)}</dd></div>` : ''}
-            ${pr.oneOff && pr.oneOff.interimReport > 0 ? `<div><dt>Tarpinis balansas</dt><dd>${eur(pr.oneOff.interimReport)}</dd></div>` : ''}
-            ${pr.oneOff && pr.oneOff.extraDeclaration > 0 ? `<div><dt>Papildoma deklaracija</dt><dd>${eur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : eur(pr.oneOff.hireFire)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : eur(pr.oneOff.interimReport)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : eur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties / įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : eur(pr.oneOff.docPrep)}</dd></div>` : ''}
           </dl>
         </div>
       </div>
