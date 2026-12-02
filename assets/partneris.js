@@ -545,7 +545,12 @@
           { label: 'MB (su PVM)', fee: bf.mb_vat },
         ];
     box.innerHTML = samples.map(function (s) {
-      return '<div class="pricing-preview-item"><span>' + s.label + '</span><strong>' + eur(s.fee) + ' / mėn.</strong><small>Storno komisinis: ' + eur(calcCommission(s.fee)) + ' (vienkartinis)</small></div>';
+      var floorFee = Math.max(s.fee, pr.minimum || 0);
+      var minComm = calcCommission(floorFee);
+      var commText = minComm >= 100
+        ? 'Komisinis: 100,00 € (maks.)'
+        : 'Komisinis: nuo ' + eur(minComm) + ' (iki 100 €)';
+      return '<div class="pricing-preview-item"><span>' + s.label + '</span><strong>nuo ' + eur(floorFee) + ' / mėn.</strong><small>' + commText + '</small></div>';
     }).join('');
   }
 
