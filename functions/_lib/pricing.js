@@ -63,10 +63,13 @@ export const STORNO_CALCULATOR_VARIABLES = {
     { key: 'fx', label: 'Priemoka už sąskaitą ne EUR', unit: '+ € / vnt.', defaultValue: 0.5 },
     { key: 'euReport', label: 'ES pardavimų deklaravimas (i.SAF / FR0564)', unit: '€ / mėn.', defaultValue: 8 },
     { key: 'oss', label: 'OSS / IOSS deklaravimas', unit: '€ / mėn.', defaultValue: 25 },
+    { key: 'intrastat', label: 'Intrastat ataskaita', unit: '€ / mėn.', defaultValue: 15 },
     { key: 'stockSummary', label: 'Suminė prekių apskaita', unit: '€ / mėn.', defaultValue: 10 },
     { key: 'stock', label: 'Kiekinė prekių apskaita', unit: '€ / mėn.', defaultValue: 25 },
+    { key: 'bankPayment', label: 'Bankinio pavedimo suvedimas', unit: '€ / vnt.', defaultValue: 2 },
+    { key: 'bClass', label: 'Išmokos fiz. asmenims (nuoma, autorinės, pajamos natūra)', unit: '€ / vnt.', defaultValue: 5 },
     { key: 'access', label: 'Papildoma apskaitos programos prieiga', unit: '€ / mėn.', defaultValue: 5 },
-    { key: 'hr', label: 'Personalo dokumentas', unit: '€ / vnt.', defaultValue: 10 },
+    { key: 'hr', label: 'Personalo dokumentas (priėmimas, atleidimas, atostogos)', unit: '€ / vnt.', defaultValue: 10 },
     { key: 'report', label: 'Papildoma valdymo ataskaita', unit: '€ / vnt.', defaultValue: 20 },
   ],
   annual: [
@@ -76,6 +79,12 @@ export const STORNO_CALCULATOR_VARIABLES = {
     { key: 'employee', label: 'Darbuotojo metinės paslaugos', unit: '€ / asm.', defaultValue: 4 },
     { key: 'asset', label: 'Ilgalaikio turto metinės paslaugos', unit: '€ / vnt.', defaultValue: 2 },
     { key: 'vehicle', label: 'Transporto metinės paslaugos', unit: '€ / vnt.', defaultValue: 15 },
+  ],
+  oneOff: [
+    { key: 'hireFire', label: 'Darbuotojo priėmimas / atleidimas (su dokumentais)', unit: '€ / vnt.', defaultValue: 20 },
+    { key: 'interimReport', label: 'Tarpinis balansas ir pelno (nuostolių) ataskaita', unit: '€ / vnt.', defaultValue: 100 },
+    { key: 'extraDeclaration', label: 'Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600)', unit: '€ / vnt.', defaultValue: 20 },
+    { key: 'docPrep', label: 'Sutarties ar įsakymo paruošimas', unit: '€ / vnt.', defaultValue: 10 },
   ],
 };
 
@@ -90,6 +99,8 @@ export function defaultPricing() {
   rates.invoice = rates.purchaseInvoice;
   const annual = { included: false };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
+  const oneOff = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) oneOff[item.key] = item.defaultValue;
   return {
     model: 'package',
     includedMode: 'split',
@@ -104,6 +115,7 @@ export function defaultPricing() {
     included,
     rates,
     annual,
+    oneOff,
   };
 }
 
@@ -151,6 +163,10 @@ export function sanitizePricing(input) {
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) {
     annual[item.key] = num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
   }
+  const oneOff = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
+    oneOff[item.key] = num(src.oneOff && src.oneOff[item.key], item.defaultValue, 0, 50000);
+  }
   const base = num(src.base, baseByForm.mb_no_vat || def.base, 0, 50000);
   const minimum = num(src.minimum, Math.min(baseByForm.iv_no_vat || 40, base), 0, 50000);
   const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat'].map((k) => baseByForm[k]);
@@ -177,7 +193,7 @@ export function sanitizePricing(input) {
     vatMode = allSameDiff ? 'fixed' : 'by_form';
   }
   const customVatByForm = vatMode === 'by_form';
-  return { model, includedMode, baseMode, vatMode, vatAddon, vatPercent, customVatByForm, base, minimum, baseByForm, included, rates, annual };
+  return { model, includedMode, baseMode, vatMode, vatAddon, vatPercent, customVatByForm, base, minimum, baseByForm, included, rates, annual, oneOff };
 }
 
 export function baseFormKey(legalForm, vatStatus) {

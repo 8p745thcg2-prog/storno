@@ -198,6 +198,12 @@ export async function renderStandardContract({
 }) {
   const doc = new PdfDoc({ title: `Storno apskaitos paslaugų sutartis Nr. ${number}`, footer: `Storno sutartis Nr. ${number}` });
   const hourlyRate = Number((summary && summary.hourlyRate) || (partner && partner.pricing && partner.pricing.rates && partner.pricing.rates.hourly) || 0);
+  const oo = (summary && summary.oneOff) || (partner && partner.pricing && partner.pricing.oneOff) || {};
+  const ooParts = [];
+  if (Number(oo.hireFire) > 0) ooParts.push(`darbuotojo priėmimas / atleidimas – ${Number(oo.hireFire).toFixed(2).replace('.', ',')} Eur`);
+  if (Number(oo.interimReport) > 0) ooParts.push(`tarpinis balansas – ${Number(oo.interimReport).toFixed(2).replace('.', ',')} Eur`);
+  if (Number(oo.extraDeclaration) > 0) ooParts.push(`papildoma deklaracija – ${Number(oo.extraDeclaration).toFixed(2).replace('.', ',')} Eur`);
+  if (Number(oo.docPrep) > 0) ooParts.push(`sutarties / įsakymo paruošimas – ${Number(oo.docPrep).toFixed(2).replace('.', ',')} Eur`);
   const vars = {
     contract_number: number,
     contract_date: ltDate(date),
@@ -210,7 +216,8 @@ export async function renderStandardContract({
     annual_price_text: (annualEur > 0
       ? `Metinių deklaracijų mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
       : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
-      (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : ''),
+      (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : '') +
+      (ooParts.length ? ` Vienkartiniai įkainiai (be PVM): ${ooParts.join('; ')}.` : ''),
     start_date: summary.startDate || 'suderinama su Paslaugų teikėju',
     operator_full: `${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm})`,
     operator_email: STORNO_OPERATOR.email,

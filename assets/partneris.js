@@ -493,9 +493,15 @@
     if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
     if (f.elements.rt_extraOp && rt.extraOp == null) f.elements.rt_extraOp.value = 0.7;
     if (f.elements.rt_hourly && rt.hourly == null) f.elements.rt_hourly.value = 60;
+    if (f.elements.rt_intrastat && rt.intrastat == null) f.elements.rt_intrastat.value = 15;
+    if (f.elements.rt_bankPayment && rt.bankPayment == null) f.elements.rt_bankPayment.value = 2;
+    if (f.elements.rt_bClass && rt.bClass == null) f.elements.rt_bClass.value = 5;
     f.elements.ann_included.checked = !!ann.included;
     if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
+    var oo = pr.oneOff || {};
+    var ooDef = { hireFire: 20, interimReport: 100, extraDeclaration: 20, docPrep: 10 };
+    Object.keys(ooDef).forEach(function (k) { if (f.elements['oo_' + k]) f.elements['oo_' + k].value = oo[k] != null ? oo[k] : ooDef[k]; });
     syncPricingVisibility();
     updatePricingPreview();
   }
@@ -541,7 +547,7 @@
           employees: Number(f.elements.inc_employees.value || 0),
         };
     var rates = {};
-    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'stock', 'stockSummary', 'access', 'hr', 'report'].forEach(function (k) {
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'intrastat', 'stock', 'stockSummary', 'bankPayment', 'bClass', 'access', 'hr', 'report'].forEach(function (k) {
       rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
     });
     rates.invoice = rates.purchaseInvoice;
@@ -553,6 +559,12 @@
       employee: Number(f.elements.ann_employee.value || 0),
       asset: Number(f.elements.ann_asset.value || 0),
       vehicle: Number(f.elements.ann_vehicle.value || 0),
+    };
+    var oneOff = {
+      hireFire: Number(f.elements.oo_hireFire && f.elements.oo_hireFire.value || 0),
+      interimReport: Number(f.elements.oo_interimReport && f.elements.oo_interimReport.value || 0),
+      extraDeclaration: Number(f.elements.oo_extraDeclaration && f.elements.oo_extraDeclaration.value || 0),
+      docPrep: Number(f.elements.oo_docPrep && f.elements.oo_docPrep.value || 0),
     };
     return {
       model: model,
@@ -568,6 +580,7 @@
       included: included,
       rates: rates,
       annual: annual,
+      oneOff: oneOff,
     };
   }
 

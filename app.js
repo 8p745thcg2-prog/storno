@@ -92,8 +92,11 @@
           fx: Number(rates.fx ?? 0.5),
           euReport: Number(rates.euReport ?? 8),
           oss: Number(rates.oss ?? 25),
+          intrastat: Number(rates.intrastat ?? 15),
           stock: Number(rates.stock ?? 25),
           stockSummary: Number(rates.stockSummary ?? 10),
+          bankPayment: Number(rates.bankPayment ?? 2),
+          bClass: Number(rates.bClass ?? 5),
           access: Number(rates.access ?? 5),
           hr: Number(rates.hr ?? 10),
           report: Number(rates.report ?? 20),
@@ -107,13 +110,19 @@
           asset: Number(ann.asset ?? 2),
           vehicle: Number(ann.vehicle ?? 15),
         },
+        oneOff: {
+          hireFire: Number((pr.oneOff && pr.oneOff.hireFire) ?? 20),
+          interimReport: Number((pr.oneOff && pr.oneOff.interimReport) ?? 100),
+          extraDeclaration: Number((pr.oneOff && pr.oneOff.extraDeclaration) ?? 20),
+          docPrep: Number((pr.oneOff && pr.oneOff.docPrep) ?? 10),
+        },
       },
     };
   }
 
   const quantityFields = [
     'purchases', 'sales', 'bank', 'employees', 'members', 'paid-members', 'cash',
-    'registers', 'assets', 'vehicles', 'trips', 'fx-purchases', 'eu-sales', 'access', 'hr-docs', 'reports',
+    'registers', 'assets', 'vehicles', 'trips', 'fx-purchases', 'eu-sales', 'bank-payments', 'b-class', 'access', 'hr-docs', 'reports',
   ];
   let quantityScope = 'monthly';
   const quantityDrafts = { monthly: {}, history: {} };
@@ -144,8 +153,11 @@
       fx: yes('has-foreign') ? amount('fx-purchases') : 0,
       euReport: yes('has-foreign') && amount('eu-sales') > 0 ? 1 : 0,
       oss: yes('has-foreign') && $('oss').value === 'yes' ? 1 : 0,
+      intrastat: yes('has-foreign') && $('intrastat') && $('intrastat').value === 'yes' ? 1 : 0,
       stock: yes('has-stock') && $('stock').value === 'Reikalinga' ? 1 : 0,
       stockSummary: yes('has-stock') && $('stock').value === 'Suvestinė' ? 1 : 0,
+      bankPayment: yes('has-extra') ? amount('bank-payments') : 0,
+      bClass: yes('has-extra') ? amount('b-class') : 0,
       access: yes('has-extra') ? amount('access') : 0,
       hr: yes('has-extra') ? amount('hr-docs') : 0,
       report: yes('has-extra') ? amount('reports') : 0,
@@ -203,8 +215,11 @@
       ['fx', 'Priemoka už pirkimus ne eurais'],
       ['euReport', 'ES pardavimų deklaravimas'],
       ['oss', 'OSS / IOSS paslauga'],
+      ['intrastat', 'Intrastat ataskaita'],
       ['stock', 'Kiekinė prekių apskaita'],
       ['stockSummary', 'Suminė prekių apskaita'],
+      ['bankPayment', 'Banko pavedimų suvedimas'],
+      ['bClass', 'Išmokos fiz. asmenims / pajamos natūra'],
       ['access', 'Papildomos prieigos'],
       ['hr', 'Personalo dokumentai'],
       ['report', 'Papildomos ataskaitos'],
@@ -625,6 +640,9 @@
             <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
             <div><dt>Metinės (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuota' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
             ${pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.hireFire > 0 ? `<div><dt>Priėmimas / atleidimas</dt><dd>${eur(pr.oneOff.hireFire)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.interimReport > 0 ? `<div><dt>Tarpinis balansas</dt><dd>${eur(pr.oneOff.interimReport)}</dd></div>` : ''}
+            ${pr.oneOff && pr.oneOff.extraDeclaration > 0 ? `<div><dt>Papildoma deklaracija</dt><dd>${eur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
           </dl>
         </div>
       </div>
@@ -823,6 +841,7 @@
           employees: amount('employees'),
           invoices: amount('purchases') + amount('sales'),
           hourlyRate: p.pricing && p.pricing.rates ? p.pricing.rates.hourly : 0,
+          oneOff: p.pricing && p.pricing.oneOff ? p.pricing.oneOff : null,
           startDate: historical ? '' : $('startdate').value,
         },
       };

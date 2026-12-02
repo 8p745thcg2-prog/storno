@@ -264,7 +264,7 @@
 
                 <div class="branch">
                   <div class="field toggle-field">
-                    <label for="has-foreign">Užsienio sandoriai / kitos valiutos / OSS</label>
+                    <label for="has-foreign">Užsienio sandoriai / kitos valiutos / OSS / Intrastat</label>
                     <label class="toggle-switch"><input type="checkbox" id="has-foreign"><span class="toggle-slider" aria-hidden="true"></span></label>
                   </div>
                   <div class="branch-children hidden" data-branch="has-foreign">
@@ -272,6 +272,7 @@
                     <div class="field"><label for="fx-purchases">Iš jų pirkimai ne eurais / mėn.</label><input id="fx-purchases" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="eu-sales">Pardavimai ES verslams</label><input id="eu-sales" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="oss">OSS / IOSS?</label><select id="oss"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
+                    <div class="field"><label for="intrastat">Intrastat ataskaita?</label><select id="intrastat"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
                   </div>
                 </div>
 
@@ -287,12 +288,14 @@
 
                 <div class="branch">
                   <div class="field toggle-field">
-                    <label for="has-extra">Papildomos paslaugos (prieigos, personalas, ataskaitos)</label>
+                    <label for="has-extra">Papildomos paslaugos (banko pavedimai, personalas, išmokos, ataskaitos)</label>
                     <label class="toggle-switch"><input type="checkbox" id="has-extra"><span class="toggle-slider" aria-hidden="true"></span></label>
                   </div>
                   <div class="branch-children hidden" data-branch="has-extra">
+                    <div class="field"><label for="bank-payments">Banko pavedimų suvedimas / mėn.</label><input id="bank-payments" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="b-class">Išmokos fiz. asmenims (nuoma, autorinės, pajamos natūra) / mėn.</label><input id="b-class" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="hr-docs">Personalo dok. (priėmimas, atleidimas, atostogos) / mėn.</label><input id="hr-docs" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="access">Papildomos prieigos</label><input id="access" type="number" min="0" step="1" placeholder="0"></div>
-                    <div class="field"><label for="hr-docs">Personalo dok. / mėn.</label><input id="hr-docs" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="reports">Valdymo ataskaitos / mėn.</label><input id="reports" type="number" min="0" step="1" placeholder="0"></div>
                   </div>
                 </div>
@@ -494,6 +497,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=8" defer></script>
+<script src="app.js?v=9" defer></script>
 </body>
 </html>

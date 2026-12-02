@@ -305,7 +305,7 @@
           </div>
 
           <details class="calc-more" style="margin-top:18px">
-            <summary>Kiti papildomų paslaugų įkainiai (14 laukų: SVS, kasa, suminė/kiekinė prekių apskaita, transportas, užsienis / OSS, ataskaitos)</summary>
+            <summary>Kiti papildomų paslaugų įkainiai (17 laukų: SVS, kasa, suminė/kiekinė prekių apskaita, banko pavedimai, Intrastat, OSS, ataskaitos)</summary>
             <div class="calc-more-body">
               <div class="fields cols-5">
                 <div class="field"><label>SVS PVM priežiūra (€/mėn.)<input name="rt_svs" type="number" min="0" step="0.5"></label></div>
@@ -317,11 +317,26 @@
                 <div class="field"><label>Priemoka už sąskaitą ne EUR (+€/vnt.)<input name="rt_fx" type="number" min="0" step="0.1"></label></div>
                 <div class="field"><label>ES pardavimų dek. (€/mėn.)<input name="rt_euReport" type="number" min="0" step="0.5"></label></div>
                 <div class="field"><label>OSS / IOSS (€/mėn.)<input name="rt_oss" type="number" min="0" step="0.5"></label></div>
+                <div class="field"><label>Intrastat ataskaita (€/mėn.)<input name="rt_intrastat" type="number" min="0" step="0.5"></label></div>
                 <div class="field"><label>Suminė prekių apskaita (€/mėn.)<input name="rt_stockSummary" type="number" min="0" step="0.5"></label></div>
                 <div class="field"><label>Kiekinė prekių apskaita (€/mėn.)<input name="rt_stock" type="number" min="0" step="0.5"></label></div>
+                <div class="field"><label>Bankinis pavedimas (€/vnt.)<input name="rt_bankPayment" type="number" min="0" step="0.1"></label></div>
+                <div class="field"><label>Išmokos fiz. asmenims / pajamos natūra (€/vnt.)<input name="rt_bClass" type="number" min="0" step="0.5"></label></div>
                 <div class="field"><label>Papildoma prieiga (€/mėn.)<input name="rt_access" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Personalo dok. (€/vnt.)<input name="rt_hr" type="number" min="0" step="0.5"></label></div>
+                <div class="field"><label>Personalo dok. (priėmimas/atleidimas/atostogos, €/vnt.)<input name="rt_hr" type="number" min="0" step="0.5"></label></div>
                 <div class="field"><label>Valdymo ataskaita (€/vnt.)<input name="rt_report" type="number" min="0" step="0.5"></label></div>
+              </div>
+            </div>
+          </details>
+
+          <details class="calc-more" style="margin-top:12px">
+            <summary>Vienkartinių darbų kainoraštis (rodomas profilyje ir sutartyje, mėnesinės kainos nekeičia)</summary>
+            <div class="calc-more-body">
+              <div class="fields cols-2">
+                <div class="field"><label>Darbuotojo priėmimas / atleidimas su dokumentais (€)<input name="oo_hireFire" type="number" min="0" step="1"></label></div>
+                <div class="field"><label>Tarpinis balansas ir pelno (nuostolių) ataskaita (€)<input name="oo_interimReport" type="number" min="0" step="1"></label></div>
+                <div class="field"><label>Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600, €)<input name="oo_extraDeclaration" type="number" min="0" step="1"></label></div>
+                <div class="field"><label>Sutarties ar įsakymo paruošimas (€)<input name="oo_docPrep" type="number" min="0" step="1"></label></div>
               </div>
             </div>
           </details>
@@ -423,6 +438,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=8" defer></script>
+<script src="assets/partneris.js?v=9" defer></script>
 </body>
 </html>

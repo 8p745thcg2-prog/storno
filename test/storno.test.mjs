@@ -119,6 +119,11 @@ assert.equal(qCombMb.annual, 225);
 const qCombIv = calculateQuote(combinedSan, { legalForm: 'Individuali veikla', vat: 'Ne', purchases: 5, sales: 5, bank: 5, employees: 0 });
 assert.equal(qCombIv.annual, 45);
 assert.equal(combinedSan.rates.hourly, 75);
+assert.equal(combinedSan.rates.bankPayment, 2);
+assert.equal(combinedSan.rates.intrastat, 15);
+assert.equal(combinedSan.rates.bClass, 5);
+assert.equal(combinedSan.oneOff.hireFire, 20);
+assert.equal(combinedSan.oneOff.interimReport, 100);
 
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
