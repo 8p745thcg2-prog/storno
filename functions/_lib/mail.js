@@ -247,7 +247,7 @@ export function profileReviewedPartnerMail({ origin, partnerName, status, note }
       title: published ? 'Profilis patvirtintas ir rodomas klientams' : 'Reikalingi profilio patikslinimai',
       lines: [
         published
-          ? `Sveikiname, ${partnerName}! Jūsų profilis patvirtintas ir dabar rodomas klientams Storno skaičiuoklėje bei 4 stulpelių sąraše.`
+          ? `Sveikiname, ${partnerName}! Jūsų profilis patvirtintas ir dabar rodomas klientams Storno skaičiuoklėje bei buhalterių sąraše.`
           : `Jūsų profilis (${partnerName}) šiuo metu dar nepaskelbtas.`,
         ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
       ],

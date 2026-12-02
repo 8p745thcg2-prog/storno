@@ -328,7 +328,7 @@
     badgeEl.className = 'badge ' + profileBadgeClass(st);
     badgeEl.textContent = p.profileStatusLabel || st;
     if (st === 'published') {
-      textEl.textContent = 'Jūsų profilis patvirtintas administratoriaus ir viešai rodomas Storno 4 stulpelių sąraše bei skaičiuoklėje.';
+      textEl.textContent = 'Jūsų profilis patvirtintas administratoriaus ir viešai rodomas Storno sąraše bei skaičiuoklėje.';
       if (submitBtn) submitBtn.hidden = true;
       if (saveSubBtn) saveSubBtn.hidden = true;
     } else if (st === 'pending_review') {
