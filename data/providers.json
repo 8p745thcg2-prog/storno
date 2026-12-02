@@ -17,8 +17,16 @@
     "highlights": [
       "Metinės deklaracijos įskaičiuotos nuolatiniams klientams"
     ],
-    "software": ["Rivilė", "B1"],
-    "legalForms": ["Individuali veikla", "MB", "UAB", "IĮ"],
+    "software": [
+      "Rivilė",
+      "B1"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "UAB",
+      "IĮ"
+    ],
     "workStyle": {
       "focus": "Paslaugų, IT, agentūrų ir nuotolinis verslas",
       "documents": "Skaitmeninis pateikimas per savitarną arba el. paštu",
@@ -40,14 +48,43 @@
         "vsi_no_vat": 80,
         "vsi_vat": 105
       },
-      "included": { "invoices": 20, "bank": 20, "employees": 1 },
-      "rates": {
-        "invoice": 1.2, "bankImport": 0.3, "bankPdf": 0.65, "employee": 18,
-        "paidMember": 8, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.5, "euReport": 8, "oss": 25,
-        "stock": 25, "stockSummary": 10, "access": 5, "hr": 10, "report": 20
+      "included": {
+        "invoices": 20,
+        "bank": 20,
+        "employees": 1
       },
-      "annual": { "included": true, "base": 0, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.2,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 18,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
     "reviews": 48,
@@ -71,8 +108,15 @@
     "highlights": [
       "Lankstus apmokėjimas pagal realias mėnesio apimtis"
     ],
-    "software": ["B1", "Site.pro"],
-    "legalForms": ["Individuali veikla", "MB", "IĮ"],
+    "software": [
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "IĮ"
+    ],
     "workStyle": {
       "focus": "Laisvai samdomi specialistai, IV ir naujos MB",
       "documents": "Dokumentų perdavimas el. paštu arba per debesų aplanką",
@@ -94,14 +138,43 @@
         "vsi_no_vat": 75,
         "vsi_vat": 100
       },
-      "included": { "invoices": 0, "bank": 0, "employees": 0 },
-      "rates": {
-        "invoice": 1.15, "bankImport": 0.25, "bankPdf": 0.6, "employee": 17,
-        "paidMember": 7, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.4, "euReport": 8, "oss": 22,
-        "stock": 22, "stockSummary": 9, "access": 5, "hr": 9, "report": 18
+      "included": {
+        "invoices": 0,
+        "bank": 0,
+        "employees": 0
       },
-      "annual": { "included": false, "base": 90, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.15,
+        "bankImport": 0.25,
+        "bankPdf": 0.6,
+        "employee": 17,
+        "paidMember": 7,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.4,
+        "euReport": 8,
+        "oss": null,
+        "stock": null,
+        "stockSummary": 9,
+        "access": 5,
+        "hr": 9,
+        "report": 18,
+        "intrastat": null,
+        "bankPayment": 2,
+        "bClass": 4
+      },
+      "annual": {
+        "included": false,
+        "base": 90,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
     "reviews": 34,
@@ -126,8 +199,16 @@
     "highlights": [
       "Individualios sąlygos (PDF) su Storno užsakymo priedu"
     ],
-    "software": ["Rivilė", "ROBO", "B1"],
-    "legalForms": ["MB", "UAB", "Individuali veikla"],
+    "software": [
+      "Rivilė",
+      "ROBO",
+      "B1"
+    ],
+    "legalForms": [
+      "MB",
+      "UAB",
+      "Individuali veikla"
+    ],
     "workStyle": {
       "focus": "E. parduotuvės, didmeninė ir mažmeninė prekyba",
       "documents": "Prekybos platformų ir sandėlio ataskaitų importas",
@@ -149,14 +230,43 @@
         "vsi_no_vat": 85,
         "vsi_vat": 110
       },
-      "included": { "invoices": 35, "bank": 25, "employees": 1 },
-      "rates": {
-        "invoice": 1.35, "bankImport": 0.3, "bankPdf": 0.65, "employee": 19,
-        "paidMember": 8, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.5, "euReport": 8, "oss": 20,
-        "stock": 20, "stockSummary": 10, "access": 5, "hr": 10, "report": 20
+      "included": {
+        "invoices": 35,
+        "bank": 25,
+        "employees": 1
       },
-      "annual": { "included": false, "base": 120, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.35,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 19,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 20,
+        "stock": 20,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": 18,
+        "bankPayment": 1.5,
+        "bClass": 5
+      },
+      "annual": {
+        "included": false,
+        "base": 120,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.8,
     "reviews": 41,
@@ -180,8 +290,17 @@
     "highlights": [
       "Išankstiniai priminimai apie mokestines prievoles"
     ],
-    "software": ["Rivilė", "B1", "Site.pro"],
-    "legalForms": ["UAB", "MB", "IĮ", "Individuali veikla"],
+    "software": [
+      "Rivilė",
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "IĮ",
+      "Individuali veikla"
+    ],
     "workStyle": {
       "focus": "Augančios paslaugų, B2B ir konsultacijų įmonės",
       "documents": "Lankstus dokumentų teikimas pagal jūsų programą",
@@ -203,14 +322,43 @@
         "vsi_no_vat": 82,
         "vsi_vat": 108
       },
-      "included": { "invoices": 20, "bank": 20, "employees": 1 },
-      "rates": {
-        "invoice": 1.3, "bankImport": 0.3, "bankPdf": 0.65, "employee": 19,
-        "paidMember": 8, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.5, "euReport": 8, "oss": 25,
-        "stock": 25, "stockSummary": 10, "access": 5, "hr": 10, "report": 18
+      "included": {
+        "invoices": 20,
+        "bank": 20,
+        "employees": 1
       },
-      "annual": { "included": true, "base": 0, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.3,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 19,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 18,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
     "reviews": 29,
@@ -234,8 +382,14 @@
     "highlights": [
       "Minimali biurokratija ir aiškus mėnesio kalendorius"
     ],
-    "software": ["B1", "Site.pro"],
-    "legalForms": ["Individuali veikla", "MB"],
+    "software": [
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB"
+    ],
     "workStyle": {
       "focus": "IT specialistai, dizaineriai, rinkodaros ir konsultacijų veikla",
       "documents": "100 % nuotolinis dokumentų perdavimas",
@@ -257,14 +411,43 @@
         "vsi_no_vat": 78,
         "vsi_vat": 102
       },
-      "included": { "invoices": 15, "bank": 20, "employees": 0 },
-      "rates": {
-        "invoice": 1.2, "bankImport": 0.25, "bankPdf": 0.6, "employee": 18,
-        "paidMember": 7, "svs": 8, "cash": 0.9, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.2, "euReport": 6, "oss": 22,
-        "stock": 25, "stockSummary": 10, "access": 5, "hr": 10, "report": 18
+      "included": {
+        "invoices": 15,
+        "bank": 20,
+        "employees": 0
       },
-      "annual": { "included": false, "base": 80, "member": 7, "employee": 4, "asset": 2, "vehicle": 14 }
+      "rates": {
+        "invoice": 1.2,
+        "bankImport": 0.25,
+        "bankPdf": 0.6,
+        "employee": 18,
+        "paidMember": 7,
+        "svs": 8,
+        "cash": 0.9,
+        "register": null,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.2,
+        "euReport": 6,
+        "oss": null,
+        "stock": null,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 18,
+        "intrastat": null,
+        "bankPayment": 2,
+        "bClass": 4
+      },
+      "annual": {
+        "included": false,
+        "base": 80,
+        "member": 7,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 14
+      }
     },
     "rating": 4.8,
     "reviews": 22,
@@ -289,8 +472,15 @@
     "highlights": [
       "Savo paslaugų sąlygos (PDF) + Storno užsakymo priedas"
     ],
-    "software": ["B1", "Rivilė"],
-    "legalForms": ["UAB", "MB", "VšĮ"],
+    "software": [
+      "B1",
+      "Rivilė"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "VšĮ"
+    ],
     "workStyle": {
       "focus": "Komandas turinčios UAB, MB ir augančios paslaugų įmonės",
       "documents": "Centralizuotas dokumentų surinkimas ir mėnesio uždarymas",
@@ -312,14 +502,43 @@
         "vsi_no_vat": 90,
         "vsi_vat": 115
       },
-      "included": { "invoices": 30, "bank": 25, "employees": 1 },
-      "rates": {
-        "invoice": 1.4, "bankImport": 0.3, "bankPdf": 0.65, "employee": 20,
-        "paidMember": 8, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.5, "euReport": 8, "oss": 25,
-        "stock": 25, "stockSummary": 10, "access": 5, "hr": 10, "report": 15
+      "included": {
+        "invoices": 30,
+        "bank": 25,
+        "employees": 1
       },
-      "annual": { "included": false, "base": 140, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.4,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 20,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 15,
+        "intrastat": 20,
+        "bankPayment": 2,
+        "bClass": 6
+      },
+      "annual": {
+        "included": false,
+        "base": 140,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
     "reviews": 31,
@@ -343,8 +562,17 @@
     "highlights": [
       "Aiškūs priminimai prieš kiekvieną deklaracijų datą"
     ],
-    "software": ["Site.pro", "B1"],
-    "legalForms": ["Individuali veikla", "MB", "UAB", "IĮ", "VšĮ"],
+    "software": [
+      "Site.pro",
+      "B1"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "UAB",
+      "IĮ",
+      "VšĮ"
+    ],
     "workStyle": {
       "focus": "Smulkusis paslaugų, grožio, mokymų ir VšĮ sektorius",
       "documents": "Paprastas dokumentų įkėlimas internetu",
@@ -366,14 +594,43 @@
         "vsi_no_vat": 78,
         "vsi_vat": 104
       },
-      "included": { "invoices": 15, "bank": 20, "employees": 1 },
-      "rates": {
-        "invoice": 1.25, "bankImport": 0.3, "bankPdf": 0.6, "employee": 18,
-        "paidMember": 8, "svs": 10, "cash": 0.75, "register": 5, "asset": 1,
-        "vehicle": 5, "trip": 6, "fx": 1.5, "euReport": 8, "oss": 24,
-        "stock": 24, "stockSummary": 10, "access": 5, "hr": 10, "report": 20
+      "included": {
+        "invoices": 15,
+        "bank": 20,
+        "employees": 1
       },
-      "annual": { "included": true, "base": 0, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "rates": {
+        "invoice": 1.25,
+        "bankImport": 0.3,
+        "bankPdf": 0.6,
+        "employee": 18,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.75,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 24,
+        "stock": 24,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": null,
+        "bankPayment": 1.5,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.8,
     "reviews": 27,
@@ -397,8 +654,15 @@
     "highlights": [
       "Patirtis su statybos, logistikos ir gamybos UAB"
     ],
-    "software": ["Rivilė", "ROBO"],
-    "legalForms": ["UAB", "MB", "IĮ"],
+    "software": [
+      "Rivilė",
+      "ROBO"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "IĮ"
+    ],
     "workStyle": {
       "focus": "Logistika, statyba, gamyba ir komandinis verslas",
       "documents": "Struktūrizuotas dokumentų perdavimas kartą per savaitę arba mėnesį",
@@ -420,14 +684,43 @@
         "vsi_no_vat": 85,
         "vsi_vat": 112
       },
-      "included": { "invoices": 0, "bank": 0, "employees": 0 },
-      "rates": {
-        "invoice": 1.3, "bankImport": 0.3, "bankPdf": 0.65, "employee": 17,
-        "paidMember": 8, "svs": 10, "cash": 0.8, "register": 5, "asset": 1,
-        "vehicle": 4, "trip": 5, "fx": 1.4, "euReport": 8, "oss": 24,
-        "stock": 22, "stockSummary": 9, "access": 5, "hr": 9, "report": 20
+      "included": {
+        "invoices": 0,
+        "bank": 0,
+        "employees": 0
       },
-      "annual": { "included": false, "base": 110, "member": 8, "employee": 4, "asset": 2, "vehicle": 12 }
+      "rates": {
+        "invoice": 1.3,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 17,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 4,
+        "trip": 5,
+        "fx": 1.4,
+        "euReport": 8,
+        "oss": 24,
+        "stock": 22,
+        "stockSummary": 9,
+        "access": 5,
+        "hr": 9,
+        "report": 20,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": false,
+        "base": 110,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 12
+      }
     },
     "rating": 4.7,
     "reviews": 33,

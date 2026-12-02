@@ -46,6 +46,7 @@
     const rates = pr.rates || {};
     const inc = pr.included || { invoices: 0, bank: 0, employees: 0 };
     const ann = pr.annual || { included: false, base: 100, member: 8, employee: 4, asset: 2, vehicle: 15 };
+    const optRate = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
     return {
       ...p,
       id: p.id || `storno-cat-${idx + 1}`,
@@ -83,23 +84,23 @@
           employee: Number(rates.employee ?? pr.employeeRate ?? 18),
           paidMember: Number(rates.paidMember ?? 8),
           hourly: Number(rates.hourly ?? 60),
-          svs: Number(rates.svs ?? 10),
-          cash: Number(rates.cash ?? 0.8),
-          register: Number(rates.register ?? 5),
-          asset: Number(rates.asset ?? 1),
-          vehicle: Number(rates.vehicle ?? 5),
-          trip: Number(rates.trip ?? 6),
-          fx: Number(rates.fx ?? 0.5),
-          euReport: Number(rates.euReport ?? 8),
-          oss: Number(rates.oss ?? 25),
-          intrastat: Number(rates.intrastat ?? 15),
-          stock: Number(rates.stock ?? 25),
-          stockSummary: Number(rates.stockSummary ?? 10),
-          bankPayment: Number(rates.bankPayment ?? 2),
-          bClass: Number(rates.bClass ?? 5),
-          access: Number(rates.access ?? 5),
-          hr: Number(rates.hr ?? 10),
-          report: Number(rates.report ?? 20),
+          svs: optRate(rates.svs),
+          cash: optRate(rates.cash),
+          register: optRate(rates.register),
+          asset: optRate(rates.asset),
+          vehicle: optRate(rates.vehicle),
+          trip: optRate(rates.trip),
+          fx: optRate(rates.fx),
+          euReport: optRate(rates.euReport),
+          oss: optRate(rates.oss),
+          intrastat: optRate(rates.intrastat),
+          stock: optRate(rates.stock),
+          stockSummary: optRate(rates.stockSummary),
+          bankPayment: optRate(rates.bankPayment),
+          bClass: optRate(rates.bClass),
+          access: optRate(rates.access),
+          hr: optRate(rates.hr),
+          report: optRate(rates.report),
         },
         annual: {
           included: Boolean(ann.included),
@@ -188,9 +189,15 @@
         : (t.model === 'package' ? 'Bazinė plano kaina' : 'Bazinis mokestis');
 
     const rows = [{ label: baseLabel, value: basePrice }];
-    const add = (key, label, rate, included = 0) => {
+    const add = (key, label, rate, included = 0, isOptional = false) => {
+      if (rate === null || rate === undefined) return;
       const units = Math.max(0, d[key] - included);
-      if (units > 0 && rate > 0) rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
+      if (units <= 0) return;
+      if (rate > 0) {
+        rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
+      } else if (isOptional && rate === 0) {
+        rows.push({ label: `${label} (įskaičiuota)`, value: 0 });
+      }
     };
 
     if (t.model === 'package' && t.includedMode === 'combined') {
@@ -205,6 +212,7 @@
       add('bank', 'Banko operacijos', $('bank-format').value === 'pdf' ? t.rates.bankPdf : t.rates.bankImport, t.included.bank);
     }
     add('employees', 'Darbuotojų apskaita', t.rates.employee, t.included.employees);
+    add('paidMember', 'MB narių išmokų apskaita', t.rates.paidMember);
 
     [
       ['cash', 'Kasos orderiai'],
@@ -223,9 +231,8 @@
       ['access', 'Papildomos prieigos'],
       ['hr', 'Personalo dokumentai'],
       ['report', 'Papildomos ataskaitos'],
-      ['paidMember', 'MB narių išmokų apskaita'],
       ['svs', 'SVS Lietuvoje PVM priežiūra'],
-    ].forEach(([key, label]) => add(key, label, t.rates[key]));
+    ].forEach(([key, label]) => add(key, label, t.rates[key], 0, true));
 
     if (isVatPercent && t.vatPercent > 0) {
       const beforeVat = rows.reduce((s, r) => s + r.value, 0);
@@ -388,9 +395,41 @@
     } catch {}
   }
 
+  const OPTIONAL_SERVICES = [
+    ['svs', 'SVS PVM priežiūra'],
+    ['cash', 'Kasos orderiai'],
+    ['register', 'Kasos aparatai'],
+    ['asset', 'Ilgalaikis turtas'],
+    ['vehicle', 'Kuro apskaita'],
+    ['trip', 'Komandiruotės'],
+    ['fx', 'Pirkimai ne eurais'],
+    ['euReport', 'ES pardavimų deklaravimas'],
+    ['oss', 'OSS / IOSS deklaravimas'],
+    ['intrastat', 'Intrastat ataskaita'],
+    ['stockSummary', 'Suminė prekių apskaita'],
+    ['stock', 'Kiekinė prekių apskaita'],
+    ['bankPayment', 'Banko pavedimų suvedimas'],
+    ['bClass', 'Išmokos fiz. asmenims / pajamos natūra'],
+    ['access', 'Papildomos programos prieigos'],
+    ['hr', 'Personalo dokumentai'],
+    ['report', 'Papildomos valdymo ataskaitos'],
+  ];
+
+  function missingServicesForProvider(p, d) {
+    const rates = (p && p.pricing && p.pricing.rates) || {};
+    const missing = [];
+    OPTIONAL_SERVICES.forEach(([key, label]) => {
+      if ((d[key] || 0) > 0 && (rates[key] === null || rates[key] === undefined)) {
+        missing.push(label);
+      }
+    });
+    return missing;
+  }
+
   function filteredProviders() {
     const contractFilter = $('filter-contract') ? $('filter-contract').value : '';
     const formVal = $('type').value;
+    const d = quoteData();
     let list = providers.map((p, i) => ({ ...p, i })).filter((p) => {
       if ($('situation').value !== 'new' && $('keep-software').value === 'keep' && $('software').value && $('software').value !== 'Nežinau') {
         if (!p.software.includes($('software').value)) return false;
@@ -399,6 +438,7 @@
         return false;
       }
       if (contractFilter && p.contractMode !== contractFilter) return false;
+      if (missingServicesForProvider(p, d).length > 0) return false;
       return true;
     });
 
@@ -425,7 +465,12 @@
     }
 
     if (!list.length) {
-      grid.innerHTML = '<div class="card"><p>Pagal pasirinktus filtrus (programą, veiklos formą ar sutarties tipą) pasiūlymų nerasta. Pabandykite pakeisti pasirinkimus.</p></div>';
+      const d = quoteData();
+      const requested = OPTIONAL_SERVICES.filter(([k]) => (d[k] || 0) > 0).map(([, l]) => l);
+      const hint = requested.length
+        ? `Pasirinktos specialiosios paslaugos (${requested.join(', ')}) – šiuo metu nėra buhalterių, kurie teiktų visas šias paslaugas kartu su jūsų pasirinktais filtrais.`
+        : 'Pagal pasirinktus filtrus (programą, veiklos formą ar sutarties tipą) pasiūlymų nerasta.';
+      grid.innerHTML = `<div class="card"><p>${esc(hint)} Pabandykite pakeisti pasirinkimus.</p></div>`;
       return;
     }
 

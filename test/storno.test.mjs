@@ -119,11 +119,33 @@ assert.equal(qCombMb.annual, 225);
 const qCombIv = calculateQuote(combinedSan, { legalForm: 'Individuali veikla', vat: 'Ne', purchases: 5, sales: 5, bank: 5, employees: 0 });
 assert.equal(qCombIv.annual, 45);
 assert.equal(combinedSan.rates.hourly, 75);
-assert.equal(combinedSan.rates.bankPayment, 2);
-assert.equal(combinedSan.rates.intrastat, 15);
-assert.equal(combinedSan.rates.bClass, 5);
+assert.equal(combinedSan.rates.bankPayment, null);
+assert.equal(combinedSan.rates.intrastat, null);
+assert.equal(combinedSan.rates.bClass, null);
 assert.equal(combinedSan.oneOff.hireFire, 20);
 assert.equal(combinedSan.oneOff.interimReport, 100);
+
+// 2f. 3 būsenų papildomos paslaugos: tuščia/null = neteikiu (eligible: false), 0 = įskaičiuota (eligible: true), >0 = kaina
+const optSan = sanitizePricing({
+  model: 'itemized',
+  baseMode: 'uniform',
+  baseByForm: { iv_no_vat: 50, mb_no_vat: 50, uab_no_vat: 50, ii_no_vat: 50, vsi_no_vat: 50 },
+  minimum: 40,
+  rates: { purchaseInvoice: 1, saleInvoice: 1, bankImport: 0.5, oss: null, stockSummary: 0, intrastat: 18 },
+});
+assert.equal(optSan.rates.oss, null);
+assert.equal(optSan.rates.stockSummary, 0);
+assert.equal(optSan.rates.intrastat, 18);
+assert.equal(optSan.rates.svs, null);
+const qNeedsOss = calculateQuote(optSan, { legalForm: 'MB', vat: 'Ne', purchases: 10, sales: 0, bank: 0, oss: 1 });
+assert.equal(qNeedsOss.eligible, false);
+assert.ok(qNeedsOss.missingServices.some((s) => s.includes('OSS')));
+const qIncludedStock = calculateQuote(optSan, { legalForm: 'MB', vat: 'Ne', purchases: 10, sales: 0, bank: 0, stockSummary: 1 });
+assert.equal(qIncludedStock.eligible, true);
+assert.equal(qIncludedStock.monthly, 60);
+const qPricedIntrastat = calculateQuote(optSan, { legalForm: 'MB', vat: 'Ne', purchases: 10, sales: 0, bank: 0, intrastat: 1 });
+assert.equal(qPricedIntrastat.eligible, true);
+assert.equal(qPricedIntrastat.monthly, 78);
 
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');

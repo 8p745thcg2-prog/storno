@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=8">
+<link rel="stylesheet" href="assets/typography.css?v=9">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -313,26 +313,27 @@
           </section>
 
           <details class="calc-more pricing-more">
-            <summary>Kiti papildomų paslaugų įkainiai (17 laukų: SVS, kasa, suminė/kiekinė prekių apskaita, banko pavedimai, Intrastat, OSS)</summary>
+            <summary><span>Kiti papildomų paslaugų įkainiai <small id="extraRatesCount" class="summary-meta">(17 laukų · tuščia = neteikiu)</small></span></summary>
             <div class="calc-more-body">
+              <p class="pricing-hint-bar"><strong>Tuščias laukas = paslaugos neteikiu</strong> (jei klientui jos reikės, jūsų profilis jam nebus rodomas). <strong>0</strong> = paslauga įskaičiuota į bazinę kainą. <strong>Skaičius &gt; 0</strong> = pridedama prie mėnesio kainos.</p>
               <div class="rate-table">
-                <label class="rate-row"><span class="rate-label">SVS PVM priežiūra</span><span class="rate-control"><input name="rt_svs" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Kasos pajamų / išlaidų orderis</span><span class="rate-control"><input name="rt_cash" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Kasos aparato priežiūra</span><span class="rate-control"><input name="rt_register" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Ilgalaikio turto vienetas</span><span class="rate-control"><input name="rt_asset" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Kuro apskaita</span><span class="rate-control"><input name="rt_vehicle" type="number" min="0" step="0.5"><span class="rate-unit">€/auto</span></span></label>
-                <label class="rate-row"><span class="rate-label">Komandiruotės apskaita</span><span class="rate-control"><input name="rt_trip" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Priemoka už sąskaitą ne EUR</span><span class="rate-control"><input name="rt_fx" type="number" min="0" step="0.1"><span class="rate-unit">+ €/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">ES pardavimų deklaravimas (FR0564)</span><span class="rate-control"><input name="rt_euReport" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">OSS / IOSS deklaravimas</span><span class="rate-control"><input name="rt_oss" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Intrastat ataskaita</span><span class="rate-control"><input name="rt_intrastat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Suminė prekių apskaita</span><span class="rate-control"><input name="rt_stockSummary" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Kiekinė prekių apskaita</span><span class="rate-control"><input name="rt_stock" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Bankinio pavedimo suvedimas</span><span class="rate-control"><input name="rt_bankPayment" type="number" min="0" step="0.1"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Išmokos fiz. asmenims / pajamos natūra</span><span class="rate-control"><input name="rt_bClass" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Papildoma apskaitos programos prieiga</span><span class="rate-control"><input name="rt_access" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Personalo dok. (priėmimas / atleidimas / atostogos)</span><span class="rate-control"><input name="rt_hr" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
-                <label class="rate-row"><span class="rate-label">Papildoma valdymo ataskaita</span><span class="rate-control"><input name="rt_report" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">SVS PVM priežiūra</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_svs" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Kasos pajamų / išlaidų orderis</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_cash" type="number" min="0" step="0.05" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Kasos aparato priežiūra</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_register" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Ilgalaikio turto vienetas</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_asset" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Kuro apskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_vehicle" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/auto</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Komandiruotės apskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_trip" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Priemoka už sąskaitą ne EUR</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_fx" type="number" min="0" step="0.1" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">+ €/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">ES pardavimų deklaravimas (FR0564)</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_euReport" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">OSS / IOSS deklaravimas</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_oss" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Intrastat ataskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_intrastat" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Suminė prekių apskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_stockSummary" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Kiekinė prekių apskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_stock" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Bankinio pavedimo suvedimas</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_bankPayment" type="number" min="0" step="0.1" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Išmokos fiz. asmenims / pajamos natūra</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_bClass" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Papildoma apskaitos programos prieiga</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_access" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Personalo dok. (priėmimas / atleidimas / atostogos)</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_hr" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label-wrap"><span class="rate-label">Papildoma valdymo ataskaita</span><span class="rate-state"></span></span><span class="rate-control"><input name="rt_report" type="number" min="0" step="0.5" placeholder="Neteikiu" data-optional-rate="1"><span class="rate-unit">€/vnt.</span></span></label>
               </div>
             </div>
           </details>
@@ -449,6 +450,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=9" defer></script>
+<script src="assets/partneris.js?v=10" defer></script>
 </body>
 </html>

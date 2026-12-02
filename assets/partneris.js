@@ -458,6 +458,47 @@
     if ($('annualRatesRow')) $('annualRatesRow').hidden = annInc;
   }
 
+  var OPTIONAL_RATE_KEYS = [
+    'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx',
+    'euReport', 'oss', 'intrastat', 'stockSummary', 'stock',
+    'bankPayment', 'bClass', 'access', 'hr', 'report'
+  ];
+
+  function syncOptionalRateStates() {
+    var f = $('pricingForm');
+    if (!f) return;
+    var activeCount = 0;
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      var el = f.elements['rt_' + k];
+      if (!el) return;
+      var row = el.closest('.rate-row');
+      var badge = row ? row.querySelector('.rate-state') : null;
+      var raw = String(el.value || '').trim();
+      var isEmpty = raw === '';
+      var isZero = !isEmpty && Number(raw) === 0;
+      if (!isEmpty) activeCount += 1;
+      if (row) {
+        row.classList.toggle('is-off', isEmpty);
+        row.classList.toggle('is-included', isZero);
+      }
+      if (badge) {
+        if (isEmpty) {
+          badge.textContent = 'Neteikiu';
+          badge.className = 'rate-state is-off';
+        } else if (isZero) {
+          badge.textContent = 'Įskaičiuota';
+          badge.className = 'rate-state is-included';
+        } else {
+          badge.textContent = '';
+          badge.className = 'rate-state';
+        }
+      }
+    });
+    if ($('extraRatesCount')) {
+      $('extraRatesCount').textContent = '(teikiate ' + activeCount + ' iš ' + OPTIONAL_RATE_KEYS.length + ' · tuščia = neteikiu)';
+    }
+  }
+
   function populatePricingForm(p) {
     var f = $('pricingForm');
     if (!f) return;
@@ -488,14 +529,18 @@
     if (f.elements.inc_bank) f.elements.inc_bank.value = inc.bank ?? 0;
     if (f.elements.inc_totalOps) f.elements.inc_totalOps.value = inc.totalOps ?? 50;
     if (f.elements.inc_employees) f.elements.inc_employees.value = inc.employees ?? 0;
-    Object.keys(rt).forEach(function (k) { if (f.elements['rt_' + k]) f.elements['rt_' + k].value = rt[k]; });
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
+      if (f.elements['rt_' + k] && rt[k] != null) f.elements['rt_' + k].value = rt[k];
+    });
     if (f.elements.rt_purchaseInvoice && rt.purchaseInvoice == null) f.elements.rt_purchaseInvoice.value = rt.invoice ?? 1.5;
     if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
     if (f.elements.rt_extraOp && rt.extraOp == null) f.elements.rt_extraOp.value = 0.7;
     if (f.elements.rt_hourly && rt.hourly == null) f.elements.rt_hourly.value = 60;
-    if (f.elements.rt_intrastat && rt.intrastat == null) f.elements.rt_intrastat.value = 15;
-    if (f.elements.rt_bankPayment && rt.bankPayment == null) f.elements.rt_bankPayment.value = 2;
-    if (f.elements.rt_bClass && rt.bClass == null) f.elements.rt_bClass.value = 5;
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      if (!f.elements['rt_' + k]) return;
+      var v = rt[k];
+      f.elements['rt_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+    });
     f.elements.ann_included.checked = !!ann.included;
     if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
@@ -503,6 +548,7 @@
     var ooDef = { hireFire: 20, interimReport: 100, extraDeclaration: 20, docPrep: 10 };
     Object.keys(ooDef).forEach(function (k) { if (f.elements['oo_' + k]) f.elements['oo_' + k].value = oo[k] != null ? oo[k] : ooDef[k]; });
     syncPricingVisibility();
+    syncOptionalRateStates();
     updatePricingPreview();
   }
 
@@ -547,8 +593,13 @@
           employees: Number(f.elements.inc_employees.value || 0),
         };
     var rates = {};
-    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'intrastat', 'stock', 'stockSummary', 'bankPayment', 'bClass', 'access', 'hr', 'report'].forEach(function (k) {
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
       rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
+    });
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      var el = f.elements['rt_' + k];
+      var raw = el ? String(el.value || '').trim() : '';
+      rates[k] = raw === '' ? null : Math.max(0, Number(raw));
     });
     rates.invoice = rates.purchaseInvoice;
     var annual = {
@@ -628,9 +679,13 @@
         });
       }
       syncPricingVisibility();
+      syncOptionalRateStates();
       updatePricingPreview();
     });
-    $('pricingForm').addEventListener('input', updatePricingPreview);
+    $('pricingForm').addEventListener('input', function () {
+      syncOptionalRateStates();
+      updatePricingPreview();
+    });
     $('pricingForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var btn = $('savePricingBtn'); btn.disabled = true;

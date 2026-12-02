@@ -2739,12 +2739,63 @@ dialog::backdrop {
   box-shadow: inset 3px 0 0 var(--brand-red);
 }
 
+.rate-label-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
 .rate-label {
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-primary);
   line-height: 1.35;
   min-width: 0;
+}
+
+.rate-row.is-off .rate-label {
+  color: var(--text-muted);
+}
+
+.rate-state {
+  display: none;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.rate-state.is-off {
+  display: inline-flex;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.rate-state.is-included {
+  display: inline-flex;
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.pricing-hint-bar {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.summary-meta {
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-left: 4px;
 }
 
 .rate-control {
@@ -2778,6 +2829,12 @@ dialog::backdrop {
   outline: none;
   appearance: textfield;
   -moz-appearance: textfield;
+}
+
+.rate-control input::placeholder {
+  font-weight: 400;
+  font-size: var(--text-xs);
+  color: var(--border-strong);
 }
 
 .rate-control input::-webkit-outer-spin-button,
