@@ -1,6 +1,6 @@
 (async () => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let providers = [];
+  let providers = null;
   try {
     const res = await fetch('/api/providers');
     if (res.ok) {
@@ -8,7 +8,7 @@
       if (data && Array.isArray(data.providers)) providers = data.providers;
     }
   } catch {}
-  if (!providers.length) {
+  if (providers === null) {
     try {
       const res2 = await fetch('data/providers.json');
       providers = await res2.json();
@@ -20,6 +20,12 @@
 
   const jump = document.getElementById('jumplist');
   const list = document.getElementById('companies');
+
+  if (!providers.length) {
+    if (jump) jump.innerHTML = '';
+    list.innerHTML = '<div class="card"><h2>Netrukus čia pasirodys patvirtinti Storno buhalteriai</h2><p>Šiuo metu tvirtiname pirmuosius buhalterius ir buhalterines įmones. Esate buhalteris? Prisijunkite be mėnesinio abonemento.</p><a class="btn accent" href="buhalteriams.html" style="margin-top:12px">Registruotis buhalteriams →</a></div>';
+    return;
+  }
 
   jump.innerHTML = providers.map((p) => `<a href="#buhalteris-${esc(p.slug)}">${esc(p.name)}</a>`).join('');
 
@@ -48,7 +54,7 @@
       </div>
       <div class="company-actions">
         <a class="btn" href="index.html#skaiciuokle">Skaičiuoti kainą</a>
-        ${p.source !== 'db' ? `<a class="btn light" href="imone/${esc(p.slug)}">Plačiau apie teikėją →</a>` : ''}
+        <a class="btn light" href="imone/${esc(p.slug)}">Plačiau apie teikėją →</a>
       </div>
     </article>`;
   }).join('');

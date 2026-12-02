@@ -1,5 +1,26 @@
 import providers from '../_lib/providers-catalog.js';
 import { sanitizePricing } from '../_lib/pricing.js';
+import { isProduction } from '../_lib/http.js';
+
+const OPTIONAL_SERVICE_LABELS = [
+  ['svs', 'SVS PVM'],
+  ['cash', 'Kasa'],
+  ['register', 'Kasos aparatai'],
+  ['asset', 'Ilgalaikis turtas'],
+  ['vehicle', 'Kuro apskaita'],
+  ['trip', 'Komandiruotės'],
+  ['fx', 'Sąskaitos ne EUR'],
+  ['euReport', 'ES pardavimai (FR0564)'],
+  ['oss', 'OSS / IOSS'],
+  ['intrastat', 'Intrastat'],
+  ['stockSummary', 'Suminė prekių apskaita'],
+  ['stock', 'Kiekinė prekių apskaita'],
+  ['bankPayment', 'Banko pavedimai'],
+  ['bClass', 'Išmokos fiz. asmenims'],
+  ['access', 'Papildoma prieiga'],
+  ['hr', 'Personalo dok.'],
+  ['report', 'Valdymo ataskaitos'],
+];
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +43,10 @@ function renderPage(p, baseUrl) {
   const bf = pr.baseByForm || {};
   const rt = pr.rates || {};
   const ann = pr.annual || { included: false, ivBase: 45, base: 150 };
+  const offeredOptionalChips = OPTIONAL_SERVICE_LABELS
+    .filter(([k]) => rt[k] !== null && rt[k] !== undefined)
+    .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${rt[k] === 0 ? 'įskaičiuota' : fmtEur(rt[k])})</span>`)
+    .join('');
   const contractLabel = p.contractMode === 'custom_pdf'
     ? 'Savo sąlygos (PDF) + Storno užsakymo priedas'
     : 'Storno standartinė sutartis';
@@ -46,7 +71,7 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=5">
+<link rel="stylesheet" href="/assets/typography.css?v=9">
 </head>
 <body>
 <header class="site-header">
@@ -102,6 +127,7 @@ function renderPage(p, baseUrl) {
         <ul class="pm-features">${featuresHtml}</ul>
         <p style="margin-top:14px;color:var(--text-secondary)"><strong>Programos:</strong></p>
         <div class="pm-chips">${softwareChips}</div>
+        ${offeredOptionalChips ? `<p style="margin-top:14px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
         <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
       </div>
       <div class="card">
@@ -231,7 +257,7 @@ export async function onRequestGet(context) {
   const { params, request, env } = context;
   const slug = String(params.slug || '');
   const dbProvider = await findPublishedDbProvider(env, slug);
-  const provider = dbProvider || providers.find((p) => p.slug === slug);
+  const provider = dbProvider || (isProduction(env) ? null : providers.find((p) => p.slug === slug));
   if (!provider) return new Response('Not found', { status: 404 });
   const url = new URL(request.url);
   const baseUrl = `${url.protocol}//${url.host}`;

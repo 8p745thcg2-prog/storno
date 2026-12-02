@@ -396,4 +396,18 @@ const refAppRes = await adminRefund({
 assert.equal(refAppRes.status, 200);
 assert.equal((await refAppRes.json()).status, 'grazinta');
 
+// 4. Produkcijos izoliacija: APP_ENV=production nerodo demo katalogo nei per /api/providers, nei per /imone/[slug]
+const { onRequestGet: listProviders } = await import('../functions/api/providers/index.js');
+const { onRequestGet: imonePage } = await import('../functions/imone/[slug].js');
+const prodEnv = { ...env, APP_ENV: 'production' };
+const prodProviders = await (await listProviders({ env: prodEnv })).json();
+assert.equal(prodProviders.providers.length, 1);
+assert.equal(prodProviders.providers[0].source, 'db');
+const prodDemoSlug = await imonePage({ env: prodEnv, params: { slug: 'tiksli-apskaita' }, request: req('/imone/tiksli-apskaita') });
+assert.equal(prodDemoSlug.status, 404);
+const testDemoSlug = await imonePage({ env, params: { slug: 'tiksli-apskaita' }, request: req('/imone/tiksli-apskaita') });
+assert.equal(testDemoSlug.status, 200);
+const testDemoHtml = await testDemoSlug.text();
+assert.match(testDemoHtml, /Teikiamos papildomos paslaugos/);
+
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

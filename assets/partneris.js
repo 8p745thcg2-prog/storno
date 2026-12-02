@@ -868,6 +868,11 @@
   }
 
   function init() {
+    fetch('/api/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.env === 'test') {
+        document.querySelectorAll('.testbox').forEach(function (el) { el.hidden = false; });
+      }
+    }).catch(function () {});
     if (!getToken()) return showLogin();
     api('/api/partner/me').then(function (me) {
       if (me._status === 200) showApp(me);

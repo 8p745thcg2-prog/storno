@@ -1,7 +1,8 @@
 import catalogProviders from '../../_lib/providers-catalog.js';
 import { sanitizePricing } from '../../_lib/pricing.js';
+import { isProduction } from '../../_lib/http.js';
 
-// GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 + katalogo duomenys.
+// GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 (+ katalogo pavyzdžiai tik testinėje aplinkoje).
 export async function onRequestGet({ env }) {
   const dbList = [];
   if (env && env.DB) {
@@ -54,6 +55,12 @@ export async function onRequestGet({ env }) {
     } catch (e) {
       console.error('Nepavyko užkrauti D1 buhalterių:', e && e.message);
     }
+  }
+
+  if (isProduction(env)) {
+    return new Response(JSON.stringify({ providers: dbList }), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
   }
 
   const seenNames = new Set(dbList.map((x) => x.name.toLowerCase()));

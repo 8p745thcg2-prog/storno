@@ -457,9 +457,15 @@
   }
 
   function render() {
-    if (!providers.length) return;
-    const list = filteredProviders();
     const grid = $('cards');
+    if (!providers.length) {
+      if ($('providers-count')) $('providers-count').textContent = 'Rasta buhalterių ir įmonių: 0';
+      if (grid) {
+        grid.innerHTML = '<div class="card"><p>Šiuo metu tvirtiname pirmuosius Storno buhalterius ir buhalterines įmones. Esate buhalteris? <a href="buhalteriams.html" style="text-decoration:underline">Prisijunkite be mėnesinio abonemento</a>.</p></div>';
+      }
+      return;
+    }
+    const list = filteredProviders();
     if ($('providers-count')) {
       $('providers-count').textContent = `Rasta buhalterių ir įmonių: ${list.length}`;
     }
@@ -641,6 +647,11 @@
         <span class="tag">${esc(p.tag)}</span>
       </div>`;
 
+    const offeredChips = OPTIONAL_SERVICES
+      .filter(([k]) => pr.rates && pr.rates[k] !== null && pr.rates[k] !== undefined)
+      .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${pr.rates[k] === 0 ? 'įskaičiuota' : eur(pr.rates[k])})</span>`)
+      .join('');
+
     modalBodyEl.innerHTML = `
       <div class="pm-stats">
         <span>★ <b>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</b> (${p.reviews || 0} atsiliepimai)</span>
@@ -664,6 +675,7 @@
           <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 1 darbo dieną.')}</p>
         </div>
       </div>
+      ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}
       <div class="pm-pricing-grid">
         <div class="pm-panel">
           <h4>Baziniai tarifai pagal veiklos formą</h4>
@@ -821,10 +833,10 @@
       const res = await fetch('/api/providers');
       if (res.ok) {
         const d = await res.json();
-        if (d && Array.isArray(d.providers) && d.providers.length) list = d.providers;
+        if (d && Array.isArray(d.providers)) list = d.providers;
       }
     } catch {}
-    if (!list) {
+    if (list === null) {
       try {
         const res2 = await fetch('data/providers.json');
         if (res2.ok) list = await res2.json();
