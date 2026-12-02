@@ -1,4 +1,4 @@
-import catalogProviders from '../../../data/providers.json' with { type: 'json' };
+import catalogProviders from '../../_lib/providers-catalog.js';
 import { sanitizePricing } from '../../_lib/pricing.js';
 
 // GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 + katalogo duomenys.

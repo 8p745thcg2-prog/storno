@@ -1,4 +1,4 @@
-import providers from '../../data/providers.json' with { type: 'json' };
+import providers from '../_lib/providers-catalog.js';
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
