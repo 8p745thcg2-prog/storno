@@ -66,6 +66,23 @@ assert.equal(itemizedSan.included.invoices, 0);
 const qItemized = calculateQuote(itemizedSan, { legalForm: 'UAB', vat: 'Taip', invoices: 10, bank: 10, employees: 0 });
 assert.equal(qItemized.monthly, 80 + 10 * 2 + 10 * 0.5);
 
+// 2c. PVM procentinis priedas (+20 % prie bazės ir operacijų)
+const pctSan = sanitizePricing({
+  model: 'itemized',
+  baseMode: 'uniform',
+  vatMode: 'percent',
+  vatPercent: 20,
+  minimum: 40,
+  baseByForm: { iv_no_vat: 50, mb_no_vat: 50, uab_no_vat: 50, ii_no_vat: 50, vsi_no_vat: 50 },
+  rates: { invoice: 2, bankImport: 0.5 },
+});
+assert.equal(pctSan.vatMode, 'percent');
+assert.equal(pctSan.vatPercent, 20);
+// Ne PVM: 50 + 20 + 5 = 75 €
+assert.equal(calculateQuote(pctSan, { legalForm: 'MB', vat: 'Ne', invoices: 10, bank: 10, employees: 0 }).monthly, 75);
+// Su PVM (+20 %): 75 * 1.2 = 90 €
+assert.equal(calculateQuote(pctSan, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 0 }).monthly, 90);
+
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));

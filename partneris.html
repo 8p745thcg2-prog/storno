@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=4">
+<link rel="stylesheet" href="assets/typography.css?v=5">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -187,41 +187,60 @@
             </label>
           </div>
 
-          <h3 style="margin:20px 0 10px" id="baseHeading">2. Bazinė mėnesio kaina ir PVM priemoka</h3>
+          <h3 style="margin:20px 0 10px" id="baseHeading">2. Bazinė mėnesio kaina (ne PVM mokėtojui)</h3>
           <div class="contract-choice-grid" style="margin-bottom:14px">
             <label class="contract-choice">
               <span><input type="radio" name="baseMode" value="uniform"><strong>Vienoda bazinė kaina visoms veiklos formoms</strong></span>
-              <span>Įvedate tik 1 bazinę kainą ir 1 PVM priemoką – taikoma IV, MB, UAB, IĮ ir VšĮ.</span>
+              <span>Įvedate tik 1 bazinę kainą – taikoma IV, MB, UAB, IĮ ir VšĮ.</span>
             </label>
             <label class="contract-choice">
               <span><input type="radio" name="baseMode" value="by_form" checked><strong>Skirtinga bazinė kaina pagal veiklos formą</strong></span>
-              <span>Atskiros bazinės kainos IV, MB, UAB, IĮ ir VšĮ + 1 bendra PVM priemoka.</span>
+              <span>Atskiros bazinės kainos IV, MB, UAB, IĮ ir VšĮ.</span>
             </label>
           </div>
 
-          <div class="fields cols-3" id="uniformBaseRow" hidden>
-            <div class="field"><label>Bazinė mėnesio kaina (ne PVM mokėtojui, €)<input name="uniform_base" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>PVM mokėtojui pridėti (+ € / mėn.)<input name="vat_addon_uniform" type="number" min="0" step="0.5" placeholder="Pvz. 25"></label></div>
-            <div class="field"><label>Minimalus mėn. mokestis (€)<input name="minimum_uniform" type="number" min="0" step="0.5"></label></div>
+          <div class="fields cols-2" id="uniformBaseRow" hidden>
+            <div class="field"><label>Bazinė mėnesio kaina visoms formoms (be PVM, €)<input name="uniform_base" type="number" min="0" step="0.5"></label></div>
           </div>
 
-          <div id="byFormBaseRow">
-            <div class="fields cols-5">
-              <div class="field"><label>IV bazė (€)<input name="bf_iv_no_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>MB bazė (€)<input name="bf_mb_no_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>UAB bazė (€)<input name="bf_uab_no_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>IĮ bazė (€)<input name="bf_ii_no_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>VšĮ bazė (€)<input name="bf_vsi_no_vat" type="number" min="0" step="0.5"></label></div>
+          <div class="fields cols-5" id="byFormBaseRow">
+            <div class="field"><label>IV bazė (€)<input name="bf_iv_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>MB bazė (€)<input name="bf_mb_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>UAB bazė (€)<input name="bf_uab_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>IĮ bazė (€)<input name="bf_ii_no_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="field"><label>VšĮ bazė (€)<input name="bf_vsi_no_vat" type="number" min="0" step="0.5"></label></div>
+          </div>
+
+          <div class="fields cols-3" style="margin-top:12px">
+            <div class="field"><label>Minimalus mėnesio mokestis (€)<input name="minimum" type="number" min="0" step="0.5"></label></div>
+          </div>
+
+          <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-subtle)">
+            <h3 style="margin:0 0 10px">Kaip skaičiuoti kainą, jei klientas yra PVM mokėtojas?</h3>
+            <div class="contract-choice-grid cols-3" style="margin-bottom:12px">
+              <label class="contract-choice">
+                <span><input type="radio" name="vatMode" value="fixed" checked><strong>Fiksuota priemoka (+ € / mėn.)</strong></span>
+                <span>Dažniausias būdas (FR0600 + i.SAF), pvz. +25 € prie bazinės kainos.</span>
+              </label>
+              <label class="contract-choice">
+                <span><input type="radio" name="vatMode" value="percent"><strong>Procentinis priedas (+ %)</strong></span>
+                <span>Pridedamas prie visos mėnesio kainos (bazės + operacijų), pvz. +20 %.</span>
+              </label>
+              <label class="contract-choice">
+                <span><input type="radio" name="vatMode" value="by_form"><strong>Atskiros kainos pagal formą</strong></span>
+                <span>Įvedate atskiras PVM kainas IV, MB, UAB, IĮ ir VšĮ.</span>
+              </label>
             </div>
-            <div class="fields cols-3" style="margin-top:12px">
-              <div class="field" id="sharedVatField"><label>PVM mokėtojui pridėti (+ € / mėn. prie visų formų)<input name="vat_addon" type="number" min="0" step="0.5" placeholder="Pvz. 25"></label></div>
-              <div class="field"><label>Minimalus mėn. mokestis (€)<input name="minimum" type="number" min="0" step="0.5"></label></div>
+
+            <div class="fields cols-3" id="vatFixedRow">
+              <div class="field"><label>PVM priemoka (+ € / mėn.)<input name="vat_addon" type="number" min="0" step="0.5" placeholder="Pvz. 25"></label></div>
             </div>
-            <label class="checkbox-row" style="margin-top:10px">
-              <input type="checkbox" name="custom_vat_by_form">
-              <span>Nurodyti PVM mokėtojų kainas atskirai kiekvienai veiklos formai</span>
-            </label>
-            <div class="fields cols-5" style="margin-top:10px" id="customVatRow" hidden>
+
+            <div class="fields cols-3" id="vatPercentRow" hidden>
+              <div class="field"><label>PVM priedas (+ % prie bazės ir operacijų)<input name="vat_percent" type="number" min="0" max="200" step="1" placeholder="Pvz. 20"></label></div>
+            </div>
+
+            <div class="fields cols-5" id="vatByFormRow" hidden>
               <div class="field"><label>IV (su PVM, €)<input name="bf_iv_vat" type="number" min="0" step="0.5"></label></div>
               <div class="field"><label>MB (su PVM, €)<input name="bf_mb_vat" type="number" min="0" step="0.5"></label></div>
               <div class="field"><label>UAB (su PVM, €)<input name="bf_uab_vat" type="number" min="0" step="0.5"></label></div>
@@ -380,6 +399,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=5" defer></script>
+<script src="assets/partneris.js?v=6" defer></script>
 </body>
 </html>

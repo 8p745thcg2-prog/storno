@@ -2193,6 +2193,10 @@ dialog::backdrop {
   margin: 14px 0;
 }
 
+.contract-choice-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .contract-choice {
   display: flex;
   flex-direction: column;
@@ -2619,6 +2623,7 @@ dialog::backdrop {
   .kpi-grid,
   .pricing-preview-bar,
   .contract-choice-grid,
+  .contract-choice-grid.cols-3,
   .pm-specs-grid,
   .pm-pricing-grid,
   .legal-toc ol {

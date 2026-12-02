@@ -60,11 +60,14 @@
       features: Array.isArray(p.features) ? p.features : [],
       pricing: {
         model: pr.model === 'itemized' ? 'itemized' : 'package',
+        vatMode: pr.vatMode === 'percent' || pr.vatMode === 'by_form' ? pr.vatMode : 'fixed',
+        vatAddon: Number(pr.vatAddon ?? 25),
+        vatPercent: Number(pr.vatPercent ?? 20),
         base: Number(pr.base ?? 90),
         minimum: Number(pr.minimum ?? 40),
         baseByForm: pr.baseByForm || {
-          iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120,
-          uab_no_vat: 110, uab_vat: 140, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
+          iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 115,
+          uab_no_vat: 110, uab_vat: 135, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
         },
         included: {
           invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
@@ -152,7 +155,8 @@
       ? { ...original, model: 'historical', included: { invoices: 0, bank: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 100 } }
       : original;
     const d = quoteData();
-    const formKey = baseFormKey($('type').value, $('vat').value);
+    const isVatPercent = !historyOnly() && $('vat').value === 'Taip' && t.vatMode === 'percent';
+    const formKey = baseFormKey($('type').value, isVatPercent ? 'Ne' : $('vat').value);
     const basePrice = !historyOnly() && formKey && Number.isFinite(t.baseByForm[formKey])
       ? t.baseByForm[formKey]
       : t.base;
@@ -160,7 +164,9 @@
     const baseLabel = historyOnly()
       ? 'Ankstesnio laikotarpio tvarkymo bazinis mokestis'
       : formKey
-        ? `Bazinis mokestis (${$('type').value}${$('vat').value === 'Taip' ? ', su PVM' : ', be PVM'})`
+        ? (isVatPercent
+            ? `Bazinis mokestis (${$('type').value})`
+            : `Bazinis mokestis (${$('type').value}${$('vat').value === 'Taip' ? ', su PVM' : ', be PVM'})`)
         : (t.model === 'package' ? 'Bazinė plano kaina' : 'Bazinis mokestis');
 
     const rows = [{ label: baseLabel, value: basePrice }];
@@ -190,6 +196,12 @@
       ['paidMember', 'MB narių išmokų apskaita'],
       ['svs', 'SVS Lietuvoje PVM priežiūra'],
     ].forEach(([key, label]) => add(key, label, t.rates[key]));
+
+    if (isVatPercent && t.vatPercent > 0) {
+      const beforeVat = rows.reduce((s, r) => s + r.value, 0);
+      const vatExtra = Math.round(beforeVat * (t.vatPercent / 100) * 100) / 100;
+      if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${t.vatPercent} %)`, value: vatExtra });
+    }
 
     const subtotal = rows.reduce((s, r) => s + r.value, 0);
     if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: t.minimum - subtotal });

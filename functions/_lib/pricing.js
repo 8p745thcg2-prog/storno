@@ -85,7 +85,9 @@ export function defaultPricing() {
   return {
     model: 'package',
     baseMode: 'by_form',
+    vatMode: 'fixed',
     vatAddon: 25,
+    vatPercent: 20,
     customVatByForm: false,
     base: 90,
     minimum: 40,
@@ -138,8 +140,17 @@ export function sanitizePricing(input) {
   ];
   const allSameDiff = diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
   const vatAddon = num(src.vatAddon, Math.max(0, diffs[0] || 25), 0, 50000);
-  const customVatByForm = typeof src.customVatByForm === 'boolean' ? src.customVatByForm : !allSameDiff;
-  return { model, baseMode, vatAddon, customVatByForm, base, minimum, baseByForm, included, rates, annual };
+  const vatPercent = num(src.vatPercent, 20, 0, 200);
+  let vatMode = 'fixed';
+  if (src.vatMode === 'fixed' || src.vatMode === 'percent' || src.vatMode === 'by_form') {
+    vatMode = src.vatMode;
+  } else if (typeof src.customVatByForm === 'boolean') {
+    vatMode = src.customVatByForm ? 'by_form' : 'fixed';
+  } else {
+    vatMode = allSameDiff ? 'fixed' : 'by_form';
+  }
+  const customVatByForm = vatMode === 'by_form';
+  return { model, baseMode, vatMode, vatAddon, vatPercent, customVatByForm, base, minimum, baseByForm, included, rates, annual };
 }
 
 export function baseFormKey(legalForm, vatStatus) {
@@ -155,7 +166,8 @@ export function baseFormKey(legalForm, vatStatus) {
 
 export function calculateQuote(pricingRaw, input = {}) {
   const p = sanitizePricing(pricingRaw);
-  const key = baseFormKey(input.legalForm, input.vat);
+  const isVatPercent = input.vat === 'Taip' && p.vatMode === 'percent';
+  const key = baseFormKey(input.legalForm, isVatPercent ? 'Ne' : input.vat);
   const basePrice = key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base;
   const invoices = Math.max(0, Number(input.invoices) || 0);
   const bank = Math.max(0, Number(input.bank) || 0);
@@ -171,6 +183,12 @@ export function calculateQuote(pricingRaw, input = {}) {
   add('Banko operacijos', bank, input.bankFormat === 'pdf' ? p.rates.bankPdf : p.rates.bankImport, p.included.bank);
   add('Darbuotojų apskaita', employees, p.rates.employee, p.included.employees);
   if (input.vat === 'SVS' && p.rates.svs > 0) rows.push({ label: 'SVS Lietuvoje PVM priežiūra', value: p.rates.svs });
+
+  if (isVatPercent && p.vatPercent > 0) {
+    const beforeVat = rows.reduce((sum, r) => sum + r.value, 0);
+    const vatExtra = Math.round(beforeVat * (p.vatPercent / 100) * 100) / 100;
+    if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${p.vatPercent} %)`, value: vatExtra });
+  }
 
   const subtotal = rows.reduce((sum, r) => sum + r.value, 0);
   if (subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: p.minimum - subtotal });
