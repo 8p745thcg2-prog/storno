@@ -30,9 +30,9 @@ export const STORNO_CALCULATOR_VARIABLES = {
     { key: 'iv_no_vat', label: 'Individuali veikla (be PVM)', unit: '€ / mėn.', defaultValue: 40 },
     { key: 'iv_vat', label: 'Individuali veikla (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 65 },
     { key: 'mb_no_vat', label: 'MB (be PVM)', unit: '€ / mėn.', defaultValue: 90 },
-    { key: 'mb_vat', label: 'MB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 120 },
+    { key: 'mb_vat', label: 'MB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 115 },
     { key: 'uab_no_vat', label: 'UAB (be PVM)', unit: '€ / mėn.', defaultValue: 110 },
-    { key: 'uab_vat', label: 'UAB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 140 },
+    { key: 'uab_vat', label: 'UAB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 135 },
     { key: 'ii_no_vat', label: 'IĮ (be PVM)', unit: '€ / mėn.', defaultValue: 75 },
     { key: 'ii_vat', label: 'IĮ (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 100 },
     { key: 'vsi_no_vat', label: 'VšĮ (be PVM)', unit: '€ / mėn.', defaultValue: 80 },
@@ -84,6 +84,9 @@ export function defaultPricing() {
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
   return {
     model: 'package',
+    baseMode: 'by_form',
+    vatAddon: 25,
+    customVatByForm: false,
     base: 90,
     minimum: 40,
     baseByForm,
@@ -121,7 +124,22 @@ export function sanitizePricing(input) {
   }
   const base = num(src.base, baseByForm.mb_no_vat || def.base, 0, 50000);
   const minimum = num(src.minimum, Math.min(baseByForm.iv_no_vat || 40, base), 0, 50000);
-  return { model, base, minimum, baseByForm, included, rates, annual };
+  const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat'].map((k) => baseByForm[k]);
+  const allSameNoVat = noVatVals.every((v) => v === noVatVals[0]);
+  const baseMode = src.baseMode === 'uniform' || src.baseMode === 'by_form'
+    ? src.baseMode
+    : (allSameNoVat ? 'uniform' : 'by_form');
+  const diffs = [
+    baseByForm.iv_vat - baseByForm.iv_no_vat,
+    baseByForm.mb_vat - baseByForm.mb_no_vat,
+    baseByForm.uab_vat - baseByForm.uab_no_vat,
+    baseByForm.ii_vat - baseByForm.ii_no_vat,
+    baseByForm.vsi_vat - baseByForm.vsi_no_vat,
+  ];
+  const allSameDiff = diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
+  const vatAddon = num(src.vatAddon, Math.max(0, diffs[0] || 25), 0, 50000);
+  const customVatByForm = typeof src.customVatByForm === 'boolean' ? src.customVatByForm : !allSameDiff;
+  return { model, baseMode, vatAddon, customVatByForm, base, minimum, baseByForm, included, rates, annual };
 }
 
 export function baseFormKey(legalForm, vatStatus) {

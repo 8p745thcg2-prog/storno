@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { b64encode, sha256Hex } from '../functions/_lib/crypto.js';
-import { calculateCommissionEur, calculateQuote } from '../functions/_lib/pricing.js';
+import { calculateCommissionEur, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
 import { onRequestPost as verify } from '../functions/api/partner/verify.js';
 import { onRequestGet as getProfile, onRequestPost as saveProfile } from '../functions/api/partner/profile.js';
@@ -42,6 +42,28 @@ assert.equal(qIv.commissionEur, 40);
 const qMbVat = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 1 });
 assert.equal(qMbVat.monthly, 120);
 assert.equal(qMbVat.commissionEur, 100);
+
+// 2b. Vienoda bazinė kaina, bendra PVM priemoka ir kainodaros modelis (package vs itemized)
+const defSan = sanitizePricing(defaultPricing());
+assert.equal(defSan.model, 'package');
+assert.equal(defSan.baseMode, 'by_form');
+assert.equal(defSan.vatAddon, 25);
+assert.equal(defSan.customVatByForm, false);
+
+const itemizedSan = sanitizePricing({
+  model: 'itemized',
+  baseMode: 'uniform',
+  vatAddon: 30,
+  customVatByForm: false,
+  baseByForm: { iv_no_vat: 50, iv_vat: 80, mb_no_vat: 50, mb_vat: 80, uab_no_vat: 50, uab_vat: 80, ii_no_vat: 50, ii_vat: 80, vsi_no_vat: 50, vsi_vat: 80 },
+  included: { invoices: 20, bank: 20, employees: 1 },
+  rates: { invoice: 2, bankImport: 0.5 },
+});
+assert.equal(itemizedSan.model, 'itemized');
+assert.equal(itemizedSan.baseMode, 'uniform');
+assert.equal(itemizedSan.included.invoices, 0);
+const qItemized = calculateQuote(itemizedSan, { legalForm: 'UAB', vat: 'Taip', invoices: 10, bank: 10, employees: 0 });
+assert.equal(qItemized.monthly, 80 + 10 * 2 + 10 * 0.5);
 
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
