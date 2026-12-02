@@ -157,7 +157,7 @@
       intrastat: yes('has-foreign') && $('intrastat') && $('intrastat').value === 'yes' ? 1 : 0,
       stock: yes('has-stock') && $('stock').value === 'Reikalinga' ? 1 : 0,
       stockSummary: yes('has-stock') && $('stock').value === 'Suvestinė' ? 1 : 0,
-      bankPayment: yes('has-extra') ? amount('bank-payments') : 0,
+      bankPayment: amount('bank-payments'),
       bClass: yes('has-extra') ? amount('b-class') : 0,
       access: yes('has-extra') ? amount('access') : 0,
       hr: yes('has-extra') ? amount('hr-docs') : 0,

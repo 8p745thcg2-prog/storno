@@ -469,7 +469,8 @@
   function syncOptionalRateStates() {
     var f = $('pricingForm');
     if (!f) return;
-    var activeCount = 0;
+    var activeInDetails = 0;
+    var totalInDetails = 0;
     OPTIONAL_RATE_KEYS.forEach(function (k) {
       var el = f.elements['rt_' + k];
       if (!el) return;
@@ -478,7 +479,10 @@
       var raw = String(el.value || '').trim();
       var isEmpty = raw === '';
       var isZero = !isEmpty && Number(raw) === 0;
-      if (!isEmpty) activeCount += 1;
+      if (el.closest('#extraRatesDetails')) {
+        totalInDetails += 1;
+        if (!isEmpty) activeInDetails += 1;
+      }
       if (row) {
         row.classList.toggle('is-off', isEmpty);
         row.classList.toggle('is-included', isZero);
@@ -497,7 +501,7 @@
       }
     });
     if ($('extraRatesCount')) {
-      $('extraRatesCount').textContent = '(teikiate ' + activeCount + ' iš ' + OPTIONAL_RATE_KEYS.length + ' · tuščia = neteikiu)';
+      $('extraRatesCount').textContent = '(teikiate ' + activeInDetails + ' iš ' + (totalInDetails || 16) + ' · tuščia = neteikiu)';
     }
 
     var oneOffCount = 0;

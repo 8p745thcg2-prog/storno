@@ -68,7 +68,7 @@
     <div id="formview" class="calc-form-panel">
       <form id="business" action="#resultview">
         <fieldset class="question-section">
-          <div class="fields cols-5">
+          <div class="fields">
             <div class="field">
               <label for="type">Veiklos forma</label>
               <select id="type">
@@ -111,10 +111,6 @@
                 <option value="Transportas">Transportas</option>
                 <option value="Kita">Kita</option>
               </select>
-            </div>
-            <div class="field" id="service-start-fields">
-              <label for="service-start">Paslaugų pradžios data *</label>
-              <input id="service-start" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: MMMM-MM-DD" required>
             </div>
           </div>
 
@@ -189,7 +185,7 @@
             </div>
           </div>
 
-          <div class="fields cols-5" style="margin-top:12px">
+          <div class="fields" style="margin-top:12px">
             <div class="field">
               <label for="purchases">Gaunamos sąskaitos / mėn.</label>
               <input id="purchases" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 10">
@@ -206,6 +202,9 @@
               <label for="employees">Darbuotojai (su vadovu)</label>
               <input id="employees" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 0">
             </div>
+          </div>
+
+          <div class="fields cols-3" style="margin-top:12px">
             <div class="field">
               <label for="bank-format">Banko išrašai</label>
               <select id="bank-format">
@@ -213,6 +212,14 @@
                 <option value="import">XML (importas)</option>
                 <option value="pdf">PDF</option>
               </select>
+            </div>
+            <div class="field">
+              <label for="bank-payments">Banko pavedimų suvedimas / mėn.</label>
+              <input id="bank-payments" type="number" min="0" max="1000000" step="1" placeholder="0 (jei vedate patys)">
+            </div>
+            <div class="field" id="service-start-fields">
+              <label for="service-start">Paslaugų pradžios data *</label>
+              <input id="service-start" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: MMMM-MM-DD" required>
             </div>
           </div>
 
@@ -288,11 +295,10 @@
 
                 <div class="branch">
                   <div class="field toggle-field">
-                    <label for="has-extra">Papildomos paslaugos (banko pavedimai, personalas, išmokos, ataskaitos)</label>
+                    <label for="has-extra">Papildomos paslaugos (personalas, išmokos, prieigos, ataskaitos)</label>
                     <label class="toggle-switch"><input type="checkbox" id="has-extra"><span class="toggle-slider" aria-hidden="true"></span></label>
                   </div>
                   <div class="branch-children hidden" data-branch="has-extra">
-                    <div class="field"><label for="bank-payments">Banko pavedimų suvedimas / mėn.</label><input id="bank-payments" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="b-class">Išmokos fiz. asmenims (nuoma, autorinės, pajamos natūra) / mėn.</label><input id="b-class" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="hr-docs">Personalo dok. (priėmimas, atleidimas, atostogos) / mėn.</label><input id="hr-docs" type="number" min="0" step="1" placeholder="0"></div>
                     <div class="field"><label for="access">Papildomos prieigos</label><input id="access" type="number" min="0" step="1" placeholder="0"></div>
@@ -496,6 +502,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>
