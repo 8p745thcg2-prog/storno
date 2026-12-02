@@ -1,12 +1,11 @@
 name: Cloudflare Setup & Preview Deploy
 
 on:
+  push:
+    branches:
+      - work-dev
+      - dev
   workflow_dispatch:
-    inputs:
-      deploy_branch:
-        description: Branch name to deploy as preview (never main)
-        required: false
-        default: work-dev
 
 jobs:
   setup-and-deploy:
@@ -32,7 +31,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          BRANCH="${{ inputs.deploy_branch || 'work-dev' }}"
+          BRANCH="${GITHUB_REF_NAME:-work-dev}"
           if [ "$BRANCH" = "main" ]; then
             echo "Refusing to deploy main from preview workflow"
             exit 1
