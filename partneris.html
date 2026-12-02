@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=5">
+<link rel="stylesheet" href="assets/typography.css?v=6">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -175,156 +175,164 @@
         <div class="pricing-preview-bar" id="pricingPreviewBar"></div>
 
         <form id="pricingForm">
-          <h3 style="margin:18px 0 10px">1. Pasirinkite kainodaros modelį</h3>
-          <div class="contract-choice-grid" style="margin-bottom:16px">
-            <label class="contract-choice">
-              <span><input type="radio" name="model" value="package" checked><strong>Bazinė kaina su įskaičiuotais kiekiais</strong></span>
-              <span>Nurodote bazinę mėnesio kainą, kiek sąskaitų / operacijų į ją įeina ir įkainius viršijus limitą.</span>
+          <div class="pricing-step">
+            <h3>1. Pasirinkite kainodaros modelį</h3>
+            <div class="contract-choice-grid" style="margin:0">
+              <label class="contract-choice">
+                <span><input type="radio" name="model" value="package" checked><strong>Bazinė kaina su įskaičiuotais kiekiais</strong></span>
+                <span>Nurodote bazinę mėnesio kainą, kiek sąskaitų / operacijų į ją įeina ir įkainius viršijus limitą.</span>
+              </label>
+              <label class="contract-choice">
+                <span><input type="radio" name="model" value="itemized"><strong>Pagal operacijas (bazė + kiekviena operacija)</strong></span>
+                <span>Nurodote bazinį / minimalų mėnesio mokestį ir įkainį už kiekvieną sąskaitą, banko operaciją bei darbuotoją.</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="pricing-step">
+            <h3 id="baseHeading">2. Bazinė mėnesio kaina (ne PVM mokėtojui)</h3>
+            <div class="contract-choice-grid" style="margin:0 0 14px">
+              <label class="contract-choice">
+                <span><input type="radio" name="baseMode" value="uniform"><strong>Vienoda bazinė kaina visoms veiklos formoms</strong></span>
+                <span>Įvedate tik 1 bazinę kainą – taikoma IV, MB, UAB, IĮ ir VšĮ.</span>
+              </label>
+              <label class="contract-choice">
+                <span><input type="radio" name="baseMode" value="by_form" checked><strong>Skirtinga bazinė kaina pagal veiklos formą</strong></span>
+                <span>Atskiros bazinės kainos IV, MB, UAB, IĮ ir VšĮ.</span>
+              </label>
+            </div>
+
+            <div class="rate-list" id="uniformBaseRow" hidden>
+              <label class="rate-row"><span class="rate-label">Bazinė kaina visoms formoms (be PVM)</span><span class="rate-control"><input name="uniform_base" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+            </div>
+
+            <div class="rate-list" id="byFormBaseRow">
+              <label class="rate-row"><span class="rate-label">Individuali veikla (IV) bazė</span><span class="rate-control"><input name="bf_iv_no_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Mažoji bendrija (MB) bazė</span><span class="rate-control"><input name="bf_mb_no_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">UAB bazė</span><span class="rate-control"><input name="bf_uab_no_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Individuali įmonė (IĮ) bazė</span><span class="rate-control"><input name="bf_ii_no_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">VšĮ bazė</span><span class="rate-control"><input name="bf_vsi_no_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+            </div>
+
+            <div class="rate-list" style="margin-top:8px">
+              <label class="rate-row"><span class="rate-label">Minimalus mėnesio mokestis</span><span class="rate-control"><input name="minimum" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+            </div>
+
+            <div class="pricing-subblock">
+              <h3>Kaip skaičiuoti kainą, jei klientas yra PVM mokėtojas?</h3>
+              <div class="contract-choice-grid cols-3" style="margin:0 0 12px">
+                <label class="contract-choice">
+                  <span><input type="radio" name="vatMode" value="fixed" checked><strong>Fiksuota priemoka (+ € / mėn.)</strong></span>
+                  <span>Dažniausias būdas (FR0600 + i.SAF), pvz. +25 € prie bazinės kainos.</span>
+                </label>
+                <label class="contract-choice">
+                  <span><input type="radio" name="vatMode" value="percent"><strong>Procentinis priedas (+ %)</strong></span>
+                  <span>Pridedamas prie visos mėnesio kainos (bazės + operacijų), pvz. +20 %.</span>
+                </label>
+                <label class="contract-choice">
+                  <span><input type="radio" name="vatMode" value="by_form"><strong>Atskiros kainos pagal formą</strong></span>
+                  <span>Įvedate atskiras PVM kainas IV, MB, UAB, IĮ ir VšĮ.</span>
+                </label>
+              </div>
+
+              <div class="rate-list" id="vatFixedRow">
+                <label class="rate-row"><span class="rate-label">PVM mokėtojo priemoka prie bazės</span><span class="rate-control"><input name="vat_addon" type="number" min="0" step="0.5" placeholder="25"><span class="rate-unit">+ €/mėn.</span></span></label>
+              </div>
+
+              <div class="rate-list" id="vatPercentRow" hidden>
+                <label class="rate-row"><span class="rate-label">PVM priedas prie bazės ir operacijų</span><span class="rate-control"><input name="vat_percent" type="number" min="0" max="200" step="1" placeholder="20"><span class="rate-unit">+ %</span></span></label>
+              </div>
+
+              <div class="rate-list" id="vatByFormRow" hidden>
+                <label class="rate-row"><span class="rate-label">IV (PVM mokėtojas)</span><span class="rate-control"><input name="bf_iv_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">MB (PVM mokėtojas)</span><span class="rate-control"><input name="bf_mb_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">UAB (PVM mokėtojas)</span><span class="rate-control"><input name="bf_uab_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">IĮ (PVM mokėtojas)</span><span class="rate-control"><input name="bf_ii_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">VšĮ (PVM mokėtojas)</span><span class="rate-control"><input name="bf_vsi_vat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              </div>
+            </div>
+
+            <div class="pricing-subblock" id="includedBlock">
+              <h3>Į bazinę kainą įskaičiuoti kiekiai</h3>
+              <div class="contract-choice-grid" style="margin:0 0 12px">
+                <label class="contract-choice">
+                  <span><input type="radio" name="includedMode" value="split" checked><strong>Atskiri kiekiai (pirkimai / pardavimai / bankas)</strong></span>
+                  <span>Kiekvienai dokumentų rūšiai nurodote atskirą įskaičiuotą kiekį ir įkainį.</span>
+                </label>
+                <label class="contract-choice">
+                  <span><input type="radio" name="includedMode" value="combined"><strong>Bendras operacijų limitas (viskas kartu)</strong></span>
+                  <span>Pvz., iki 50 operacijų kartu (pirkimai + pardavimai + bankas) ir vienas įkainis virš limito.</span>
+                </label>
+              </div>
+              <div class="rate-list" id="incSplitRow">
+                <label class="rate-row"><span class="rate-label">Įskaičiuota pirkimo sąskaitų</span><span class="rate-control"><input name="inc_purchases" type="number" min="0" step="1"><span class="rate-unit">vnt./mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Įskaičiuota pardavimo sąskaitų</span><span class="rate-control"><input name="inc_sales" type="number" min="0" step="1"><span class="rate-unit">vnt./mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Įskaičiuota banko operacijų</span><span class="rate-control"><input name="inc_bank" type="number" min="0" step="1"><span class="rate-unit">vnt./mėn.</span></span></label>
+              </div>
+              <div class="rate-list" id="incCombinedRow" hidden>
+                <label class="rate-row"><span class="rate-label">Įskaičiuota operacijų kartu (pirkimai + pardavimai + bankas)</span><span class="rate-control"><input name="inc_totalOps" type="number" min="0" step="1"><span class="rate-unit">vnt./mėn.</span></span></label>
+              </div>
+              <div class="rate-list" style="margin-top:8px">
+                <label class="rate-row"><span class="rate-label">Įskaičiuota darbuotojų</span><span class="rate-control"><input name="inc_employees" type="number" min="0" step="1"><span class="rate-unit">asm.</span></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="pricing-step">
+            <h3 id="opsHeading">3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)</h3>
+            <div class="rate-list" id="opsSplitRow">
+              <label class="rate-row"><span class="rate-label">Pirkimo sąskaita</span><span class="rate-control"><input name="rt_purchaseInvoice" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Pardavimo sąskaita</span><span class="rate-control"><input name="rt_saleInvoice" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Banko operacija (XML importas)</span><span class="rate-control"><input name="rt_bankImport" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Banko operacija (PDF išrašas)</span><span class="rate-control"><input name="rt_bankPdf" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+            </div>
+            <div class="rate-list" id="opsCombinedRow" hidden>
+              <label class="rate-row"><span class="rate-label">Papildoma operacija virš bendro limito</span><span class="rate-control"><input name="rt_extraOp" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+            </div>
+            <div class="rate-list" style="margin-top:8px">
+              <label class="rate-row"><span class="rate-label">Darbuotojo apskaita</span><span class="rate-control"><input name="rt_employee" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">MB nario išmokų apskaita</span><span class="rate-control"><input name="rt_paidMember" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Papildomi darbai / konsultacijos</span><span class="rate-control"><input name="rt_hourly" type="number" min="0" step="1"><span class="rate-unit">€/val.</span></span></label>
+            </div>
+          </div>
+
+          <div class="pricing-step">
+            <h3>4. Metinės deklaracijos ir finansinės ataskaitos</h3>
+            <label class="checkbox-row" style="margin-bottom:12px">
+              <input type="checkbox" name="ann_included">
+              <span>Metinės deklaracijos ir ataskaitos įskaičiuotos į mėnesio mokestį (atskiro mokesčio nėra)</span>
             </label>
-            <label class="contract-choice">
-              <span><input type="radio" name="model" value="itemized"><strong>Pagal operacijas (bazė + kiekviena operacija)</strong></span>
-              <span>Nurodote bazinį / minimalų mėnesio mokestį ir įkainį už kiekvieną sąskaitą, banko operaciją bei darbuotoją.</span>
-            </label>
-          </div>
-
-          <h3 style="margin:20px 0 10px" id="baseHeading">2. Bazinė mėnesio kaina (ne PVM mokėtojui)</h3>
-          <div class="contract-choice-grid" style="margin-bottom:14px">
-            <label class="contract-choice">
-              <span><input type="radio" name="baseMode" value="uniform"><strong>Vienoda bazinė kaina visoms veiklos formoms</strong></span>
-              <span>Įvedate tik 1 bazinę kainą – taikoma IV, MB, UAB, IĮ ir VšĮ.</span>
-            </label>
-            <label class="contract-choice">
-              <span><input type="radio" name="baseMode" value="by_form" checked><strong>Skirtinga bazinė kaina pagal veiklos formą</strong></span>
-              <span>Atskiros bazinės kainos IV, MB, UAB, IĮ ir VšĮ.</span>
-            </label>
-          </div>
-
-          <div class="fields cols-2" id="uniformBaseRow" hidden>
-            <div class="field"><label>Bazinė mėnesio kaina visoms formoms (be PVM, €)<input name="uniform_base" type="number" min="0" step="0.5"></label></div>
-          </div>
-
-          <div class="fields cols-5" id="byFormBaseRow">
-            <div class="field"><label>IV bazė (€)<input name="bf_iv_no_vat" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>MB bazė (€)<input name="bf_mb_no_vat" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>UAB bazė (€)<input name="bf_uab_no_vat" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>IĮ bazė (€)<input name="bf_ii_no_vat" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>VšĮ bazė (€)<input name="bf_vsi_no_vat" type="number" min="0" step="0.5"></label></div>
-          </div>
-
-          <div class="fields cols-3" style="margin-top:12px">
-            <div class="field"><label>Minimalus mėnesio mokestis (€)<input name="minimum" type="number" min="0" step="0.5"></label></div>
-          </div>
-
-          <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-subtle)">
-            <h3 style="margin:0 0 10px">Kaip skaičiuoti kainą, jei klientas yra PVM mokėtojas?</h3>
-            <div class="contract-choice-grid cols-3" style="margin-bottom:12px">
-              <label class="contract-choice">
-                <span><input type="radio" name="vatMode" value="fixed" checked><strong>Fiksuota priemoka (+ € / mėn.)</strong></span>
-                <span>Dažniausias būdas (FR0600 + i.SAF), pvz. +25 € prie bazinės kainos.</span>
-              </label>
-              <label class="contract-choice">
-                <span><input type="radio" name="vatMode" value="percent"><strong>Procentinis priedas (+ %)</strong></span>
-                <span>Pridedamas prie visos mėnesio kainos (bazės + operacijų), pvz. +20 %.</span>
-              </label>
-              <label class="contract-choice">
-                <span><input type="radio" name="vatMode" value="by_form"><strong>Atskiros kainos pagal formą</strong></span>
-                <span>Įvedate atskiras PVM kainas IV, MB, UAB, IĮ ir VšĮ.</span>
-              </label>
-            </div>
-
-            <div class="fields cols-3" id="vatFixedRow">
-              <div class="field"><label>PVM priemoka (+ € / mėn.)<input name="vat_addon" type="number" min="0" step="0.5" placeholder="Pvz. 25"></label></div>
-            </div>
-
-            <div class="fields cols-3" id="vatPercentRow" hidden>
-              <div class="field"><label>PVM priedas (+ % prie bazės ir operacijų)<input name="vat_percent" type="number" min="0" max="200" step="1" placeholder="Pvz. 20"></label></div>
-            </div>
-
-            <div class="fields cols-5" id="vatByFormRow" hidden>
-              <div class="field"><label>IV (su PVM, €)<input name="bf_iv_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>MB (su PVM, €)<input name="bf_mb_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>UAB (su PVM, €)<input name="bf_uab_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>IĮ (su PVM, €)<input name="bf_ii_vat" type="number" min="0" step="0.5"></label></div>
-              <div class="field"><label>VšĮ (su PVM, €)<input name="bf_vsi_vat" type="number" min="0" step="0.5"></label></div>
+            <div class="rate-list" id="annualRatesRow">
+              <label class="rate-row"><span class="rate-label">Metinė deklaracija IV (GPM311)</span><span class="rate-control"><input name="ann_iv_base" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+              <label class="rate-row"><span class="rate-label">Metinės ataskaitos įmonėms (MB / UAB / IĮ / VšĮ)</span><span class="rate-control"><input name="ann_base" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+              <label class="rate-row"><span class="rate-label">MB nario metinės paslaugos</span><span class="rate-control"><input name="ann_member" type="number" min="0" step="0.5"><span class="rate-unit">€/asm.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Darbuotojo metinės paslaugos</span><span class="rate-control"><input name="ann_employee" type="number" min="0" step="0.5"><span class="rate-unit">€/asm.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Ilgalaikio turto metinės paslaugos</span><span class="rate-control"><input name="ann_asset" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+              <label class="rate-row"><span class="rate-label">Transporto metinės paslaugos</span><span class="rate-control"><input name="ann_vehicle" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
             </div>
           </div>
 
-          <div id="includedBlock" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-subtle)">
-            <h3 style="margin:0 0 10px">Į bazinę kainą įskaičiuoti kiekiai</h3>
-            <div class="contract-choice-grid" style="margin-bottom:12px">
-              <label class="contract-choice">
-                <span><input type="radio" name="includedMode" value="split" checked><strong>Atskiri kiekiai (pirkimai / pardavimai / bankas)</strong></span>
-                <span>Kiekvienai dokumentų rūšiai nurodote atskirą įskaičiuotą kiekį ir įkainį.</span>
-              </label>
-              <label class="contract-choice">
-                <span><input type="radio" name="includedMode" value="combined"><strong>Bendras operacijų limitas (viskas kartu)</strong></span>
-                <span>Pvz., iki 50 operacijų kartu (pirkimai + pardavimai + bankas) ir vienas įkainis virš limito.</span>
-              </label>
-            </div>
-            <div class="fields cols-3" id="incSplitRow">
-              <div class="field"><label>Įskaičiuota pirkimo sąskaitų (vnt. / mėn.)<input name="inc_purchases" type="number" min="0" step="1"></label></div>
-              <div class="field"><label>Įskaičiuota pardavimo sąskaitų (vnt. / mėn.)<input name="inc_sales" type="number" min="0" step="1"></label></div>
-              <div class="field"><label>Įskaičiuota banko op. (vnt. / mėn.)<input name="inc_bank" type="number" min="0" step="1"></label></div>
-            </div>
-            <div class="fields cols-2" id="incCombinedRow" hidden>
-              <div class="field"><label>Įskaičiuota operacijų kartu (pirkimai + pardavimai + bankas, vnt. / mėn.)<input name="inc_totalOps" type="number" min="0" step="1"></label></div>
-            </div>
-            <div class="fields cols-3" style="margin-top:12px">
-              <div class="field"><label>Įskaičiuota darbuotojų<input name="inc_employees" type="number" min="0" step="1"></label></div>
-            </div>
-          </div>
-
-          <h3 style="margin:22px 0 10px" id="opsHeading">3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)</h3>
-          <div class="fields cols-2" id="opsSplitRow">
-            <div class="field"><label>Pirkimo sąskaita (€/vnt.)<input name="rt_purchaseInvoice" type="number" min="0" step="0.05"></label></div>
-            <div class="field"><label>Pardavimo sąskaita (€/vnt.)<input name="rt_saleInvoice" type="number" min="0" step="0.05"></label></div>
-            <div class="field"><label>Banko op. XML (€/vnt.)<input name="rt_bankImport" type="number" min="0" step="0.05"></label></div>
-            <div class="field"><label>Banko op. PDF (€/vnt.)<input name="rt_bankPdf" type="number" min="0" step="0.05"></label></div>
-          </div>
-          <div class="fields cols-3" id="opsCombinedRow" hidden>
-            <div class="field"><label>Papildoma operacija virš bendro limito (€/vnt.)<input name="rt_extraOp" type="number" min="0" step="0.05"></label></div>
-          </div>
-          <div class="fields cols-3" style="margin-top:12px">
-            <div class="field"><label>Darbuotojas (€/mėn.)<input name="rt_employee" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>MB nario išmokos (€/mėn.)<input name="rt_paidMember" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>Papildomi darbai / konsultacijos (€/val.)<input name="rt_hourly" type="number" min="0" step="1"></label></div>
-          </div>
-
-          <h3 style="margin:22px 0 10px">4. Metinės deklaracijos ir finansinės ataskaitos</h3>
-          <label class="checkbox-row" style="margin-bottom:10px">
-            <input type="checkbox" name="ann_included">
-            <span>Metinės deklaracijos ir ataskaitos įskaičiuotos į mėnesio mokestį (atskiro mokesčio nėra)</span>
-          </label>
-          <div class="fields cols-3" id="annualRatesRow">
-            <div class="field"><label>Metinė deklaracija IV (GPM311, €)<input name="ann_iv_base" type="number" min="0" step="1"></label></div>
-            <div class="field"><label>Metinės ataskaitos įmonėms (MB/UAB/IĮ/VšĮ, €)<input name="ann_base" type="number" min="0" step="1"></label></div>
-            <div class="field"><label>MB narys (€ / asm.)<input name="ann_member" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>Darbuotojas (€ / asm.)<input name="ann_employee" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>Ilgalaikis turtas (€ / vnt.)<input name="ann_asset" type="number" min="0" step="0.5"></label></div>
-            <div class="field"><label>Transportas (€ / vnt.)<input name="ann_vehicle" type="number" min="0" step="0.5"></label></div>
-          </div>
-
-          <details class="calc-more" style="margin-top:18px">
+          <details class="calc-more" style="margin-top:16px">
             <summary>Kiti papildomų paslaugų įkainiai (17 laukų: SVS, kasa, suminė/kiekinė prekių apskaita, banko pavedimai, Intrastat, OSS, ataskaitos)</summary>
             <div class="calc-more-body">
-              <div class="fields cols-5">
-                <div class="field"><label>SVS PVM priežiūra (€/mėn.)<input name="rt_svs" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Kasos orderis (€/vnt.)<input name="rt_cash" type="number" min="0" step="0.05"></label></div>
-                <div class="field"><label>Kasos aparatas (€/vnt.)<input name="rt_register" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Ilgalaikis turtas (€/vnt.)<input name="rt_asset" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Kuro apskaita (€/auto)<input name="rt_vehicle" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Komandiruotė (€/vnt.)<input name="rt_trip" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Priemoka už sąskaitą ne EUR (+€/vnt.)<input name="rt_fx" type="number" min="0" step="0.1"></label></div>
-                <div class="field"><label>ES pardavimų dek. (€/mėn.)<input name="rt_euReport" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>OSS / IOSS (€/mėn.)<input name="rt_oss" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Intrastat ataskaita (€/mėn.)<input name="rt_intrastat" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Suminė prekių apskaita (€/mėn.)<input name="rt_stockSummary" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Kiekinė prekių apskaita (€/mėn.)<input name="rt_stock" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Bankinis pavedimas (€/vnt.)<input name="rt_bankPayment" type="number" min="0" step="0.1"></label></div>
-                <div class="field"><label>Išmokos fiz. asmenims / pajamos natūra (€/vnt.)<input name="rt_bClass" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Papildoma prieiga (€/mėn.)<input name="rt_access" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Personalo dok. (priėmimas/atleidimas/atostogos, €/vnt.)<input name="rt_hr" type="number" min="0" step="0.5"></label></div>
-                <div class="field"><label>Valdymo ataskaita (€/vnt.)<input name="rt_report" type="number" min="0" step="0.5"></label></div>
+              <div class="rate-list">
+                <label class="rate-row"><span class="rate-label">SVS PVM priežiūra</span><span class="rate-control"><input name="rt_svs" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Kasos pajamų / išlaidų orderis</span><span class="rate-control"><input name="rt_cash" type="number" min="0" step="0.05"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Kasos aparato priežiūra</span><span class="rate-control"><input name="rt_register" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Ilgalaikio turto vienetas</span><span class="rate-control"><input name="rt_asset" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Kuro apskaita</span><span class="rate-control"><input name="rt_vehicle" type="number" min="0" step="0.5"><span class="rate-unit">€/auto</span></span></label>
+                <label class="rate-row"><span class="rate-label">Komandiruotės apskaita</span><span class="rate-control"><input name="rt_trip" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Priemoka už sąskaitą ne EUR</span><span class="rate-control"><input name="rt_fx" type="number" min="0" step="0.1"><span class="rate-unit">+ €/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">ES pardavimų deklaravimas (FR0564)</span><span class="rate-control"><input name="rt_euReport" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">OSS / IOSS deklaravimas</span><span class="rate-control"><input name="rt_oss" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Intrastat ataskaita</span><span class="rate-control"><input name="rt_intrastat" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Suminė prekių apskaita</span><span class="rate-control"><input name="rt_stockSummary" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Kiekinė prekių apskaita</span><span class="rate-control"><input name="rt_stock" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Bankinio pavedimo suvedimas</span><span class="rate-control"><input name="rt_bankPayment" type="number" min="0" step="0.1"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Išmokos fiz. asmenims / pajamos natūra</span><span class="rate-control"><input name="rt_bClass" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Papildoma apskaitos programos prieiga</span><span class="rate-control"><input name="rt_access" type="number" min="0" step="0.5"><span class="rate-unit">€/mėn.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Personalo dok. (priėmimas / atleidimas / atostogos)</span><span class="rate-control"><input name="rt_hr" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
+                <label class="rate-row"><span class="rate-label">Papildoma valdymo ataskaita</span><span class="rate-control"><input name="rt_report" type="number" min="0" step="0.5"><span class="rate-unit">€/vnt.</span></span></label>
               </div>
             </div>
           </details>
@@ -332,11 +340,11 @@
           <details class="calc-more" style="margin-top:12px">
             <summary>Vienkartinių darbų kainoraštis (rodomas profilyje ir sutartyje, mėnesinės kainos nekeičia)</summary>
             <div class="calc-more-body">
-              <div class="fields cols-2">
-                <div class="field"><label>Darbuotojo priėmimas / atleidimas su dokumentais (€)<input name="oo_hireFire" type="number" min="0" step="1"></label></div>
-                <div class="field"><label>Tarpinis balansas ir pelno (nuostolių) ataskaita (€)<input name="oo_interimReport" type="number" min="0" step="1"></label></div>
-                <div class="field"><label>Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600, €)<input name="oo_extraDeclaration" type="number" min="0" step="1"></label></div>
-                <div class="field"><label>Sutarties ar įsakymo paruošimas (€)<input name="oo_docPrep" type="number" min="0" step="1"></label></div>
+              <div class="rate-list">
+                <label class="rate-row"><span class="rate-label">Darbuotojo priėmimas / atleidimas su dokumentais</span><span class="rate-control"><input name="oo_hireFire" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label">Tarpinis balansas ir pelno (nuostolių) ataskaita</span><span class="rate-control"><input name="oo_interimReport" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label">Papildoma / tikslinama deklaracija (NT, tarša, FR0600)</span><span class="rate-control"><input name="oo_extraDeclaration" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
+                <label class="rate-row"><span class="rate-label">Sutarties ar įsakymo paruošimas</span><span class="rate-control"><input name="oo_docPrep" type="number" min="0" step="1"><span class="rate-unit">€</span></span></label>
               </div>
             </div>
           </details>
