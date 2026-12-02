@@ -51,9 +51,10 @@ function unauthorized() {
 
 function checkTestAccess(request, env) {
   if (env.APP_ENV === 'production') return null;
-  if (env.APP_ENV !== 'test' || !env.TEST_ACCESS_PASSWORD) {
+  if (env.APP_ENV !== 'test') {
     return new Response('Testinė aplinka nesukonfigūruota.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
+  if (!env.TEST_ACCESS_PASSWORD) return null;
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Basic ')) return unauthorized();
   let decoded = '';
