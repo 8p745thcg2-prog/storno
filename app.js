@@ -20,14 +20,9 @@
   let selectedProviderId = null;
   let hasQuote = false;
 
-  const historyOnly = () => $('situation').value === 'history';
-  const hasPast = () => ['backlog', 'self', 'history'].includes($('situation').value);
-  const mixedPast = () => ['self'].includes($('situation').value);
-  const historicalYears = () => {
-    const a = $('backlog-from').value;
-    const b = $('backlog-to').value;
-    return a && b && b >= a ? Number(b.slice(0, 4)) - Number(a.slice(0, 4)) + 1 : 1;
-  };
+  const historyOnly = () => false;
+  const hasPast = () => $('situation').value === 'backlog';
+  const historicalYears = () => 1;
 
   function calculateCommissionEur(monthlyFee) {
     const n = Number(monthlyFee);
@@ -311,9 +306,7 @@
     const notes = [];
     if (yes('has-vehicles')) notes.push('Specialių deklaracijų poreikis derinamas atskirai.');
     if (hasPast()) {
-      notes.push('Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai su pasirinkta kompanija.');
-    } else if ($('situation').value && $('situation').value !== 'new') {
-      notes.push('Apskaitos perėmimo darbai derinami atskirai su pasirinkta kompanija.');
+      notes.push('Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai su pasirinkta buhalterine kompanija.');
     }
     if (['Gamyba', 'Kita'].includes($('industry').value)) notes.push('Nestandartinių darbų apimtis derinama atskirai.');
     return notes;
