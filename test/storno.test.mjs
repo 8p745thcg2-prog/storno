@@ -83,6 +83,20 @@ assert.equal(calculateQuote(pctSan, { legalForm: 'MB', vat: 'Ne', invoices: 10, 
 // Su PVM (+20 %): 75 * 1.2 = 90 €
 assert.equal(calculateQuote(pctSan, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 0 }).monthly, 90);
 
+// 2d. Skirtingi pirkimo ir pardavimo sąskaitų kiekiai bei įkainiai
+const splitSan = sanitizePricing({
+  model: 'package',
+  baseMode: 'uniform',
+  vatMode: 'fixed',
+  vatAddon: 20,
+  minimum: 40,
+  baseByForm: { iv_no_vat: 60, mb_no_vat: 60, uab_no_vat: 60, ii_no_vat: 60, vsi_no_vat: 60 },
+  included: { purchases: 5, sales: 10, bank: 20, employees: 1 },
+  rates: { purchaseInvoice: 2.0, saleInvoice: 0.8 },
+});
+// 15 pirkimų (10 apmokestinamų * 2 € = 20 €) + 20 pardavimų (10 apmokestinamų * 0.8 € = 8 €) + 60 € bazė = 88 €
+assert.equal(calculateQuote(splitSan, { legalForm: 'MB', vat: 'Ne', purchases: 15, sales: 20, bank: 10, employees: 0 }).monthly, 88);
+
 // 3. Pilnas buhalterio registracijos, administratoriaus tvirtinimo, pasirašymo ir komisinio atrakinimo ciklas
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));

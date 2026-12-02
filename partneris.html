@@ -251,16 +251,18 @@
 
           <div id="includedBlock" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-subtle)">
             <h3 style="margin:0 0 10px">Į bazinę kainą įskaičiuoti kiekiai</h3>
-            <div class="fields cols-3">
-              <div class="field"><label>Įskaičiuota sąskaitų (vnt. / mėn.)<input name="inc_invoices" type="number" min="0" step="1"></label></div>
+            <div class="fields cols-2">
+              <div class="field"><label>Įskaičiuota pirkimo sąskaitų (vnt. / mėn.)<input name="inc_purchases" type="number" min="0" step="1"></label></div>
+              <div class="field"><label>Įskaičiuota pardavimo sąskaitų (vnt. / mėn.)<input name="inc_sales" type="number" min="0" step="1"></label></div>
               <div class="field"><label>Įskaičiuota banko op. (vnt. / mėn.)<input name="inc_bank" type="number" min="0" step="1"></label></div>
               <div class="field"><label>Įskaičiuota darbuotojų<input name="inc_employees" type="number" min="0" step="1"></label></div>
             </div>
           </div>
 
           <h3 style="margin:22px 0 10px" id="opsHeading">3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)</h3>
-          <div class="fields cols-5">
-            <div class="field"><label>Sąskaita (€/vnt.)<input name="rt_invoice" type="number" min="0" step="0.05"></label></div>
+          <div class="fields cols-3">
+            <div class="field"><label>Pirkimo sąskaita (€/vnt.)<input name="rt_purchaseInvoice" type="number" min="0" step="0.05"></label></div>
+            <div class="field"><label>Pardavimo sąskaita (€/vnt.)<input name="rt_saleInvoice" type="number" min="0" step="0.05"></label></div>
             <div class="field"><label>Banko op. XML (€/vnt.)<input name="rt_bankImport" type="number" min="0" step="0.05"></label></div>
             <div class="field"><label>Banko op. PDF (€/vnt.)<input name="rt_bankPdf" type="number" min="0" step="0.05"></label></div>
             <div class="field"><label>Darbuotojas (€/mėn.)<input name="rt_employee" type="number" min="0" step="0.5"></label></div>
@@ -281,7 +283,7 @@
           </div>
 
           <details class="calc-more" style="margin-top:18px">
-            <summary>Papildomų paslaugų įkainiai (kasa, sandėlis, transportas, užsienis / OSS, ataskaitos) – keiskite tik jei aktualu</summary>
+            <summary>Kiti papildomų paslaugų įkainiai (14 laukų: SVS, kasa, sandėlis, transportas, užsienis / OSS, ataskaitos)</summary>
             <div class="calc-more-body">
               <div class="fields cols-5">
                 <div class="field"><label>SVS PVM priežiūra (€/mėn.)<input name="rt_svs" type="number" min="0" step="0.5"></label></div>
@@ -399,6 +401,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=6" defer></script>
+<script src="assets/partneris.js?v=7" defer></script>
 </body>
 </html>

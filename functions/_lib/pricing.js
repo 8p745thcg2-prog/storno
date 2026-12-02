@@ -39,12 +39,14 @@ export const STORNO_CALCULATOR_VARIABLES = {
     { key: 'vsi_vat', label: 'VšĮ (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 105 },
   ],
   included: [
-    { key: 'invoices', label: 'Į bazę įskaičiuota sąskaitų', unit: 'vnt. / mėn.', defaultValue: 15 },
+    { key: 'purchases', label: 'Į bazę įskaičiuota pirkimo sąskaitų', unit: 'vnt. / mėn.', defaultValue: 10 },
+    { key: 'sales', label: 'Į bazę įskaičiuota pardavimo sąskaitų', unit: 'vnt. / mėn.', defaultValue: 10 },
     { key: 'bank', label: 'Į bazę įskaičiuota banko operacijų', unit: 'vnt. / mėn.', defaultValue: 20 },
     { key: 'employees', label: 'Į bazę įskaičiuota darbuotojų', unit: 'asm.', defaultValue: 1 },
   ],
   rates: [
-    { key: 'invoice', label: 'Papildoma pirkimo / pardavimo sąskaita', unit: '€ / vnt.', defaultValue: 1.3 },
+    { key: 'purchaseInvoice', label: 'Pirkimo sąskaita', unit: '€ / vnt.', defaultValue: 1.5 },
+    { key: 'saleInvoice', label: 'Pardavimo sąskaita', unit: '€ / vnt.', defaultValue: 1.0 },
     { key: 'bankImport', label: 'Banko operacija (XML importas)', unit: '€ / vnt.', defaultValue: 0.3 },
     { key: 'bankPdf', label: 'Banko operacija (PDF išrašas)', unit: '€ / vnt.', defaultValue: 0.65 },
     { key: 'employee', label: 'Darbuotojo apskaita', unit: '€ / mėn.', defaultValue: 18 },
@@ -78,8 +80,10 @@ export function defaultPricing() {
   for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) baseByForm[item.key] = item.defaultValue;
   const included = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.included) included[item.key] = item.defaultValue;
+  included.invoices = included.purchases + included.sales;
   const rates = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.rates) rates[item.key] = item.defaultValue;
+  rates.invoice = rates.purchaseInvoice;
   const annual = { included: false };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
   return {
@@ -112,14 +116,31 @@ export function sanitizePricing(input) {
   for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) {
     baseByForm[item.key] = num(src.baseByForm && src.baseByForm[item.key], item.defaultValue, 0, 50000);
   }
+  const srcInc = src.included && typeof src.included === 'object' ? src.included : {};
+  const hasSplitInc = srcInc.purchases != null || srcInc.sales != null;
+  const legacyInvInc = srcInc.invoices != null ? Math.round(num(srcInc.invoices, 20, 0, 10000)) : null;
   const included = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.included) {
-    included[item.key] = model === 'itemized' ? 0 : Math.round(num(src.included && src.included[item.key], item.defaultValue, 0, 10000));
+    let fallback = item.defaultValue;
+    if (!hasSplitInc && legacyInvInc != null) {
+      if (item.key === 'purchases') fallback = Math.ceil(legacyInvInc / 2);
+      if (item.key === 'sales') fallback = Math.floor(legacyInvInc / 2);
+    }
+    included[item.key] = model === 'itemized' ? 0 : Math.round(num(srcInc[item.key], fallback, 0, 10000));
   }
+  included.invoices = model === 'itemized' ? 0 : (included.purchases + included.sales);
+
+  const srcRates = src.rates && typeof src.rates === 'object' ? src.rates : {};
+  const legacyInvRate = srcRates.invoice != null ? num(srcRates.invoice, 1.3, 0, 10000) : null;
   const rates = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.rates) {
-    rates[item.key] = num(src.rates && src.rates[item.key], item.defaultValue, 0, 10000);
+    const fallback = (item.key === 'purchaseInvoice' || item.key === 'saleInvoice') && legacyInvRate != null
+      ? legacyInvRate
+      : item.defaultValue;
+    rates[item.key] = num(srcRates[item.key], fallback, 0, 10000);
   }
+  rates.invoice = legacyInvRate != null && srcRates.purchaseInvoice == null ? legacyInvRate : rates.purchaseInvoice;
+
   const annual = { included: Boolean(src.annual && src.annual.included) };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) {
     annual[item.key] = num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
@@ -169,6 +190,9 @@ export function calculateQuote(pricingRaw, input = {}) {
   const isVatPercent = input.vat === 'Taip' && p.vatMode === 'percent';
   const key = baseFormKey(input.legalForm, isVatPercent ? 'Ne' : input.vat);
   const basePrice = key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base;
+  const hasSplitInput = input.purchases != null || input.sales != null;
+  const purchases = Math.max(0, Number(input.purchases) || 0);
+  const sales = Math.max(0, Number(input.sales) || 0);
   const invoices = Math.max(0, Number(input.invoices) || 0);
   const bank = Math.max(0, Number(input.bank) || 0);
   const employees = Math.max(0, Number(input.employees) || 0);
@@ -179,7 +203,12 @@ export function calculateQuote(pricingRaw, input = {}) {
     if (billable > 0 && rate > 0) rows.push({ label: `${label} (${billable} × ${rate.toFixed(2).replace('.', ',')} €)`, value: billable * rate });
   };
 
-  add('Sąskaitos virš įskaičiuoto kiekio', invoices, p.rates.invoice, p.included.invoices);
+  if (hasSplitInput) {
+    add('Pirkimo sąskaitos', purchases, p.rates.purchaseInvoice, p.included.purchases);
+    add('Pardavimo sąskaitos', sales, p.rates.saleInvoice, p.included.sales);
+  } else {
+    add('Sąskaitos virš įskaičiuoto kiekio', invoices, p.rates.invoice, p.included.invoices);
+  }
   add('Banko operacijos', bank, input.bankFormat === 'pdf' ? p.rates.bankPdf : p.rates.bankImport, p.included.bank);
   add('Darbuotojų apskaita', employees, p.rates.employee, p.included.employees);
   if (input.vat === 'SVS' && p.rates.svs > 0) rows.push({ label: 'SVS Lietuvoje PVM priežiūra', value: p.rates.svs });

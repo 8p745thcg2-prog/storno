@@ -70,12 +70,16 @@
           uab_no_vat: 110, uab_vat: 135, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
         },
         included: {
+          purchases: pr.model === 'itemized' ? 0 : Number(inc.purchases ?? (inc.invoices != null ? Math.ceil(Number(inc.invoices) / 2) : 0)),
+          sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 0)),
           invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
           bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 0),
           employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 0),
         },
         rates: {
-          invoice: Number(rates.invoice ?? pr.invoiceRate ?? 1.3),
+          purchaseInvoice: Number(rates.purchaseInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.5),
+          saleInvoice: Number(rates.saleInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.0),
+          invoice: Number(rates.invoice ?? rates.purchaseInvoice ?? pr.invoiceRate ?? 1.3),
           bankImport: Number(rates.bankImport ?? pr.bankImportRate ?? 0.3),
           bankPdf: Number(rates.bankPdf ?? pr.bankPdfRate ?? 0.65),
           employee: Number(rates.employee ?? pr.employeeRate ?? 18),
@@ -127,6 +131,8 @@
 
   function quoteData() {
     return {
+      purchases: amount('purchases'),
+      sales: amount('sales'),
       invoices: amount('purchases') + amount('sales'),
       bank: amount('bank'),
       employees: amount('employees'),
@@ -152,7 +158,7 @@
     const p = providers[i];
     const original = p.pricing;
     const t = historyOnly()
-      ? { ...original, model: 'historical', included: { invoices: 0, bank: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 100 } }
+      ? { ...original, model: 'historical', included: { purchases: 0, sales: 0, invoices: 0, bank: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 100 } }
       : original;
     const d = quoteData();
     const isVatPercent = !historyOnly() && $('vat').value === 'Taip' && t.vatMode === 'percent';
@@ -175,7 +181,8 @@
       if (units > 0 && rate > 0) rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
     };
 
-    add('invoices', 'Sąskaitos virš įskaičiuoto kiekio', t.rates.invoice, t.included.invoices);
+    add('purchases', 'Pirkimo sąskaitos', t.rates.purchaseInvoice, t.included.purchases);
+    add('sales', 'Pardavimo sąskaitos', t.rates.saleInvoice, t.included.sales);
     add('bank', 'Banko operacijos', $('bank-format').value === 'pdf' ? t.rates.bankPdf : t.rates.bankImport, t.included.bank);
     add('employees', 'Darbuotojų apskaita', t.rates.employee, t.included.employees);
 
@@ -608,7 +615,7 @@
         <div class="pm-panel">
           <h4>Kintamųjų įkainiai (be PVM)</h4>
           <dl class="pm-rates">
-            <div><dt>Papildoma sąskaita</dt><dd>${eur(pr.rates.invoice)}</dd></div>
+            <div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${eur(pr.rates.purchaseInvoice)} / ${eur(pr.rates.saleInvoice)}</dd></div>
             <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>
             <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
             <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuota' : `nuo ${ann.base} €`}</dd></div>

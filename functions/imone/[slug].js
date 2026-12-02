@@ -105,7 +105,7 @@ function renderPage(p, baseUrl) {
           <div><dt>Individuali veikla (be PVM / su PVM)</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
           <div><dt>MB (be PVM / su PVM)</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 120} €</dd></div>
           <div><dt>UAB (be PVM / su PVM)</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 140} €</dd></div>
-          <div><dt>Papildoma sąskaita</dt><dd>${fmtEur(rt.invoice ?? 1.3)}</dd></div>
+          <div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${fmtEur(rt.purchaseInvoice ?? rt.invoice ?? 1.5)} / ${fmtEur(rt.saleInvoice ?? rt.invoice ?? 1.0)}</dd></div>
           <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport ?? 0.3)} / ${fmtEur(rt.bankPdf ?? 0.65)}</dd></div>
           <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee ?? 18)} / mėn.</dd></div>
           <div><dt>Metinės deklaracijos</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `nuo ${ann.base} €`}</dd></div>

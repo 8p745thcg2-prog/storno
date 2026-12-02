@@ -465,8 +465,14 @@
     if (f.elements.vat_percent) f.elements.vat_percent.value = vatPercent;
     if (f.elements.minimum) f.elements.minimum.value = pr.minimum ?? 40;
     Object.keys(bf).forEach(function (k) { if (f.elements['bf_' + k]) f.elements['bf_' + k].value = bf[k]; });
-    ['invoices', 'bank', 'employees'].forEach(function (k) { if (f.elements['inc_' + k]) f.elements['inc_' + k].value = inc[k] ?? 0; });
+    var legacyInvInc = inc.invoices != null ? Number(inc.invoices) : 20;
+    if (f.elements.inc_purchases) f.elements.inc_purchases.value = inc.purchases != null ? inc.purchases : Math.ceil(legacyInvInc / 2);
+    if (f.elements.inc_sales) f.elements.inc_sales.value = inc.sales != null ? inc.sales : Math.floor(legacyInvInc / 2);
+    if (f.elements.inc_bank) f.elements.inc_bank.value = inc.bank ?? 0;
+    if (f.elements.inc_employees) f.elements.inc_employees.value = inc.employees ?? 0;
     Object.keys(rt).forEach(function (k) { if (f.elements['rt_' + k]) f.elements['rt_' + k].value = rt[k]; });
+    if (f.elements.rt_purchaseInvoice && rt.purchaseInvoice == null) f.elements.rt_purchaseInvoice.value = rt.invoice ?? 1.5;
+    if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
     f.elements.ann_included.checked = !!ann.included;
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
     syncPricingVisibility();
@@ -499,17 +505,22 @@
       }
     });
 
+    var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
+    var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
     var included = model === 'itemized'
-      ? { invoices: 0, bank: 0, employees: 0 }
+      ? { purchases: 0, sales: 0, invoices: 0, bank: 0, employees: 0 }
       : {
-          invoices: Number(f.elements.inc_invoices.value || 0),
+          purchases: incPurchases,
+          sales: incSales,
+          invoices: incPurchases + incSales,
           bank: Number(f.elements.inc_bank.value || 0),
           employees: Number(f.elements.inc_employees.value || 0),
         };
     var rates = {};
-    ['invoice', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'stock', 'stockSummary', 'access', 'hr', 'report'].forEach(function (k) {
-      rates[k] = Number(f.elements['rt_' + k].value || 0);
+    ['purchaseInvoice', 'saleInvoice', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx', 'euReport', 'oss', 'stock', 'stockSummary', 'access', 'hr', 'report'].forEach(function (k) {
+      rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
     });
+    rates.invoice = rates.purchaseInvoice;
     var annual = {
       included: f.elements.ann_included.checked,
       base: Number(f.elements.ann_base.value || 0),
