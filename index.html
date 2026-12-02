@@ -217,7 +217,7 @@
           </div>
 
           <details class="calc-more">
-            <summary>Papildomi parametrai (kasa, sandėlis, transportas, užsienis) – tik jei aktualu</summary>
+            <summary>Papildomi parametrai (kasa, prekių apskaita – suminė/kiekinė, transportas, užsienis) – tik jei aktualu</summary>
             <div class="calc-more-body">
               <div class="branches-grid">
                 <div class="branch">
@@ -277,11 +277,11 @@
 
                 <div class="branch">
                   <div class="field toggle-field">
-                    <label for="has-stock">Sandėlio / prekių apskaita</label>
+                    <label for="has-stock">Prekių / sandėlio apskaita (suminė arba kiekinė)</label>
                     <label class="toggle-switch"><input type="checkbox" id="has-stock"><span class="toggle-slider" aria-hidden="true"></span></label>
                   </div>
                   <div class="branch-children hidden" data-branch="has-stock">
-                    <div class="field"><label for="stock">Apskaitos apimtis</label><select id="stock"><option value="">Pasirinkti</option><option value="Reikalinga">Pilna prekių apskaita</option><option value="Suvestinė">Paruoštos suvestinės</option></select></div>
+                    <div class="field"><label for="stock">Prekių apskaitos būdas</label><select id="stock"><option value="">Pasirinkti</option><option value="Suvestinė">Suminė apskaita (pagal bendrą vertę / suvestines)</option><option value="Reikalinga">Kiekinė apskaita (pagal kiekvienos prekės kiekį ir savikainą)</option></select></div>
                   </div>
                 </div>
 
@@ -494,6 +494,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=7" defer></script>
+<script src="app.js?v=8" defer></script>
 </body>
 </html>

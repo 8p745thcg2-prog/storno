@@ -203,8 +203,8 @@
       ['fx', 'Priemoka už pirkimus ne eurais'],
       ['euReport', 'ES pardavimų deklaravimas'],
       ['oss', 'OSS / IOSS paslauga'],
-      ['stock', 'Sandėlio apskaita'],
-      ['stockSummary', 'Sandėlio suvestinės'],
+      ['stock', 'Kiekinė prekių apskaita'],
+      ['stockSummary', 'Suminė prekių apskaita'],
       ['access', 'Papildomos prieigos'],
       ['hr', 'Personalo dokumentai'],
       ['report', 'Papildomos ataskaitos'],
@@ -289,7 +289,7 @@
       if (amount('eu-sales') > amount('sales')) notes.push('ES pardavimų negali būti daugiau už visus pardavimus.');
     }
     if (yes('has-vehicles')) need('fuel', 'Patikslinkite kuro apskaitos poreikį.');
-    if (yes('has-stock')) need('stock', 'Patikslinkite sandėlio apskaitos apimtį.');
+    if (yes('has-stock')) need('stock', 'Patikslinkite prekių apskaitos būdą (suminė ar kiekinė).');
     if (!historyOnly()) need('service-start', 'Nurodykite paslaugų pradžios datą.');
     if (hasPast() && $('backlog-from') && $('backlog-to') && $('backlog-from').value && $('backlog-to').value && $('backlog-from').value > $('backlog-to').value) {
       notes.push('Laikotarpio pabaiga turi būti ne ankstesnė už pradžią.');
@@ -484,7 +484,7 @@
       <p><strong>Paslaugų teikėjas (buhalteris):</strong> ${esc(p.name)} (${esc(p.legalForm || 'UAB')}). Teikėjo rekvizitai automatiškai įrašomi į galutinį PDF dokumentą.</p>
       <p><strong>Klientas:</strong> įmonės / IV rekvizitai, adresas ir pasirašančio asmens duomenys įvedami kitame pasirašymo žingsnyje.</p>
       <p><strong>Paslaugų apimtis pagal skaičiuoklę:</strong> veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${amount('employees')}; pirkimo sąskaitos – ${amount('purchases')}, pardavimo sąskaitos – ${amount('sales')}, banko operacijos – ${amount('bank')} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}.</p>
-      <p>Papildomi parametrai: kasos orderiai – ${quoteData().cash}, ilgalaikis turtas – ${quoteData().asset}, transporto priemonės – ${yes('has-vehicles') ? amount('vehicles') : 0}, užsienio sandoriai – ${yes('has-foreign') ? esc($('foreign').value || 'Taip') : 'Nėra'}, sandėlis – ${yes('has-stock') ? esc($('stock').value || 'Taip') : 'Nereikalinga'}, komandiruotės – ${quoteData().trip}.</p>
+      <p>Papildomi parametrai: kasos orderiai – ${quoteData().cash}, ilgalaikis turtas – ${quoteData().asset}, transporto priemonės – ${yes('has-vehicles') ? amount('vehicles') : 0}, užsienio sandoriai – ${yes('has-foreign') ? esc($('foreign').value || 'Taip') : 'Nėra'}, prekių apskaita – ${yes('has-stock') ? ($('stock').value === 'Reikalinga' ? 'Kiekinė' : $('stock').value === 'Suvestinė' ? 'Suminė' : 'Taip') : 'Nereikalinga'}, komandiruotės – ${quoteData().trip}.</p>
 
       <h4>2. Kaina ir kada ji gali keistis</h4>
       <p>Apskaičiuota mėnesinė kaina pagal įvestus duomenis: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} be PVM</strong>. Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos į mėnesio mokestį' : eur(q.annual) + ' be PVM'}.</p>
