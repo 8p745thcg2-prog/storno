@@ -3,6 +3,7 @@ import { safeEqual } from './_lib/crypto.js';
 // Keliai, kurie niekada neturi būti pasiekiami naršyklėje (serverio kodas, schema).
 const BLOCKED = [
   /^\/functions(\/|$)/, /^\/db(\/|$)/, /^\/test(\/|$)/, /^\/_lib(\/|$)/,
+  /^\/scripts(\/|$)/, /^\/\.github(\/|$)/,
   /^\/\.git/, /^\/README-dev/, /^\/package\.json$/, /^\/cron(\/|$)/,
 ];
 
