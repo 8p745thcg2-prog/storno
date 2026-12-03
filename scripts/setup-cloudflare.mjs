@@ -146,12 +146,26 @@ async function ensureEmailRouting({
 } = {}) {
   try {
     const zones = (await cfRoot('GET', `/zones?name=${encodeURIComponent(domain)}&account.id=${encodeURIComponent(ACCOUNT_ID)}`)) || [];
-    const zone = zones.find((z) => z.name === domain);
+    let zone = zones.find((z) => z.name === domain);
     if (!zone) {
-      console.warn(`Email Routing skipped: zone "${domain}" not found in Cloudflare account`);
-      return 'zone_not_found';
+      console.log(`Zone "${domain}" not found; attempting to create it in Cloudflare...`);
+      try {
+        zone = await cfRoot('POST', '/zones', {
+          name: domain,
+          account: { id: ACCOUNT_ID },
+          type: 'full',
+        });
+        console.log(`Created Cloudflare zone "${domain}" (${zone.id}, status=${zone.status})`);
+      } catch (createErr) {
+        console.warn(`Could not create zone "${domain}" (${createErr.message})`);
+        return `zone_not_found:${createErr.message}`;
+      }
+    } else {
+      console.log(`Found Cloudflare zone "${domain}" (${zone.id}, status=${zone.status})`);
     }
-    console.log(`Found Cloudflare zone "${domain}" (${zone.id}, status=${zone.status})`);
+    if (Array.isArray(zone.name_servers) && zone.name_servers.length) {
+      console.log(`ZONE_NAMESERVERS=${zone.name_servers.join(',')}`);
+    }
 
     // 1. Enable Email Routing & configure required MX/SPF DNS records
     const settings = await cfRoot('GET', `/zones/${zone.id}/email/routing`);
