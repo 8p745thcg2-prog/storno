@@ -2,16 +2,16 @@
 // STORNO SUTARČIŲ ŠABLONAI IR PDF GENERAVIMAS
 // ============================================================================
 // 1. STANDARTINĖ STORNO SUTARTIS (STANDARD_CONTRACT_TEMPLATE):
-//    Kai užsakovė parengs galutinį standartinės sutarties tekstą, jį galima
-//    tiesiogiai įstatyti į STANDARD_CONTRACT_TEMPLATE.sections žemiau,
-//    išlaikant {{...}} kintamųjų žymas.
+//    Storno standartinė buhalterinės apskaitos paslaugų sutartis su
+//    automatiškai įrašomais šalių, apimties, kainos ir terminų duomenimis.
 // 2. BUHALTERIO SAVO SĄLYGŲ PDF + STORNO UŽSAKYMO PRIEDAS:
-//    renderCustomOrderAppendix sugeneruoja oficialų Storno užsakymo priedą su
-//    apimtimi, kaina, komisinio/grąžinimo ir platformos sąlygomis bei įterpia
-//    buhalterio įkeltą PDF failą (/EmbeddedFiles) pasirašymui el. parašu.
+//    renderCustomOrderAppendix sugeneruoja Storno užsakymo priedą (be
+//    vidinės Storno komisinio sąlygos) ir per pdf-lib sujungia jo puslapius
+//    su buhalterio įkeltu PDF failu į vieną vientisą pasirašomą PDF dokumentą
+//    (o sugadinto seno PDF atveju saugiai įterpia kaip /EmbeddedFiles priedą).
 
+import { PDFDocument } from 'pdf-lib';
 import { PdfDoc } from './pdf.js';
-import { calculateCommissionEur } from './pricing.js';
 
 export const STORNO_OPERATOR = {
   brand: 'Storno',
@@ -41,11 +41,10 @@ export const DEMO_PARTNER = {
 // {{partner_name}}, {{client_name}}, {{scope_summary}}, {{monthly_price_eur}},
 // {{annual_price_text}}, {{start_date}}, {{operator_full}}, {{operator_email}}, {{operator_phone}}
 export const STANDARD_CONTRACT_TEMPLATE = {
-  version: 'storno-standard-v1',
+  version: 'storno-standard-v2',
   title: 'BUHALTERINĖS APSKAITOS PASLAUGŲ SUTARTIS',
   preamble:
     '{{partner_party_line}} (toliau – Paslaugų teikėjas), ir {{client_party_line}} (toliau – Klientas), toliau kartu vadinamos Šalimis, sudarė šią buhalterinės apskaitos paslaugų sutartį (toliau – Sutartis).',
-  // >>> VIETA GALUTINIAM UŽSAKOVĖS STANDARTINĖS SUTARTIES TEKSTUI <<<
   sections: [
     {
       id: 'parties_and_scope',
@@ -53,32 +52,34 @@ export const STANDARD_CONTRACT_TEMPLATE = {
       items: [
         'Paslaugų teikėjas įsipareigoja tvarkyti Kliento buhalterinę apskaitą, rengti ir teikti privalomas mokesčių deklaracijas bei finansines ataskaitas pagal Lietuvos Respublikos teisės aktus, o Klientas įsipareigoja laiku pateikti apskaitos dokumentus ir mokėti sutartą atlyginimą.',
         'Pradinė paslaugų apimtis nustatoma pagal Kliento platformoje storno.lt pateiktus duomenis: {{scope_summary}}. Pageidaujama paslaugų teikimo pradžia: {{start_date}}.',
-        'Papildomos ar individualios paslaugos (pvz., ankstesnių laikotarpių apskaitos sutvarkymas, nestandartinės ataskaitos), kurios nėra įtrauktos į pradinę apimtį, derinamos atskirai raštu tarp Kliento ir Paslaugų teikėjo.',
+        'Paslaugų teikėjas tvarko Kliento buhalterinę apskaitą nuo Sutartyje nurodytos paslaugų teikimo pradžios datos ({{start_date}}). Ankstesnių laikotarpių apskaitos patikrinimas, atstatymas, klaidų taisymas ar kitos į pradinę apimtį neįtrauktos papildomos paslaugos derinamos atskirai raštu tarp Kliento ir Paslaugų teikėjo.',
       ],
     },
     {
       id: 'price_and_changes',
-      title: 'KAINA IR KADA JI GALI KEISTIS',
+      title: 'KAINA, ATSISKAITYMAI IR KADA KAINA GALI KEISTIS',
       items: [
-        'Pradinė mėnesinė paslaugų kaina pagal Kliento skaičiuoklėje nurodytas apimtis – {{monthly_price_eur}} Eur per mėnesį (be PVM). {{annual_price_text}}',
-        'Kaina gali keistis, jei faktiškai pasikeičia Kliento mėnesinių dokumentų (pirkimo/pardavimo sąskaitų, banko operacijų), darbuotojų skaičius, PVM mokėtojo statusas ar atsiranda papildomos paslaugos (pvz., sandėlio, užsienio sandorių, OSS/IOSS apskaita), skaičiuojant pagal Paslaugų teikėjo skaičiuoklėje nurodytus kintamųjų įkainius.',
+        'Pradinė mėnesinė paslaugų kaina pagal Kliento skaičiuoklėje nurodytas apimtis – {{monthly_price_eur}} Eur per mėnesį (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio PVM. {{annual_price_text}}',
+        'Kaina gali keistis, jei faktiškai pasikeičia Kliento mėnesinių dokumentų (pirkimo/pardavimo sąskaitų, banko operacijų, pavedimų), darbuotojų skaičius, PVM mokėtojo statusas ar atsiranda papildomos paslaugos (pvz., sandėlio, užsienio sandorių, OSS/IOSS, Intrastat apskaita), skaičiuojant pagal Paslaugų teikėjo skaičiuoklėje nurodytus kintamųjų įkainius.',
         'Apie planuojamą bazinių įkainių keitimą, nesusijusį su apimties padidėjimu, Paslaugų teikėjas praneša Klientui raštu ne vėliau kaip prieš 30 kalendorinių dienų. Klientas apmoka sąskaitą per 10 kalendorinių dienų nuo jos išrašymo.',
+        'Klientui vėluojant apmokėti sąskaitą daugiau kaip 15 kalendorinių dienų, Paslaugų teikėjas, iš anksto raštu (el. paštu) įspėjęs Klientą, turi teisę sustabdyti paslaugų teikimą iki visiško skolos padengimo ir neatsako už tokio sustabdymo metu kilusius deklaracijų ar kitus vėlavimus.',
       ],
     },
     {
       id: 'documents_delivery',
-      title: 'DOKUMENTŲ PATEIKIMO TERMINAI IR BŪDAS',
+      title: 'DOKUMENTŲ PATEIKIMO TERMINAI, ĮGALIOJIMAI IR BŪDAS',
       items: [
         'Klientas visus einamojo mėnesio pirminius apskaitos dokumentus (pirkimo ir pardavimo sąskaitas, banko išrašus, darbo užmokesčio ir personalo duomenis) pateikia Paslaugų teikėjui ne vėliau kaip iki kito mėnesio 5 darbo dienos.',
-        'Dokumentai pateikiami elektroniniu būdu per Paslaugų teikėjo nurodytą apskaitos sistemą, savitarną arba suderintą saugų el. pašto kanalą. Dokumentai per platformą Storno nesiunčiami.',
+        'Klientas per 3 darbo dienas nuo Sutarties įsigaliojimo (arba iki paslaugų pradžios datos) suteikia Paslaugų teikėjui būtinus atstovavimo įgaliojimus valstybinėse elektroninėse sistemose (VMI EDS, i.MAS, Sodra EDAS, Registrų centras) ir, jei reikia, peržiūros prieigas prie banko sąskaitų išrašų.',
+        'Dokumentai pateikiami elektroniniu būdu per Paslaugų teikėjo nurodytą apskaitos sistemą, savitarną arba suderintą saugų el. pašto kanalą. Apskaitos dokumentai per platformą Storno nesiunčiami.',
       ],
     },
     {
       id: 'liability',
       title: 'ATSAKOMYBĖ UŽ KLAIDAS IR VĖLAVIMUS',
       items: [
-        'Paslaugų teikėjas atsako už buhalterinės apskaitos tvarkymo ir deklaracijų pateikimo teisingumą bei terminus, jei Klientas laiku ir tiksliai pateikė visus būtinus dokumentus ir informaciją.',
-        'Paslaugų teikėjas neatsako už baudas, delspinigius ar kitas pasekmes, atsiradusias dėl to, kad Klientas pavėlavo pateikti dokumentus, pateikė netikslius ar neišsamius duomenis arba nesilaikė Paslaugų teikėjo pateiktų rašytinių rekomendacijų.',
+        'Paslaugų teikėjas atsako už buhalterinės apskaitos tvarkymo ir deklaracijų pateikimo teisingumą bei terminus, jei Klientas laiku ir tiksliai pateikė visus būtinus dokumentus, įgaliojimus ir informaciją.',
+        'Paslaugų teikėjas neatsako už baudas, delspinigius ar kitas pasekmes, atsiradusias dėl to, kad Klientas pavėlavo pateikti dokumentus ar įgaliojimus, pateikė netikslius ar neišsamius duomenis arba nesilaikė Paslaugų teikėjo pateiktų rašytinių rekomendacijų.',
       ],
     },
     {
@@ -91,17 +92,17 @@ export const STANDARD_CONTRACT_TEMPLATE = {
     },
     {
       id: 'termination',
-      title: 'SUTARTIES GALIOJIMAS IR NUTRAUKIMAS',
+      title: 'SUTARTIES GALIOJIMAS, NUTRAUKIMAS IR DUOMENŲ PERDAVIMAS',
       items: [
         'Sutartis įsigalioja, kai ją kvalifikuotais elektroniniais parašais pasirašo abi Šalys, ir galioja neterminuotai.',
-        'Kiekviena Šalis turi teisę nutraukti Sutartį, raštu (el. paštu) įspėjusi kitą Šalį ne vėliau kaip prieš 30 kalendorinių dienų. Nutraukus Sutartį, Šalys pilnai atsiskaito už faktiškai suteiktas paslaugas, o Paslaugų teikėjas perduoda Klientui sukauptą apskaitos bazę ir dokumentus.',
+        'Kiekviena Šalis turi teisę nutraukti Sutartį, raštu (el. paštu) įspėjusi kitą Šalį ne vėliau kaip prieš 30 kalendorinių dienų. Nutraukus Sutartį ir Klientui visiškai atsiskaičius už faktiškai suteiktas paslaugas, Paslaugų teikėjas per 10 darbo dienų perduoda Klientui sukauptus apskaitos registrus (didžiąją knygą, likučius, finansines ataskaitas) ir pirminius dokumentus elektroniniu formatu.',
       ],
     },
     {
       id: 'platform_disclaimer',
       title: 'PLATFORMOS VAIDMUO (SVARBI PASTABA)',
       items: [
-        'Šalys aiškiai patvirtina ir supranta, kad internetinė platforma Storno (storno.lt), kurią valdo {{operator_full}} (el. paštas {{operator_email}}, tel. {{operator_phone}}), yra tik informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties šalis.',
+        'Šalys aiškiai patvirtina ir supranta, kad internetinė platforma Storno (storno.lt), kurią valdo {{operator_full}} (el. paštas {{operator_email}}, tel. {{operator_phone}}), yra tik informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties šalis. Klientui platformos naudojimas yra nemokamas.',
         'Visos teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, kainos taikymą ir tarpusavio atsiskaitymus kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
       ],
     },
@@ -159,8 +160,41 @@ function buildScopeSummary(summary = {}) {
   if (summary.industry) parts.push(`veiklos sritis – ${summary.industry}`);
   if (summary.situation) parts.push(`situacija – ${summary.situation}`);
   if (summary.employees !== undefined && summary.employees !== '') parts.push(`darbuotojų skaičius – ${summary.employees}`);
-  if (summary.invoices !== undefined && summary.invoices !== '') parts.push(`sąskaitų per mėn. – ${summary.invoices}`);
+  const hasSplitInvoices = (summary.purchases !== undefined && summary.purchases !== '') || (summary.sales !== undefined && summary.sales !== '');
+  if (hasSplitInvoices) {
+    if (summary.purchases !== undefined && summary.purchases !== '') parts.push(`pirkimo sąskaitos / mėn. – ${summary.purchases}`);
+    if (summary.sales !== undefined && summary.sales !== '') parts.push(`pardavimo sąskaitos / mėn. – ${summary.sales}`);
+  } else if (summary.invoices !== undefined && summary.invoices !== '') {
+    parts.push(`sąskaitų per mėn. – ${summary.invoices}`);
+  }
+  if (summary.bank !== undefined && summary.bank !== '') parts.push(`banko išrašo operacijos / mėn. – ${summary.bank}`);
+  if (summary.bankPayments !== undefined && summary.bankPayments !== '' && Number(summary.bankPayments) > 0) {
+    parts.push(`banko pavedimų suvedimas / mėn. – ${summary.bankPayments}`);
+  }
+  if (summary.extraScope) parts.push(`papildomos paslaugos – ${summary.extraScope}`);
   return parts.length ? parts.join('; ') : 'pagal Kliento Storno skaičiuoklėje pateiktas apimtis';
+}
+
+function buildAnnualAndExtraPriceText(annualEur, summary, partner) {
+  const hourlyRate = Number((summary && summary.hourlyRate) || (partner && partner.pricing && partner.pricing.rates && partner.pricing.rates.hourly) || 0);
+  const oo = (summary && summary.oneOff) || (partner && partner.pricing && partner.pricing.oneOff) || {};
+  const ooParts = [];
+  const addOneOff = (val, label) => {
+    if (val === null || val === undefined || val === '') return;
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return;
+    ooParts.push(n === 0 ? `${label} – įskaičiuota` : `${label} – ${n.toFixed(2).replace('.', ',')} Eur`);
+  };
+  addOneOff(oo.hireFire, 'darbuotojo priėmimas / atleidimas');
+  addOneOff(oo.interimReport, 'tarpinis balansas');
+  addOneOff(oo.extraDeclaration, 'papildoma deklaracija');
+  addOneOff(oo.docPrep, 'sutarties / įsakymo paruošimas');
+
+  return (annualEur > 0
+    ? `Metinių deklaracijų mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
+    : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
+    (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : '') +
+    (ooParts.length ? ` Vienkartiniai įkainiai (be PVM): ${ooParts.join('; ')}.` : '');
 }
 
 function appendSignatureBlock(doc, partner, client) {
@@ -185,6 +219,15 @@ function appendSignatureBlock(doc, partner, client) {
   doc.columns(rows);
 }
 
+// Tikras puslapis-po-puslapio dviejų PDF dokumentų sujungimas (pdf-lib).
+export async function mergePdfBytes(firstPdfBytes, secondPdfBytes) {
+  const merged = await PDFDocument.load(firstPdfBytes);
+  const second = await PDFDocument.load(secondPdfBytes);
+  const copiedPages = await merged.copyPages(second, second.getPageIndices());
+  for (const page of copiedPages) merged.addPage(page);
+  return new Uint8Array(await merged.save());
+}
+
 // 1 variantas: Storno standartinė sutartis (automatiškai įrašomi buhalterio, kliento ir kainos duomenys).
 export async function renderStandardContract({
   number,
@@ -197,19 +240,6 @@ export async function renderStandardContract({
   demo = false,
 }) {
   const doc = new PdfDoc({ title: `Storno apskaitos paslaugų sutartis Nr. ${number}`, footer: `Storno sutartis Nr. ${number}` });
-  const hourlyRate = Number((summary && summary.hourlyRate) || (partner && partner.pricing && partner.pricing.rates && partner.pricing.rates.hourly) || 0);
-  const oo = (summary && summary.oneOff) || (partner && partner.pricing && partner.pricing.oneOff) || {};
-  const ooParts = [];
-  const addOneOff = (val, label) => {
-    if (val === null || val === undefined || val === '') return;
-    const n = Number(val);
-    if (!Number.isFinite(n) || n < 0) return;
-    ooParts.push(n === 0 ? `${label} – įskaičiuota` : `${label} – ${n.toFixed(2).replace('.', ',')} Eur`);
-  };
-  addOneOff(oo.hireFire, 'darbuotojo priėmimas / atleidimas');
-  addOneOff(oo.interimReport, 'tarpinis balansas');
-  addOneOff(oo.extraDeclaration, 'papildoma deklaracija');
-  addOneOff(oo.docPrep, 'sutarties / įsakymo paruošimas');
   const vars = {
     contract_number: number,
     contract_date: ltDate(date),
@@ -219,11 +249,7 @@ export async function renderStandardContract({
     client_name: client.name,
     scope_summary: buildScopeSummary(summary),
     monthly_price_eur: Number(priceEur).toFixed(2).replace('.', ','),
-    annual_price_text: (annualEur > 0
-      ? `Metinių deklaracijų mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
-      : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
-      (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : '') +
-      (ooParts.length ? ` Vienkartiniai įkainiai (be PVM): ${ooParts.join('; ')}.` : ''),
+    annual_price_text: buildAnnualAndExtraPriceText(annualEur, summary, partner),
     start_date: summary.startDate || 'suderinama su Paslaugų teikėju',
     operator_full: `${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm})`,
     operator_email: STORNO_OPERATOR.email,
@@ -247,7 +273,7 @@ export async function renderStandardContract({
   return doc.save();
 }
 
-// 2 variantas: Buhalterio įkeltos sąlygos (PDF) + Storno platformos užsakymo priedas.
+// 2 variantas: Storno užsakymo priedas + tiesiogiai prijungti buhalterio įkeltų sąlygų PDF puslapiai.
 export async function renderCustomOrderAppendix({
   number,
   date = new Date(),
@@ -256,13 +282,24 @@ export async function renderCustomOrderAppendix({
   priceEur = 90,
   annualEur = 0,
   summary = {},
-  commissionEur = null,
   templateName = 'buhalterio-salygos.pdf',
   templateSha256 = '',
   templatePdfBytes = null,
   demo = false,
 }) {
-  const comm = commissionEur != null ? Number(commissionEur) : calculateCommissionEur(priceEur);
+  // Patikriname, ar buhalterio PDF tinkamas tikram puslapių sujungimui per pdf-lib.
+  let canMergePages = false;
+  let customPageCount = 0;
+  if (templatePdfBytes && templatePdfBytes.length) {
+    try {
+      const parsed = await PDFDocument.load(templatePdfBytes);
+      customPageCount = parsed.getPageCount();
+      canMergePages = customPageCount > 0;
+    } catch {
+      canMergePages = false;
+    }
+  }
+
   const doc = new PdfDoc({
     title: `Storno užsakymo priedas Nr. ${number}`,
     footer: `Storno užsakymo priedas Nr. ${number}`,
@@ -278,22 +315,25 @@ export async function renderCustomOrderAppendix({
     { spaceAfter: 10 }
   );
 
+  const attachedNote = canMergePages
+    ? `Originalus Paslaugų teikėjo PDF dokumentas (${customPageCount} psl.) yra tiesiogiai prijungtas tolesniuose šio bendro PDF dokumento puslapiuose ir užantspauduojamas tuo pačiu kvalifikuotu el. parašu.`
+    : templatePdfBytes && templatePdfBytes.length
+      ? 'Originalus Paslaugų teikėjo PDF dokumentas yra įterptas šiame pasirašomame PDF faile kaip neatskiriamas priedas (/EmbeddedFiles) ir užantspauduojamas tuo pačiu kvalifikuotu el. parašu.'
+      : 'Klientas prieš pasirašydamas susipažino su Paslaugų teikėjo įkeltu sąlygų dokumentu platformoje storno.lt.';
+
   const sections = [
     ['PASIRINKTA PASLAUGŲ APIMTIS IR KAINA', [
       `Kliento Storno skaičiuoklėje nurodyta apimtis: ${buildScopeSummary(summary)}. Pageidaujama pradžios data: ${summary.startDate || 'derinama atskirai'}.`,
-      `Apskaičiuota mėnesinė paslaugų kaina: ${Number(priceEur).toFixed(2).replace('.', ',')} Eur / mėn. (be PVM). ${annualEur > 0 ? `Metinės deklaracijos: ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).` : ''}`,
-      'Kaina tikslinama pasikeitus faktiniam dokumentų ar darbuotojų kiekiui pagal Paslaugų teikėjo Storno skaičiuoklėje paskelbtus kintamųjų įkainius.',
+      `Apskaičiuota mėnesinė paslaugų kaina: ${Number(priceEur).toFixed(2).replace('.', ',')} Eur / mėn. (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio PVM. ${buildAnnualAndExtraPriceText(annualEur, summary, partner)}`,
+      'Kaina tikslinama pasikeitus faktiniam dokumentų ar darbuotojų kiekiui pagal Paslaugų teikėjo Storno skaičiuoklėje paskelbtus kintamųjų įkainius. Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai raštu.',
     ]],
     ['PRIDĖTAS PASLAUGŲ TEIKĖJO SĄLYGŲ DOKUMENTAS (PDF)', [
       `Failo pavadinimas: ${templateName}.` + (templateSha256 ? ` Kontrolinė suma (SHA-256): ${templateSha256}.` : ''),
-      templatePdfBytes
-        ? 'Originalus Paslaugų teikėjo PDF dokumentas yra įterptas šiame pasirašomame PDF faile kaip neatskiriamas priedas (/EmbeddedFiles) ir užantspauduojamas tuo pačiu kvalifikuotu el. parašu.'
-        : 'Klientas prieš pasirašydamas susipažino su Paslaugų teikėjo įkeltu sąlygų dokumentu platformoje storno.lt.',
+      attachedNote,
     ]],
-    ['PLATFORMOS SĄLYGOS, KOMISINIS IR 30 DIENŲ GRĄŽINIMAS', [
-      `Platformos Storno (${STORNO_OPERATOR.name}, ${STORNO_OPERATOR.legalForm}, ${STORNO_OPERATOR.email}, ${STORNO_OPERATOR.phone}) vienkartinis komisinis mokestis Paslaugų teikėjui už šį pasirašytą klientą sudaro ${comm.toFixed(2).replace('.', ',')} Eur (1 mėnesio kliento mokesčio dydis, ribojamas 30–200 Eur rėžiu; Klientui platforma yra nemokama).`,
-      'Platformoje nėra mėnesinio abonemento mokesčio. Jei Klientas pasitraukia per 30 kalendorinių dienų nuo sutarties pasirašymo / komisinio apmokėjimo, Paslaugų teikėjas gali pasinaudoti 30 dienų komisinio grąžinimo garantija pagal Storno naudojimosi taisykles.',
-      'SVARBI PASTABA: Platforma Storno (Viktorija Andrulytė, IV pažyma Nr. 1455349) NĖRA buhalterinių paslaugų sutarties šalis ir neatsako už Paslaugų teikėjo vykdomų apskaitos paslaugų kokybę ar tarpusavio atsiskaitymus tarp Šalių.',
+    ['PLATFORMOS VAIDMUO (SVARBI PASTABA)', [
+      `Šalys aiškiai patvirtina ir supranta, kad internetinė platforma Storno (storno.lt), kurią valdo ${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm}, el. paštas ${STORNO_OPERATOR.email}, tel. ${STORNO_OPERATOR.phone}), yra tik informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinių paslaugų sutarties šalis. Klientui platformos naudojimas yra nemokamas.`,
+      'Visos teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, kainos taikymą ir tarpusavio atsiskaitymus kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
     ]],
   ];
 
@@ -303,6 +343,15 @@ export async function renderCustomOrderAppendix({
   });
 
   appendSignatureBlock(doc, partner, client);
+
+  if (canMergePages) {
+    const appendixBytes = await doc.save();
+    try {
+      return await mergePdfBytes(appendixBytes, templatePdfBytes);
+    } catch {
+      // Saugus atsarginis variantas, jei pdf-lib negalėtų perrašyti konkretaus PDF objekto.
+    }
+  }
 
   if (templatePdfBytes && templatePdfBytes.length) {
     doc.attachFile({

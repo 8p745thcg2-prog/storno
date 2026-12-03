@@ -48,7 +48,7 @@ export async function requirePartner(request, env, { write = false } = {}) {
   return { session: s };
 }
 
-// Storno komisinio dydis: 1 mėn. kliento mokesčio suma, min 30 €, max 200 €.
+// Storno komisinio dydis: 1 mėn. kliento mokesčio suma, min 50 €, max 200 €.
 export function commissionEurForRequest(priceEur, storedCommissionEur = null) {
   const stored = Number(storedCommissionEur);
   if (Number.isFinite(stored) && stored >= COMMISSION_MIN_EUR && stored <= COMMISSION_MAX_EUR) return Math.round(stored * 100) / 100;
@@ -69,7 +69,7 @@ export async function loadRequest(env, id, partnerId) {
   ).bind(id, partnerId).first();
 }
 
-// Iki apmokėjimo – tik santrauka ir 30–200 € komisinis; po apmokėjimo – ir kliento duomenys bei 30 d. grąžinimo galimybė.
+// Iki apmokėjimo – tik santrauka ir 50–200 € komisinis; po apmokėjimo – ir kliento duomenys bei 30 d. grąžinimo galimybė.
 export async function presentRequest(env, r) {
   const unlocked = UNLOCKED.includes(r.status);
   const commissionEur = commissionEurForRequest(r.price_eur, r.commission_eur);

@@ -52,8 +52,12 @@
       </div>
       <div class="contract-choice-grid">
         <label class="contract-choice"><span><input type="radio" name="contractMode" value="standard" checked><strong>Storno standartinė sutartis</strong></span><span>Automatinis duomenų ir kainos įrašymas.</span></label>
-        <label class="contract-choice"><span><input type="radio" name="contractMode" value="custom_pdf"><strong>Savo sąlygos (PDF)</strong></span><span>Įkelsite PDF + Storno užsakymo priedas.</span></label>
+        <label class="contract-choice"><span><input type="radio" name="contractMode" value="custom_pdf"><strong>Savo sąlygos (PDF)</strong></span><span>Įkelsite PDF – sistema sujungs jį su Storno užsakymo priedu.</span></label>
       </div>
+      <label class="checkbox-row" style="margin-top:10px">
+        <input type="checkbox" name="termsAccepted" required>
+        <span>Susipažinau ir sutinku su <a href="naudojimosi-taisykles.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Storno naudojimosi taisyklėmis</a> (įskaitant 50–200 € komisinio ir 30 d. grąžinimo tvarką) bei <a href="privatumo-politika.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Privatumo politika</a>.</span>
+      </label>
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
       <button type="submit" class="btn accent full" id="regBtn">Registruotis ir gauti kodą</button>
     </form>
@@ -73,7 +77,7 @@
   <section id="appView" hidden>
     <div class="eyebrow">Buhalterio darbo erdvė</div>
     <h1 style="margin-bottom:6px">Jūsų Storno paskyra</h1>
-    <p class="lead" style="margin-bottom:16px">Valdykite kliento užklausas, savo profilį, kainas Storno skaičiuoklėje ir sutarties pasirinkimą. Mėnesinio abonemento nėra – komisinis 30–200 € mokamas tik už pasirašytą klientą.</p>
+    <p class="lead" style="margin-bottom:16px">Valdykite kliento užklausas, savo profilį, kainas Storno skaičiuoklėje ir sutarties pasirinkimą. Mėnesinio abonemento nėra – komisinis 50–200 € mokamas tik už pasirašytą klientą.</p>
 
     <div class="notice-box" id="profileStatusBanner" style="margin-bottom:18px" hidden>
       <div class="actions-row" style="justify-content:space-between;align-items:center;margin-top:0">
@@ -172,7 +176,7 @@
         <div class="pricing-editor">
           <div class="card pricing-intro-card">
             <h2 style="margin-bottom:6px">Kainodara skaičiuoklėje</h2>
-            <p class="lead" style="margin:0">Įrašykite savo įkainius be PVM – kaip įprastame kainoraštyje. Galutinė mėnesio kaina klientui skaičiuojama automatiškai (bazė + operacijos), o vienkartinis Storno komisinis lygus 1 mėnesio kliento kainai (30–200 € ribose).</p>
+            <p class="lead" style="margin:0">Įrašykite savo įkainius be PVM – kaip įprastame kainoraštyje. Galutinė mėnesio kaina klientui skaičiuojama automatiškai (bazė + operacijos), o vienkartinis Storno komisinis lygus 1 mėnesio kliento kainai (50–200 € ribose).</p>
           </div>
 
           <section class="pricing-step">
@@ -376,32 +380,32 @@
             </label>
             <label class="contract-choice">
               <span><input type="radio" name="contractMode" value="custom_pdf"><strong>Įkelti savo sąlygas (PDF)</strong></span>
-              <span>Įkeliate savo paslaugų sąlygų PDF failą. Prie jo Storno automatiškai prideda platformos užsakymo priedą su apimtimi, kaina, komisinio/grąžinimo ir platformos sąlygomis.</span>
+              <span>Įkeliate savo paslaugų sąlygų PDF failą. Sistema automatiškai sujungia Storno užsakymo priedą (šalys, apimtis, kaina) su jūsų PDF puslapiais į vieną pasirašomą dokumentą.</span>
             </label>
           </div>
 
           <div id="standardPreviewBox" class="notice-box" style="margin:14px 0">
             <strong>Storno standartinės sutarties struktūra (7 skyriai):</strong>
             <ol style="margin:8px 0 0;padding-left:20px">
-              <li>Šalys ir paslaugų apimtis pagal kliento įvestus duomenis</li>
-              <li>Kaina ir kada ji gali keistis (pvz., padaugėjus dokumentų)</li>
-              <li>Dokumentų pateikimo terminai ir būdas</li>
+              <li>Šalys, paslaugų apimtis ir ankstesnių laikotarpių atribojimas</li>
+              <li>Kaina, PVM taikymas, mokėjimo terminai ir kada kaina gali keistis</li>
+              <li>Dokumentų pateikimo terminai, būdas ir įgaliojimai (VMI, Sodra, JAR)</li>
               <li>Atsakomybė už klaidas ir vėlavimus</li>
               <li>Konfidencialumas ir asmens duomenų tvarkymas (BDAR)</li>
-              <li>Sutarties galiojimas ir nutraukimas (įspėjus prieš 30 dienų)</li>
+              <li>Sutarties galiojimas, nutraukimas (30 d.) ir apskaitos bazių perdavimas</li>
               <li>Aiški pastaba, kad platforma Storno nėra sutarties šalis</li>
             </ol>
           </div>
 
           <div id="customPdfBox" class="notice-box" hidden style="margin:14px 0">
-            <strong>Įkelkite savo paslaugų sąlygų PDF failą (iki 5 MB)</strong>
+            <strong>Įkelkite savo paslaugų sąlygų PDF failą (iki 5 MB, neapsaugotą slaptažodžiu)</strong>
             <p id="uploadedPdfStatus" style="margin:8px 0">PDF failas dar neįkeltas.</p>
             <div class="actions-row" style="align-items:center">
               <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="max-width:320px">
               <button type="button" class="btn sm" id="uploadPdfBtn">Įkelti PDF failą</button>
               <button type="button" class="btn danger sm" id="deletePdfBtn" hidden>Pašalinti PDF</button>
             </div>
-            <p class="field-hint" style="margin-top:10px">Pasirašymo metu sistema sugeneruos Storno užsakymo priedą su kliento apimtimi, kaina, 30–200 € komisinio / 30 d. grąžinimo nuostatomis ir įterps jūsų PDF failą pasirašymui el. parašu.</p>
+            <p class="field-hint" style="margin-top:10px">Pasirašymo metu sistema sugeneruos Storno užsakymo priedą (šalys, kliento apimtis, kaina, parašai) ir automatiškai sujungs jį su jūsų PDF puslapiais į vieną ištisinį PDF dokumentą el. parašui. Komisinio (50–200 €) sąlygos klientui nerodomos.</p>
           </div>
 
           <div class="actions-row">
@@ -451,6 +455,6 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=13" defer></script>
+<script src="assets/partneris.js?v=14" defer></script>
 </body>
 </html>

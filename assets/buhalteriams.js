@@ -67,6 +67,7 @@
         phone: f.elements.phone.value.trim(),
         representative: f.elements.representative.value.trim(),
         contractMode: contractRadio ? contractRadio.value : 'standard',
+        termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
         turnstile: tsToken(f),
       }).then(function (d) {
         tsReset(f);

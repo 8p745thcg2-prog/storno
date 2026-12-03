@@ -26,8 +26,8 @@
 
   function calculateCommissionEur(monthlyFee) {
     const n = Number(monthlyFee);
-    if (!Number.isFinite(n) || n <= 0) return 30;
-    return Math.round(Math.min(200, Math.max(30, n)) * 100) / 100;
+    if (!Number.isFinite(n) || n <= 0) return 50;
+    return Math.round(Math.min(200, Math.max(50, n)) * 100) / 100;
   }
 
   function baseFormKey(legalForm, vatStatus) {
@@ -548,12 +548,41 @@
     });
   }
 
+  function buildExtraScopeSummary() {
+    const qd = quoteData();
+    const items = [];
+    if (qd.cash > 0) items.push(`kasos orderiai (${qd.cash})`);
+    if (qd.register > 0) items.push(`kasos aparatai (${qd.register})`);
+    if (qd.asset > 0) items.push(`ilgalaikis turtas (${qd.asset})`);
+    if (qd.vehicle > 0) items.push(`transportas su kuro apskaita (${qd.vehicle})`);
+    if (qd.trip > 0) items.push(`komandiruotės (${qd.trip})`);
+    if (yes('has-foreign')) {
+      const fParts = [];
+      if ($('foreign') && $('foreign').value) fParts.push($('foreign').value);
+      if (qd.fx > 0) fParts.push(`pirkimai kita valiuta: ${qd.fx}`);
+      if (qd.euReport > 0) fParts.push('ES pardavimų ataskaita');
+      if (qd.oss > 0) fParts.push('OSS/IOSS');
+      if (qd.intrastat > 0) fParts.push('Intrastat');
+      items.push(`užsienio sandoriai (${fParts.join(', ') || 'Taip'})`);
+    }
+    if (qd.stock > 0) items.push('prekių kiekinė apskaita');
+    if (qd.stockSummary > 0) items.push('prekių suminė apskaita');
+    if (qd.bClass > 0) items.push(`B klasės išmokos (${qd.bClass})`);
+    if (qd.access > 0) items.push(`papildomos prieigos (${qd.access})`);
+    if (qd.hr > 0) items.push(`personalo dokumentai (${qd.hr})`);
+    if (qd.report > 0) items.push(`papildomos ataskaitos (${qd.report})`);
+    if (qd.paidMember > 0) items.push(`MB nariai su išmokomis (${qd.paidMember})`);
+    return items.join(', ');
+  }
+
   function updateContract() {
     const p = providers[selected];
     if (!p) return;
     const q = quote(selected);
+    const qd = quoteData();
     const totalPrice = estimate(selected);
     const isCustom = p.contractMode === 'custom_pdf';
+    const extraScope = buildExtraScopeSummary();
     const contractTitle = $('contract-doc-title');
     if (contractTitle) {
       contractTitle.textContent = isCustom
@@ -562,32 +591,34 @@
     }
 
     const templateNotice = isCustom
-      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema prideda šį užsakymo priedą su jūsų apimtimi ir apskaičiuota kaina.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti PDF</a>` : ''}</div>`
+      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema sujungia Storno užsakymo priedą (su jūsų apimtimi ir kaina) ir teikėjo sąlygų PDF puslapius į vieną pasirašomą dokumentą.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti PDF</a>` : ''}</div>`
       : '';
 
     $('contracttext').innerHTML = templateNotice + `
       <h4>1. Šalys ir paslaugų apimtis</h4>
       <p><strong>Paslaugų teikėjas (buhalteris):</strong> ${esc(p.name)} (${esc(p.legalForm || 'UAB')}). Teikėjo rekvizitai automatiškai įrašomi į galutinį PDF dokumentą.</p>
       <p><strong>Klientas:</strong> įmonės / IV rekvizitai, adresas ir pasirašančio asmens duomenys įvedami kitame pasirašymo žingsnyje.</p>
-      <p><strong>Paslaugų apimtis pagal skaičiuoklę:</strong> veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${amount('employees')}; pirkimo sąskaitos – ${amount('purchases')}, pardavimo sąskaitos – ${amount('sales')}, banko operacijos – ${amount('bank')} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}.</p>
-      <p>Papildomi parametrai: kasos orderiai – ${quoteData().cash}, ilgalaikis turtas – ${quoteData().asset}, transporto priemonės – ${yes('has-vehicles') ? amount('vehicles') : 0}, užsienio sandoriai – ${yes('has-foreign') ? esc($('foreign').value || 'Taip') : 'Nėra'}, prekių apskaita – ${yes('has-stock') ? ($('stock').value === 'Reikalinga' ? 'Kiekinė' : $('stock').value === 'Suvestinė' ? 'Suminė' : 'Taip') : 'Nereikalinga'}, komandiruotės – ${quoteData().trip}.</p>
+      <p><strong>Paslaugų apimtis pagal skaičiuoklę:</strong> veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${qd.employees}; pirkimo sąskaitos – ${qd.purchases}, pardavimo sąskaitos – ${qd.sales}, banko išrašo operacijos – ${qd.bank}${qd.bankPayment > 0 ? `, banko pavedimų suvedimas – ${qd.bankPayment}` : ''} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}.</p>
+      ${extraScope ? `<p><strong>Papildomos paslaugos:</strong> ${esc(extraScope)}.</p>` : ''}
+      <p>Paslaugų teikėjas tvarko apskaitą nuo Sutartyje nurodytos paslaugų pradžios datos. Ankstesnių laikotarpių apskaitos patikrinimas, atstatymas ar kitos į apimtį neįtrauktos paslaugos derinamos atskirai raštu.</p>
 
-      <h4>2. Kaina ir kada ji gali keistis</h4>
-      <p>Apskaičiuota mėnesinė kaina pagal įvestus duomenis: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} be PVM</strong>. Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos į mėnesio mokestį' : eur(q.annual) + ' be PVM'}.</p>
-      <p>Kaina gali keistis pasikeitus faktiniam dokumentų (sąskaitų, banko operacijų), darbuotojų kiekiui, PVM statusui ar atsiradus papildomoms paslaugoms pagal buhalterio kintamųjų įkainius. Apie bazinių įkainių keitimą buhalteris įspėja ne vėliau kaip prieš 30 kalendorinių dienų.</p>
+      <h4>2. Kaina, atsiskaitymai ir kada kaina gali keistis</h4>
+      <p>Apskaičiuota kaina pagal įvestus duomenis: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} be PVM</strong> (jei teikėjas yra PVM mokėtojas, papildomai pridedamas PVM). Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos į mėnesio mokestį' : eur(q.annual) + ' be PVM'}.</p>
+      <p>Kaina gali keistis pasikeitus faktiniam dokumentų (sąskaitų, banko operacijų, pavedimų), darbuotojų kiekiui, PVM statusui ar atsiradus papildomoms paslaugoms pagal buhalterio kintamųjų įkainius. Apie bazinių įkainių keitimą buhalteris įspėja prieš 30 kalendorinių dienų. Sąskaitos apmokamos per 10 kalendorinių dienų; vėluojant daugiau kaip 15 kalendorinių dienų ir gavus įspėjimą el. paštu, paslaugų teikimas gali būti sustabdytas iki atsiskaitymo.</p>
       ${breakdownMarkup(selected)}
 
-      <h4>3. Dokumentų pateikimo terminai ir būdas</h4>
+      <h4>3. Dokumentų pateikimo terminai, įgaliojimai ir būdas</h4>
       <p>Klientas mėnesio apskaitos dokumentus pateikia ne vėliau kaip iki kito mėnesio 5 darbo dienos elektroniniu būdu per buhalterio nurodytą sistemą arba saugų el. pašto kanalą. Pageidaujama pradžia: <strong>${esc($('startdate').value || 'nurodykite aukščiau')}</strong>.</p>
+      <p>Per 3 darbo dienas nuo sutarties įsigaliojimo Klientas suteikia būtinus įgaliojimus valstybinėse sistemose (VMI EDS, i.MAS, Sodra EDAS, Registrų centras) ir, jei reikia, peržiūros prieigas prie banko išrašų.</p>
 
       <h4>4. Atsakomybė už klaidas ir vėlavimus</h4>
-      <p>Paslaugų teikėjas atsako už apskaitos ir deklaracijų teisingumą bei pateikimo terminus, kai Klientas laiku ir tiksliai pateikia dokumentus. Už vėlavimą pateikti dokumentus ar neteisingus pirminius duomenis atsako Klientas.</p>
+      <p>Paslaugų teikėjas atsako už apskaitos ir deklaracijų teisingumą bei pateikimo terminus, kai Klientas laiku ir tiksliai pateikia dokumentus bei įgaliojimus. Už vėlavimą pateikti dokumentus ar neteisingus pirminius duomenis atsako Klientas.</p>
 
       <h4>5. Konfidencialumas ir asmens duomenų tvarkymas</h4>
       <p>Šalys saugo gautą konfidencialią informaciją ir tvarko asmens duomenis pagal BDAR (ES 2016/679) tik apskaitos paslaugų vykdymo tikslais.</p>
 
-      <h4>6. Sutarties galiojimas ir nutraukimas</h4>
-      <p>Sutartis įsigalioja ją pasirašius kvalifikuotais elektroniniais parašais ir galioja neterminuotai. Bet kuri Šalis gali nutraukti sutartį raštu įspėjusi prieš 30 kalendorinių dienų.</p>
+      <h4>6. Sutarties galiojimas, nutraukimas ir duomenų perdavimas</h4>
+      <p>Sutartis įsigalioja ją pasirašius kvalifikuotais elektroniniais parašais ir galioja neterminuotai. Bet kuri Šalis gali nutraukti sutartį raštu įspėjusi prieš 30 kalendorinių dienų. Nutraukus sutartį ir pilnai atsiskaičius, buhalteris per 10 darbo dienų elektroniniu būdu perduoda apskaitos registrus ir dokumentus.</p>
 
       <h4>7. Platformos vaidmuo (svarbi pastaba)</h4>
       <p><strong>Platforma Storno (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
@@ -927,6 +958,11 @@
           situation: situationOpt ? situationOpt.textContent : $('situation').value,
           employees: amount('employees'),
           invoices: amount('purchases') + amount('sales'),
+          purchases: amount('purchases'),
+          sales: amount('sales'),
+          bank: amount('bank'),
+          bankPayments: amount('bank-payments'),
+          extraScope: buildExtraScopeSummary(),
           hourlyRate: p.pricing && p.pricing.rates ? p.pricing.rates.hourly : 0,
           oneOff: p.pricing && p.pricing.oneOff ? p.pricing.oneOff : null,
           startDate: historical ? '' : $('startdate').value,

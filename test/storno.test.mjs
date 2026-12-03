@@ -1,15 +1,17 @@
 // Storno platformos funkcijų testai:
-// 1) Komisinio formulė (30–200 €)
-// 2) Buhalterio registracija su 6 skaitmenų Resend kodu + Bearer sesija (be slapukų)
+// 1) Komisinio formulė (50–200 €)
+// 2) Buhalterio registracija su privalomu taisyklių patvirtinimu, 6 skaitmenų Resend kodu + Bearer sesija (be slapukų)
 // 3) Profilis pradedamas kaip draft -> suvedus kainas pereina į pending_review (buhalteris negali pats paskelbti)
 // 4) Viešas paskelbimas (published) ir matomumas /api/providers įjungiamas TIK administratoriui patvirtinus
-// 5) Kliento pasirašymas su Custom PDF + Storno užsakymo priedu (/EmbeddedFiles)
+// 5) Kliento pasirašymas su Custom PDF + tikru puslapių sujungimu (pdf-lib) ir Storno užsakymo priedu be komisinio sąlygos
 // 6) Komisinio atrakinimo logika (kaip 2UNO): iki apmokėjimo kliento kontaktai ir PDF užrakinti, atrakinami tik po apmokėjimo (su 30 d. grąžinimu)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { b64encode, sha256Hex } from '../functions/_lib/crypto.js';
+import { PDFDocument } from 'pdf-lib';
+import { b64encode, sha256Hex, decryptBytes } from '../functions/_lib/crypto.js';
 import { calculateCommissionEur, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
+import { renderStandardContract, renderCustomOrderAppendix } from '../functions/_lib/contract-template.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
 import { onRequestPost as verify } from '../functions/api/partner/verify.js';
 import { onRequestGet as getProfile, onRequestPost as saveProfile } from '../functions/api/partner/profile.js';
@@ -26,9 +28,10 @@ import { onRequestGet as adminOverview } from '../functions/api/admin/overview.j
 import { onRequestGet as adminRequests } from '../functions/api/admin/requests/index.js';
 import { onRequestPost as adminRefund } from '../functions/api/admin/requests/[id]/refund.js';
 
-// 1. Komisinio taisyklė: min 30 €, max 200 €, tarp jų – tiksli 1 mėn. kliento kaina
-assert.equal(calculateCommissionEur(20), 30);
-assert.equal(calculateCommissionEur(40), 40);
+// 1. Komisinio taisyklė: min 50 €, max 200 €, tarp jų – tiksli 1 mėn. kliento kaina
+assert.equal(calculateCommissionEur(20), 50);
+assert.equal(calculateCommissionEur(40), 50);
+assert.equal(calculateCommissionEur(50), 50);
 assert.equal(calculateCommissionEur(65), 65);
 assert.equal(calculateCommissionEur(90), 90);
 assert.equal(calculateCommissionEur(120), 120);
@@ -38,7 +41,7 @@ assert.equal(calculateCommissionEur(250), 200);
 // 2. Skaičiuoklės kintamųjų kainodara pagal IV / MB ir PVM statusą
 const qIv = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'Individuali veikla', vat: 'Ne', invoices: 5, bank: 10, employees: 0 });
 assert.equal(qIv.monthly, 40);
-assert.equal(qIv.commissionEur, 40);
+assert.equal(qIv.commissionEur, 50);
 
 const qMbVat = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 1 });
 assert.equal(qMbVat.monthly, 120);
@@ -184,8 +187,8 @@ sqlite.prepare("INSERT INTO sessions (id, user_id, role, expires_at, mfa_ok) VAL
   await sha256Hex(new TextEncoder().encode(adminToken))
 );
 
-// Registracija -> profilis pradedamas kaip draft (active = 0)
-const regRes = await register({
+// Registracija be taisyklių patvirtinimo -> 400 klaida
+const regNoTerms = await register({
   env,
   request: req('/api/partner/register', {
     method: 'POST',
@@ -200,6 +203,25 @@ const regRes = await register({
     },
   }),
 });
+assert.equal(regNoTerms.status, 400);
+
+// Registracija su taisyklių patvirtinimu -> profilis pradedamas kaip draft (active = 0)
+const regRes = await register({
+  env,
+  request: req('/api/partner/register', {
+    method: 'POST',
+    body: {
+      email: 'naujas@buhalteris.lt',
+      name: 'Ona Buhalterė (IV)',
+      legalForm: 'Individuali veikla',
+      companyCode: '1455349',
+      phone: '+370 641 11306',
+      representative: 'Ona Buhalterė',
+      contractMode: 'custom_pdf',
+      termsAccepted: true,
+    },
+  }),
+});
 assert.equal(regRes.status, 201);
 const regData = await regRes.json();
 assert.match(regData.devCode, /^\d{6}$/);
@@ -210,6 +232,14 @@ assert.equal(verRes.status, 200);
 assert.equal(verRes.headers.get('Set-Cookie'), null);
 const { token, partnerId } = await verRes.json();
 assert.ok(token && partnerId);
+
+// Patikriname, kad taisyklių sutikimas įrašytas į profilį ir audit_log
+const partnerRowAfterReg = sqlite.prepare('SELECT profile FROM partners WHERE id = ?').get(partnerId);
+const parsedRegProfile = JSON.parse(partnerRowAfterReg.profile || '{}');
+assert.ok(parsedRegProfile.termsAcceptedAt);
+assert.ok(parsedRegProfile.termsVersion);
+const auditReg = sqlite.prepare("SELECT action FROM audit_log WHERE object_id = ? AND action LIKE 'partner_registered:terms=%'").get(partnerId);
+assert.ok(auditReg);
 
 // Ką tik užsiregistravęs buhalteris yra draft ir NERODOMAS /api/providers
 let prof = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
@@ -236,6 +266,12 @@ assert.equal(saveRes.status, 200);
 const saveData = await saveRes.json();
 assert.equal(saveData.profileStatus, 'pending_review');
 assert.equal(saveData.active, false);
+
+// Redaguojant profilį termsAcceptedAt ir termsVersion turi išlikti neištrinti
+const partnerRowAfterSave = sqlite.prepare('SELECT profile FROM partners WHERE id = ?').get(partnerId);
+const parsedSavedProfile = JSON.parse(partnerRowAfterSave.profile || '{}');
+assert.equal(parsedSavedProfile.termsAcceptedAt, parsedRegProfile.termsAcceptedAt);
+assert.equal(parsedSavedProfile.termsVersion, parsedRegProfile.termsVersion);
 
 provs = await (await getProviders({ env })).json();
 assert.equal(provs.providers.some((p) => p.id === partnerId), false);
@@ -274,20 +310,77 @@ const pubBeforePdf = await reviewPartner({
 });
 assert.equal(pubBeforePdf.status, 422);
 
-// Savo sąlygų PDF įkėlimas
-const fakePdf = Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n').toString('base64');
+// Sugadintas PDF failas atmetamas su 422
+const brokenPdf = Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n').toString('base64');
+const badUpRes = await uploadTpl({
+  env,
+  request: req('/api/partner/contract-template', {
+    method: 'POST',
+    token,
+    body: { filename: 'sugadintas.pdf', contentBase64: brokenPdf },
+  }),
+});
+assert.equal(badUpRes.status, 422);
+
+// Tikras 2 puslapių buhalterio sąlygų PDF įkėlimas
+const customPdfDoc = await PDFDocument.create();
+customPdfDoc.addPage([595, 842]);
+customPdfDoc.addPage([595, 842]);
+const realCustomPdfBytes = new Uint8Array(await customPdfDoc.save());
 const upRes = await uploadTpl({
   env,
   request: req('/api/partner/contract-template', {
     method: 'POST',
     token,
-    body: { filename: 'onos-salygos.pdf', contentBase64: fakePdf },
+    body: { filename: 'onos-salygos.pdf', contentBase64: Buffer.from(realCustomPdfBytes).toString('base64') },
   }),
 });
 assert.equal(upRes.status, 201);
 const upData = await upRes.json();
 assert.equal(upData.templateName, 'onos-salygos.pdf');
+assert.equal(upData.pageCount, 2);
 assert.ok(r2.has(`templates/${partnerId}.pdf`));
+
+// Tiesioginė pdf-lib sujungimo ir turinio patikra (užsakymo priedas be komisinio + standartinė sutartis v2)
+const sampleClient = {
+  name: 'Jonas Klientas',
+  code: '1234567',
+  address: 'Vilniaus g. 10, Vilnius',
+  representative: 'Jonas Klientas',
+  position: 'Individualios veiklos vykdytojas',
+  basis: 'individualios veiklos pažymą',
+  email: 'jonas@klientas.lt',
+};
+const appendixOnlyBytes = await renderCustomOrderAppendix({
+  number: 'STORNO-TEST-1',
+  client: sampleClient,
+  priceEur: 64,
+  summary: { legalForm: 'Individuali veikla', purchases: 5, sales: 3, bank: 12, bankPayments: 4, startDate: '2026-12-01' },
+  templateName: 'onos-salygos.pdf',
+});
+const appendixOnlyDoc = await PDFDocument.load(appendixOnlyBytes);
+const appendixRawText = Buffer.from(appendixOnlyBytes).toString('latin1');
+assert.ok(!/komisin|50.?200|30.?200/i.test(appendixRawText), 'Kliento priede neturi būti Storno komisinio sąlygos');
+
+const mergedCustomBytes = await renderCustomOrderAppendix({
+  number: 'STORNO-TEST-2',
+  client: sampleClient,
+  priceEur: 64,
+  summary: { legalForm: 'Individuali veikla', purchases: 5, sales: 3, bank: 12, bankPayments: 4, startDate: '2026-12-01' },
+  templateName: 'onos-salygos.pdf',
+  templatePdfBytes: realCustomPdfBytes,
+});
+const mergedCustomDoc = await PDFDocument.load(mergedCustomBytes);
+assert.equal(mergedCustomDoc.getPageCount(), appendixOnlyDoc.getPageCount() + 2);
+
+const stdBytes = await renderStandardContract({
+  number: 'STORNO-STD-1',
+  client: sampleClient,
+  priceEur: 90,
+  summary: { legalForm: 'MB', purchases: 10, sales: 15, bank: 20, bankPayments: 5, startDate: '2026-12-01' },
+});
+const stdDoc = await PDFDocument.load(stdBytes);
+assert.ok(stdDoc.getPageCount() >= 2);
 
 // Administratorius suvestinėje mato 1 profilį, laukiantį patvirtinimo (pending_review)
 const ovBefore = await (await adminOverview({ env, request: req('/api/admin/overview', { token: adminToken }) })).json();
@@ -314,7 +407,7 @@ assert.equal(prof.pricing.baseByForm.iv_no_vat, 39);
 provs = await (await getProviders({ env })).json();
 assert.ok(provs.providers.some((p) => p.id === partnerId && p.contractMode === 'custom_pdf'));
 
-// Klientas pasirašo sutartį su patvirtintu buhalteriu -> Užsakymo priedas + įterptas PDF + 64 € komisinis
+// Klientas pasirašo sutartį su patvirtintu buhalteriu -> Užsakymo priedas + tiesiogiai prijungtas 2 psl. PDF + 64 € komisinis
 const signRes = await createRequest({
   env,
   request: req('/api/requests', {
@@ -324,16 +417,8 @@ const signRes = await createRequest({
       providerName: 'Ona Buhalterė (IV)',
       contractMode: 'custom_pdf',
       priceEur: 64,
-      summary: { legalForm: 'Individuali veikla', vat: 'Taip', employees: 0, invoices: 8, startDate: '2026-12-01' },
-      client: {
-        name: 'Jonas Klientas',
-        code: '1234567',
-        address: 'Vilniaus g. 10, Vilnius',
-        representative: 'Jonas Klientas',
-        position: 'Individualios veiklos vykdytojas',
-        basis: 'individualios veiklos pažymą',
-        email: 'jonas@klientas.lt',
-      },
+      summary: { legalForm: 'Individuali veikla', vat: 'Taip', employees: 0, purchases: 5, sales: 3, bank: 10, bankPayments: 4, invoices: 8, startDate: '2026-12-01' },
+      client: sampleClient,
       signature: { fullName: 'Jonas Klientas', consent: true },
     },
   }),
@@ -347,6 +432,13 @@ const partnerList = await (await listPartnerReqs({ env, request: req('/api/partn
 assert.equal(partnerList.requests.length, 1);
 const reqId = partnerList.requests[0].id;
 assert.ok(reqId);
+
+// Patikriname, kad R2 išsaugotas užšifruotas pasirašytas PDF tikrai turi priedo puslapius + 2 buhalterio PDF puslapius
+const contractRow = sqlite.prepare('SELECT id, file_key, wrapped_key FROM contracts WHERE request_id = ?').get(reqId);
+assert.ok(contractRow && contractRow.file_key && r2.has(contractRow.file_key));
+const storedPdfBytes = await decryptBytes(env, { ciphertext: r2.get(contractRow.file_key), wrappedKey: contractRow.wrapped_key }, `contract:${contractRow.id}`);
+const storedPdfDoc = await PDFDocument.load(storedPdfBytes);
+assert.equal(storedPdfDoc.getPageCount(), appendixOnlyDoc.getPageCount() + 2);
 
 // Komisinio atrakinimo patikra (kaip 2UNO): PRIEŠ apmokėjimą užklausa UŽRAKINTA (nėra kliento duomenų, negalima atsisiųsti PDF)
 const lockedReq = await (await getPartnerReq({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}`, { token }) })).json();

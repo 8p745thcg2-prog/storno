@@ -5,7 +5,7 @@ Platformos valdytoja: **Viktorija Andrulytė** (Individuali veikla, pažyma Nr. 
 ## Svarbiausi failai ir kur įstatyti galutinius tekstus / kintamuosius
 
 - **`functions/_lib/contract-template.js`** → `STANDARD_CONTRACT_TEMPLATE` – čia įstatykite galutinį užsakovės standartinės sutarties šablono tekstą su `{{...}}` žymomis.
-- **`functions/_lib/pricing.js`** → `STORNO_CALCULATOR_VARIABLES` ir `calculateCommissionEur` (30–200 €) – čia vienoje vietoje aprašyti Storno skaičiuoklės kintamieji (bei atitinkami laukai `app.js` ir `partneris.html` / `assets/partneris.js`).
+- **`functions/_lib/pricing.js`** → `STORNO_CALCULATOR_VARIABLES` ir `calculateCommissionEur` (50–200 €) – čia vienoje vietoje aprašyti Storno skaičiuoklės kintamieji (bei atitinkami laukai `app.js` ir `partneris.html` / `assets/partneris.js`).
 - **`functions/_middleware.js`** – saugumo antraštės (CSP be `unsafe-inline` skriptams, be PostHog), testinės aplinkos slaptažodis, uždaryti vidiniai keliai.
 - **`functions/_lib/auth.js` ir `functions/_lib/admin-auth.js`** – prisijungimas 6 skaitmenų Resend kodu su `Authorization: Bearer` sesijų žetonais (slapukai nenaudojami).
 - **`db/schema.sql` ir `db/migrations/0009_storno.sql`** – Cloudflare D1 duomenų bazės schema.

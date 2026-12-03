@@ -3,13 +3,13 @@ import { safeEqual } from './_lib/crypto.js';
 // Keliai, kurie niekada neturi būti pasiekiami naršyklėje (serverio kodas, schema).
 const BLOCKED = [
   /^\/functions(\/|$)/, /^\/db(\/|$)/, /^\/test(\/|$)/, /^\/_lib(\/|$)/,
-  /^\/scripts(\/|$)/, /^\/\.github(\/|$)/,
-  /^\/\.git/, /^\/README-dev/, /^\/package\.json$/, /^\/cron(\/|$)/,
+  /^\/scripts(\/|$)/, /^\/\.github(\/|$)/, /^\/node_modules(\/|$)/,
+  /^\/\.git/, /^\/README-dev/, /^\/package(-lock)?\.json$/, /^\/cron(\/|$)/,
 ];
 
 // JSON-LD struktūrizuotų duomenų blokų SHA-256 kontroliniai kodai (jokių įterptinių JS skriptų nėra).
 export const INLINE_SCRIPT_HASHES = [
-  "'sha256-Lkfx8HzVTTz5MSeWTTwRN7H/uTCZZS4t9hnc6ofzJdo='",
+  "'sha256-4y1rbalMTtxRJAE/Vcco0lhVXIPeb2YHasolCvUURoA='",
   "'sha256-6Td5V4ZMK9gCyi/oU5LAnE4G0nOwPlF8XCQwcrcq8m0='",
   "'sha256-iR55AxG1MqNlaQaVsjh+aC1Lg7QwyqsgK3UNOgoSWOE='",
   "'sha256-rb5Pdth1s8dgaOkru+9vHSnAn4fvVkHn7XU1/dFWLCo='",

@@ -1,3 +1,4 @@
+import { PDFDocument } from 'pdf-lib';
 import { requirePartner } from '../../_lib/partner.js';
 import { sha256Hex } from '../../_lib/crypto.js';
 import { json, readJson, audit } from '../../_lib/http.js';
@@ -17,7 +18,7 @@ function decodeBase64(b64) {
   return out;
 }
 
-// POST /api/partner/contract-template – buhalteris įkelia savo sąlygų PDF failą (prie kurio Storno prideda užsakymo priedą).
+// POST /api/partner/contract-template – buhalteris įkelia savo sąlygų PDF failą (sujungiamą su Storno užsakymo priedu).
 export async function onRequestPost({ request, env }) {
   const { session, error } = await requirePartner(request, env, { write: true });
   if (error) return error;
@@ -49,6 +50,15 @@ export async function onRequestPost({ request, env }) {
   if (pdfBytes.length > MAX_PDF_BYTES) return json({ error: 'PDF failas negali viršyti 5 MB' }, 413);
   if (!isPdfBytes(pdfBytes)) return json({ error: 'Failas turi būti tikras PDF dokumentas (%PDF-)' }, 422);
 
+  let pageCount = 0;
+  try {
+    const parsed = await PDFDocument.load(pdfBytes);
+    pageCount = parsed.getPageCount();
+    if (pageCount < 1) return json({ error: 'PDF dokumentas neturi puslapių' }, 422);
+  } catch {
+    return json({ error: 'PDF failas apsaugotas slaptažodžiu arba sugadintas – įkelkite neužrakintą PDF, kad sistema galėtų jį sujungti su užsakymo priedu.' }, 422);
+  }
+
   const sha256 = await sha256Hex(pdfBytes);
   const templateKey = `templates/${session.partnerId}.pdf`;
   if (env.CONTRACTS) {
@@ -76,6 +86,7 @@ export async function onRequestPost({ request, env }) {
     contractMode: 'custom_pdf',
     templateName: filename,
     templateSha256: sha256,
+    pageCount,
     sizeBytes: pdfBytes.length,
     previewUrl: `/api/providers/${encodeURIComponent(session.partnerId)}/contract-template`,
   }, 201);

@@ -49,6 +49,7 @@ export async function unlockPartnerUser(env, userId, adminId) {
 }
 
 export const DAY_LOCK_MSG = 'Per daug nesėkmingų bandymų. Pabandykite po 24 val. arba rašykite info@storno.lt.';
+export const STORNO_TERMS_VERSION = '2026-12-02';
 
 // Savarankiška naujo buhalterio / buhalterinės įmonės registracija ir 6 skaitmenų kodo sukūrimas.
 export async function registerPartnerAccount(env, input) {
@@ -64,6 +65,10 @@ export async function registerPartnerAccount(env, input) {
     return { ...codeRes, existing: true, partnerId: existing.partner_id };
   }
 
+  if (!input || input.termsAccepted !== true) {
+    return { error: 'Patvirtinkite, kad susipažinote ir sutinkate su Storno naudojimosi taisyklėmis bei Privatumo politika', status: 400 };
+  }
+
   const legalForm = ['UAB', 'MB', 'Individuali veikla', 'IĮ', 'VšĮ'].includes(input && input.legalForm)
     ? input.legalForm
     : 'Individuali veikla';
@@ -76,6 +81,7 @@ export async function registerPartnerAccount(env, input) {
   const userId = randomId(12);
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || partnerId.slice(0, 8);
   const mark = name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+  const acceptedAt = nowIso();
   const profile = {
     slug: `${slug}-${partnerId.slice(0, 4).toLowerCase()}`,
     mark,
@@ -91,6 +97,8 @@ export async function registerPartnerAccount(env, input) {
       documents: 'Elektroninis dokumentų pateikimas pagal suderintą tvarką',
       communication: 'Tiesioginis ryšys el. paštu ir telefonu darbo dienomis',
     },
+    termsAcceptedAt: acceptedAt,
+    termsVersion: STORNO_TERMS_VERSION,
   };
 
   await env.DB.batch([
@@ -116,7 +124,7 @@ export async function registerPartnerAccount(env, input) {
   ]);
 
   const codeRes = await createLoginCode(env, email);
-  return { ...codeRes, created: true, partnerId, userId };
+  return { ...codeRes, created: true, partnerId, userId, termsAcceptedAt: acceptedAt, termsVersion: STORNO_TERMS_VERSION };
 }
 
 // Sukuria 6 skaitmenų kodą. Grąžina { ok, code, userId } arba { ok: false, ... }.

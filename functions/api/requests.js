@@ -43,11 +43,18 @@ export async function onRequestPost({ request, env, waitUntil }) {
     legalForm: clean(s.legalForm, 30),
     employees: clean(s.employees, 20),
     invoices: clean(s.invoices, 40),
+    purchases: clean(s.purchases, 20),
+    sales: clean(s.sales, 20),
+    bank: clean(s.bank, 20),
+    bankPayments: clean(s.bankPayments, 20),
+    extraScope: clean(s.extraScope, 200),
     situation: clean(s.situation, 80),
     vat: clean(s.vat, 20),
     industry: clean(s.industry, 60),
     startDate: clean(s.startDate, 20),
     providerName: clean(body.providerName, 120),
+    hourlyRate: Number(s.hourlyRate || 0) || undefined,
+    oneOff: s.oneOff && typeof s.oneOff === 'object' ? s.oneOff : undefined,
   };
 
   // Surandame pasirinktą buhalterį D1 bazėje (arba naudojame demonstracinį partnerį).
@@ -71,6 +78,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     ? 'custom_pdf'
     : (body.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard');
   const notifyList = (() => { try { return JSON.parse(partnerRow.notify_emails || '[]'); } catch { return []; } })();
+  const partnerPricing = (() => { try { return JSON.parse(partnerRow.pricing || '{}'); } catch { return {}; } })();
 
   const partnerData = {
     name: partnerRow.name || summary.providerName || DEMO_PARTNER.name,
@@ -84,6 +92,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     email: notifyList[0] || DEMO_PARTNER.email,
     phone: partnerRow.phone || DEMO_PARTNER.phone,
     bank: partnerRow.bank_account || '',
+    pricing: partnerPricing,
   };
 
   const now = new Date();
@@ -112,7 +121,6 @@ export async function onRequestPost({ request, env, waitUntil }) {
       priceEur: price,
       annualEur,
       summary,
-      commissionEur,
       templateName: templateName || 'buhalterio-salygos.pdf',
       templateSha256: templateSha256 || '',
       templatePdfBytes,

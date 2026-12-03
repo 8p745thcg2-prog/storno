@@ -76,7 +76,7 @@ export function loginCodeMail(code, { isRegistration = false } = {}) {
   };
 }
 
-// Buhalteriui: klientas pasirašė sutartį. Be kliento kontaktų – jie atrakinami apmokėjus vienkartinį 30–200 € komisinį.
+// Buhalteriui: klientas pasirašė sutartį. Be kliento kontaktų – jie atrakinami apmokėjus vienkartinį 50–200 € komisinį.
 export function newRequestMail({ origin, requestId, summary, priceEur, commissionEur, deadlineAt }) {
   const comm = commissionEur != null ? commissionEur : calculateCommissionEur(priceEur);
   const when = new Date(deadlineAt).toLocaleString('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'long', timeStyle: 'short' });
@@ -93,7 +93,7 @@ export function newRequestMail({ origin, requestId, summary, priceEur, commissio
       title: 'Klientas pasirašė sutartį per Storno',
       lines: [
         `Sutarties Nr. ${summary.number}. Kliento mėnesio kaina pagal skaičiuoklę: ${formatEur(priceEur)}.`,
-        `Vienkartinis Storno komisinis (1 mėn. suma, 30–200 € rėžis): ${formatEur(comm)}.`,
+        `Vienkartinis Storno komisinis (1 mėn. suma, 50–200 € rėžis): ${formatEur(comm)}.`,
         ...facts,
         `Kliento kontaktai ir pasirašyta sutartis atrakinami apmokėjus komisinį. Atsakyti reikia iki ${when}.`,
       ],

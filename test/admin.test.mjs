@@ -91,7 +91,7 @@ assert.equal(sqlite.prepare('SELECT active FROM partners WHERE id = ?').get(pid)
 const evil = new Request(O + '/api/admin/partners', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Authorization: 'Bearer ' + token }, body: '{}' });
 assert.equal((await createP({ env, request: evil })).status, 403);
 
-// Užklausos, komisiniai (30–200 €) ir 30 d. grąžinimo patvirtinimas
+// Užklausos, komisiniai (50–200 €) ir 30 d. grąžinimo patvirtinimas
 sqlite.prepare("INSERT INTO requests (id, status, partner_id, summary, price_eur, commission_eur, deadline_at) VALUES ('req0000001', 'apmoketa', ?, ?, 90, 90, '2030-01-01T00:00:00Z')").run(pid, JSON.stringify({ number: 'STORNO-X' }));
 sqlite.prepare("UPDATE requests SET client_enc = ? WHERE id = 'req0000001'").run(await encryptField(env, JSON.stringify({ name: 'UAB „Klientas“', email: 'k@k.lt' }), 'request:req0000001'));
 r = await J(await overview({ env, request: req('/api/admin/overview', { token }) }));

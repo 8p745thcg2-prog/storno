@@ -1,5 +1,5 @@
 // Storno buhalterio paskyra – Bearer autentifikacija (be slapukų), 6 skaitmenų Resend kodas,
-// užklausos (30–200 € komisinis, 30 d. grąžinimas), profilis, skaičiuoklės kainodara ir sutarties pasirinkimas.
+// užklausos (50–200 € komisinis, 30 d. grąžinimas), profilis, skaičiuoklės kainodara ir sutarties pasirinkimas.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TOKEN_KEY = 'storno_partner_token';
@@ -13,7 +13,7 @@
   function tsReset(form) { var w = form && form.querySelector('.cf-turnstile'); if (window.turnstile && w) try { window.turnstile.reset(w); } catch (e) {} }
   function msg(el, kind, text) { if (!el) return; el.className = 'msg ' + kind; el.textContent = text; }
   function eur(n) { return n == null ? '–' : Number(n).toFixed(2).replace('.', ',') + ' €'; }
-  function calcCommission(fee) { var n = Number(fee); if (!isFinite(n) || n <= 0) return 30; return Math.round(Math.min(200, Math.max(30, n)) * 100) / 100; }
+  function calcCommission(fee) { var n = Number(fee); if (!isFinite(n) || n <= 0) return 50; return Math.round(Math.min(200, Math.max(50, n)) * 100) / 100; }
   function when(iso) { return iso ? new Date(iso).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }) : '–'; }
   function badgeClass(s) { return s === 'laukia_apmokejimo' ? 'wait' : (s === 'apmoketa' || s === 'pasirasyta') ? 'open' : s === 'grazinta' ? 'red' : 'off'; }
   function el(tag, attrs, text) {
@@ -112,6 +112,7 @@
         phone: f.elements.phone.value.trim(),
         representative: f.elements.representative.value.trim(),
         contractMode: cm ? cm.value : 'standard',
+        termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
         turnstile: tsToken(f),
       },
     }).then(function (d) {
@@ -175,7 +176,7 @@
     if (btn) btn.addEventListener('click', function () { switchTab(t); });
   });
 
-  // ---------- 1. Užklausos, komisiniai (30–200 €) ir 30 d. grąžinimas ----------
+  // ---------- 1. Užklausos, komisiniai (50–200 €) ir 30 d. grąžinimas ----------
   function loadList() {
     api('/api/partner/requests').then(function (d) {
       if (d._status === 401) { setToken(''); return showLogin(); }
@@ -216,7 +217,7 @@
       row(dl, 'Sąskaitos per mėn.', String(r.summary.invoices ?? '–'));
       row(dl, 'Situacija', r.summary.situation);
       row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
-      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (1 mėn. suma, 30–200 € rėžis)');
+      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (1 mėn. suma, 50–200 € rėžis)');
       row(dl, 'Sutarties tipas', r.contractMode === 'custom_pdf' ? 'Savo PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis');
       if (r.status === 'laukia_apmokejimo') row(dl, 'Atsakyti iki', when(r.deadlineAt));
       if (r.refundDeadlineAt) row(dl, '30 d. grąžinimo garantija iki', when(r.refundDeadlineAt));

@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env }) {
     await audit(env, {
       actorType: 'partner',
       actorId: r.userId || null,
-      action: r.created ? 'partner_registered' : 'login_code_sent',
+      action: r.created ? `partner_registered:terms=${r.termsVersion || 'v1'}` : 'login_code_sent',
       objectType: 'partner',
       objectId: r.partnerId || null,
       request,

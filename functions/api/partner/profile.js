@@ -69,6 +69,7 @@ export async function onRequestPost({ request, env }) {
   const existing = await env.DB.prepare('SELECT * FROM partners WHERE id = ?').bind(session.partnerId).first();
   if (!existing) return json({ error: 'Profilis nerastas' }, 404);
 
+  const existingProfile = (() => { try { return JSON.parse(existing.profile || '{}'); } catch { return {}; } })();
   const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
   const v = validatePartner({
     name: body.name ?? existing.name,
@@ -84,7 +85,7 @@ export async function onRequestPost({ request, env }) {
     notifyEmails: body.notifyEmails !== undefined ? body.notifyEmails : JSON.parse(existing.notify_emails || '[]'),
     userEmails: [],
     contractMode: body.contractMode ?? existing.contract_mode,
-    profile: body.profile !== undefined ? body.profile : JSON.parse(existing.profile || '{}'),
+    profile: body.profile !== undefined ? body.profile : existingProfile,
     pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
     // Buhalteris negali pats įjungti viešo rodymo – išlaikome tik esamą patvirtintą būseną.
     active: currentStatus === 'published' && !!existing.active,
@@ -93,6 +94,8 @@ export async function onRequestPost({ request, env }) {
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
 
   const d = v.data;
+  if (existingProfile.termsAcceptedAt) d.profile.termsAcceptedAt = existingProfile.termsAcceptedAt;
+  if (existingProfile.termsVersion) d.profile.termsVersion = existingProfile.termsVersion;
   const wantsSubmit = body.submitForReview === true;
   const pricingUpdated = body.pricing !== undefined;
   let nextStatus = currentStatus;
