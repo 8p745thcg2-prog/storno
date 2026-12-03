@@ -82,8 +82,8 @@
     document.getElementById('signBtn').disabled = true;
   } else {
     var contractLabel = data.contractMode === 'custom_pdf'
-      ? 'Buhalterio sąlygos (PDF) + Storno užsakymo priedas'
-      : 'Storno standartinė sutartis';
+      ? 'Buhalterio sutartis ir Priedas Nr. 1'
+      : 'Standartinė paslaugų sutartis';
     add(choice, 'Pasirinktas buhalteris', data.providerName);
     add(choice, 'Sutarties tipas', contractLabel);
     add(choice, 'Apskaičiuota kaina', eur(data.priceEur) + ' / mėn. be PVM');

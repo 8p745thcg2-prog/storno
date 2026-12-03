@@ -105,7 +105,6 @@ function renderPage(p, baseUrl) {
         <h1>${esc(p.name)}</h1>
         <div class="provider-badges" style="margin-top:8px">
           <span class="tag">${esc(p.tag)}</span>
-          <span class="tag contract-tag">${esc(contractLabel)}</span>
         </div>
       </div>
     </div>

@@ -729,9 +729,6 @@
     const pr = p.pricing;
     const bf = pr.baseByForm || {};
     const ann = pr.annual || {};
-    const contractText = p.contractMode === 'custom_pdf'
-      ? `Savo sąlygos (PDF: ${p.templateName || 'įkelta'}) + Storno užsakymo priedas`
-      : 'Storno standartinė sutartis (automatinis duomenų įrašymas)';
 
     modalCardEl.querySelector('.pm-head').innerHTML = `
       <div class="pm-monogram">${esc(p.mark)}</div>
@@ -749,7 +746,6 @@
       <div class="pm-stats">
         <span>★ <b>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</b> (${p.reviews || 0} atsiliepimai)</span>
         <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
-        <span>Sutartis: <b>${esc(contractText)}</b></span>
       </div>
       <div>
         <div class="eyebrow">Apie buhalterį</div>
