@@ -583,46 +583,91 @@
     const totalPrice = estimate(selected);
     const isCustom = p.contractMode === 'custom_pdf';
     const extraScope = buildExtraScopeSummary();
+    const startVal = $('startdate').value || 'suderinama atskiru rašytiniu Šalių susitarimu';
     const contractTitle = $('contract-doc-title');
     if (contractTitle) {
       contractTitle.textContent = isCustom
-        ? 'Buhalterinės apskaitos paslaugų sutartis (su teikėjo sąlygomis)'
+        ? 'Buhalterinės apskaitos paslaugų užsakymo specifikacija (Priedas Nr. 1)'
         : 'Buhalterinės apskaitos paslaugų sutartis';
     }
 
-    const templateNotice = isCustom
-      ? `<div class="notice-box" style="margin-bottom:14px"><strong>Paslaugų teikėjo sąlygų dokumentas (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant el. parašu, sistema sujungia Storno užsakymo priedą (su jūsų apimtimi ir kaina) ir teikėjo sąlygų PDF puslapius į vieną pasirašomą dokumentą.${p.hasTemplatePdf ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti PDF</a>` : ''}</div>`
-      : '';
+    const scopeLine = `veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${qd.employees}; pirkimo sąskaitos – ${qd.purchases}, pardavimo sąskaitos – ${qd.sales}, banko išrašo operacijos – ${qd.bank}${qd.bankPayment > 0 ? `, banko pavedimų suvedimas – ${qd.bankPayment}` : ''} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}${extraScope ? `; papildomos paslaugos – ${esc(extraScope)}` : ''}`;
+    const annualLine = q.tariff.annual.included
+      ? 'Metinių finansinių ataskaitų ir deklaracijų parengimas įskaičiuotas į mėnesio mokestį.'
+      : `Metinių finansinių ataskaitų ir deklaracijų parengimo mokestis – ${eur(q.annual)} (be PVM).`;
+    const hourlyRate = Number(p.pricing && p.pricing.rates && p.pricing.rates.hourly || 0);
+    const hourlyLine = hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${eur(hourlyRate)}/val. (be PVM).` : '';
 
-    $('contracttext').innerHTML = templateNotice + `
-      <h4>1. Šalys ir paslaugų apimtis</h4>
-      <p><strong>Paslaugų teikėjas (buhalteris):</strong> ${esc(p.name)} (${esc(p.legalForm || 'UAB')}). Teikėjo rekvizitai automatiškai įrašomi į galutinį PDF dokumentą.</p>
-      <p><strong>Klientas:</strong> įmonės / IV rekvizitai, adresas ir pasirašančio asmens duomenys įvedami kitame pasirašymo žingsnyje.</p>
-      <p><strong>Paslaugų apimtis pagal skaičiuoklę:</strong> veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${qd.employees}; pirkimo sąskaitos – ${qd.purchases}, pardavimo sąskaitos – ${qd.sales}, banko išrašo operacijos – ${qd.bank}${qd.bankPayment > 0 ? `, banko pavedimų suvedimas – ${qd.bankPayment}` : ''} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}.</p>
-      ${extraScope ? `<p><strong>Papildomos paslaugos:</strong> ${esc(extraScope)}.</p>` : ''}
-      <p>Paslaugų teikėjas tvarko apskaitą nuo Sutartyje nurodytos paslaugų pradžios datos. Ankstesnių laikotarpių apskaitos patikrinimas, atstatymas ar kitos į apimtį neįtrauktos paslaugos derinamos atskirai raštu.</p>
+    if (isCustom) {
+      const tplLink = p.hasTemplatePdf
+        ? ` <a href="/api/providers/${encodeURIComponent(p.id)}/contract-template" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti pagrindinę sutartį (PDF)</a>`
+        : '';
+      $('contracttext').innerHTML = `
+        <div class="notice-box" style="margin-bottom:14px"><strong>Pagrindinė Paslaugų teikėjo sutartis (PDF):</strong> ${esc(p.templateName || 'buhalterio-salygos.pdf')}. Pasirašant kvalifikuotu el. parašu, sistema sujungia šį Priedą Nr. 1 ir Paslaugų teikėjo PDF puslapius į vieną vientisą pasirašomą dokumentą.${tplLink}</div>
+        <h4>1. Priedo paskirtis ir nuostatų pirmenybė</h4>
+        <p><strong>1.1.</strong> Šiuo Priedu Nr. 1 Šalys – <strong>${esc(p.name)}</strong> (${esc(p.legalForm || 'UAB')}, toliau – Paslaugų teikėjas) ir <strong>Klientas</strong> (rekvizitai įvedami pasirašymo žingsnyje) – patvirtina individualius paslaugų apimties, pradžios datos ir kainodaros parametrus prie Pagrindinės sutarties („${esc(p.templateName || 'buhalterio-salygos.pdf')}“).</p>
+        <p><strong>1.2.</strong> Esant prieštaravimams tarp šio Priedo Nr. 1 komercinių sąlygų ir Pagrindinės sutarties bendrųjų nuostatų ar neužpildytų šablono vietų, pirmenybė teikiama šio Priedo Nr. 1 nuostatoms. Visoms kitoms Šalių teisėms, pareigoms, atsakomybei, konfidencialumui, BDAR ir nutraukimo tvarkai taikomos Pagrindinės sutarties nuostatos.</p>
 
-      <h4>2. Kaina, atsiskaitymai ir kada kaina gali keistis</h4>
-      <p>Apskaičiuota kaina pagal įvestus duomenis: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} be PVM</strong> (jei teikėjas yra PVM mokėtojas, papildomai pridedamas PVM). Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos į mėnesio mokestį' : eur(q.annual) + ' be PVM'}.</p>
-      <p>Kaina gali keistis pasikeitus faktiniam dokumentų (sąskaitų, banko operacijų, pavedimų), darbuotojų kiekiui, PVM statusui ar atsiradus papildomoms paslaugoms pagal buhalterio kintamųjų įkainius. Apie bazinių įkainių keitimą buhalteris įspėja prieš 30 kalendorinių dienų. Sąskaitos apmokamos per 10 kalendorinių dienų; vėluojant daugiau kaip 15 kalendorinių dienų ir gavus įspėjimą el. paštu, paslaugų teikimas gali būti sustabdytas iki atsiskaitymo.</p>
-      ${breakdownMarkup(selected)}
+        <h4>2. Suderinta paslaugų apimtis ir pradžia</h4>
+        <p><strong>2.1.</strong> Pradinė paslaugų apimtis: ${scopeLine}.</p>
+        <p><strong>2.2.</strong> Suderinta paslaugų teikimo pradžios data: <strong>${esc(startVal)}</strong>. Ankstesnių laikotarpių apskaitos patikrinimas ar atstatymas derinamas atskiru rašytiniu Šalių susitarimu.</p>
 
-      <h4>3. Dokumentų pateikimo terminai, įgaliojimai ir būdas</h4>
-      <p>Klientas mėnesio apskaitos dokumentus pateikia ne vėliau kaip iki kito mėnesio 5 darbo dienos elektroniniu būdu per buhalterio nurodytą sistemą arba saugų el. pašto kanalą. Pageidaujama pradžia: <strong>${esc($('startdate').value || 'nurodykite aukščiau')}</strong>.</p>
-      <p>Per 3 darbo dienas nuo sutarties įsigaliojimo Klientas suteikia būtinus įgaliojimus valstybinėse sistemose (VMI EDS, i.MAS, Sodra EDAS, Registrų centras) ir, jei reikia, peržiūros prieigas prie banko išrašų.</p>
+        <h4>3. Kainodara ir kainos perskaičiavimo pagrindai</h4>
+        <p><strong>3.1.</strong> Pradinė paslaugų kaina: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} (be PVM)</strong>. Jei Paslaugų teikėjas yra PVM mokėtojas, papildomai pridedamas teisės aktuose nustatytas PVM; jei nėra – PVM neskaičiuojamas.</p>
+        <p><strong>3.2.</strong> ${annualLine}${hourlyLine}</p>
+        <p><strong>3.3.</strong> Faktiškai pasikeitus dokumentų, darbuotojų ar kitų kintamųjų kiekiui arba PVM statusui, mėnesinė kaina perskaičiuojama pagal Paslaugų teikėjo paskelbtus kintamųjų įkainius bei Pagrindinės sutarties sąlygas.</p>
+        ${breakdownMarkup(selected)}
 
-      <h4>4. Atsakomybė už klaidas ir vėlavimus</h4>
-      <p>Paslaugų teikėjas atsako už apskaitos ir deklaracijų teisingumą bei pateikimo terminus, kai Klientas laiku ir tiksliai pateikia dokumentus bei įgaliojimus. Už vėlavimą pateikti dokumentus ar neteisingus pirminius duomenis atsako Klientas.</p>
+        <h4>4. Prijungtas Pagrindinės sutarties dokumentas (PDF)</h4>
+        <p>Originalus Paslaugų teikėjo PDF dokumentas („${esc(p.templateName || 'buhalterio-salygos.pdf')}“) tiesiogiai prijungiamas tolesniuose bendro PDF puslapiuose ir užantspauduojamas tais pačiais kvalifikuotais elektroniniais parašais (eIDAS).</p>
 
-      <h4>5. Konfidencialumas ir asmens duomenų tvarkymas</h4>
-      <p>Šalys saugo gautą konfidencialią informaciją ir tvarko asmens duomenis pagal BDAR (ES 2016/679) tik apskaitos paslaugų vykdymo tikslais.</p>
+        <h4>5. Platformos „Storno“ teisinis statusas</h4>
+        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) yra tik techninė tarpininkavimo priemonė ir NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
+      `;
+    } else {
+      $('contracttext').innerHTML = `
+        <h4>1. Sutarties dalykas ir paslaugų apimtis</h4>
+        <p><strong>1.1.</strong> Paslaugų teikėjas – <strong>${esc(p.name)}</strong> (${esc(p.legalForm || 'UAB')}) – įsipareigoja už atlyginimą nuolat tvarkyti Kliento finansinę ir mokestinę apskaitą pagal LR finansinės apskaitos įstatymą, VAS ir mokesčių teisės aktus, rengti ir teikti privalomas deklaracijas bei finansines ataskaitas, o Klientas įsipareigoja laiku teikti pirminius dokumentus ir mokėti sutartą atlyginimą.</p>
+        <p><strong>1.2.</strong> Suderinta pradinė Paslaugų apimtis: ${scopeLine}. Paslaugų teikimo pradžios data: <strong>${esc(startVal)}</strong>.</p>
+        <p><strong>1.3.</strong> Apskaita tvarkoma išimtinai nuo ${esc(startVal)}. Ankstesnių laikotarpių apskaitos patikrinimas, atstatymas, pirminių likučių koregavimas ar kitos papildomos paslaugos derinamos atskiru rašytiniu susitarimu. Ši Sutartis neapima audito, teisinio atstovavimo teismuose, fizinės inventorizacijos ar mokėjimo pavedimų tvirtinimo banke.</p>
 
-      <h4>6. Sutarties galiojimas, nutraukimas ir duomenų perdavimas</h4>
-      <p>Sutartis įsigalioja ją pasirašius kvalifikuotais elektroniniais parašais ir galioja neterminuotai. Bet kuri Šalis gali nutraukti sutartį raštu įspėjusi prieš 30 kalendorinių dienų. Nutraukus sutartį ir pilnai atsiskaičius, buhalteris per 10 darbo dienų elektroniniu būdu perduoda apskaitos registrus ir dokumentus.</p>
+        <h4>2. Paslaugų teikėjo teisės ir pareigos</h4>
+        <p>Paslaugų teikėjas registruoja pateiktus dokumentus, skaičiuoja darbo užmokestį, laiku teikia privalomas deklaracijas VMI, „Sodrai“, Valstybės duomenų agentūrai bei finansines ataskaitas Registrų centrui; ne vėliau kaip likus 2 darbo dienoms iki mokesčių mokėjimo termino el. paštu informuoja Klientą apie mokėtinų mokesčių sumas ir kodus; praneša apie dokumentų trūkumus, tačiau neprivalo tikrinti ūkinių operacijų faktinio atlikimo.</p>
 
-      <h4>7. Platformos vaidmuo (svarbi pastaba)</h4>
-      <p><strong>Platforma Storno (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
-    `;
+        <h4>3. Kliento teisės ir pareigos</h4>
+        <p>Klientas per 3 darbo dienas nuo Sutarties įsigaliojimo suteikia atstovavimo įgaliojimus valstybinėse sistemose (VMI EDS, „Mano VMI“, i.MAS, „Sodros“ EDAS, Registrų centras) ir, jei reikia, peržiūros prieigas prie banko išrašų. Vadovaujantis LR finansinės apskaitos įstatymu, už ūkinių operacijų teisėtumą ir pirminių dokumentų tikrumą atsako Kliento vadovas (arba IV vykdytojas). Klientas laiku moka mokesčius ir per 2 darbo dienas praneša apie esminius veiklos ar PVM statuso pasikeitimus.</p>
+
+        <h4>4. Dokumentų ir personalo duomenų pateikimo tvarka</h4>
+        <p>Ataskaitinio mėnesio pirminiai dokumentai pateikiami iki kito mėnesio 5 darbo dienos elektroniniu būdu per teikėjo sistemą arba suderintą el. pašto kanalą (ne per „Storno“). Personalo pranešimai: priėmimas – ne vėliau kaip prieš 1 darbo dieną; atleidimas, atostogos ar nedarbingumas – tą pačią arba kitą darbo dieną; darbo laiko žiniaraščiai – iki kito mėnesio 2 darbo dienos. Pavėlavus pateikti dokumentus, deklaracijų tikslinimas apmokamas papildomai.</p>
+
+        <h4>5. Paslaugų kaina, kainos perskaičiavimas ir atsiskaitymo tvarka</h4>
+        <p><strong>5.1.</strong> Pradinė kaina: <strong>${eur(totalPrice)}${historyOnly() ? ' už visą laikotarpį' : ' / mėn.'} (be PVM)</strong>. Jei teikėjas yra PVM mokėtojas, pridedamas PVM. ${annualLine}${hourlyLine}</p>
+        <p><strong>5.2.</strong> Mėnesinė kaina perskaičiuojama pasikeitus faktiniam dokumentų, darbuotojų kiekiui, PVM statusui ar papildomoms paslaugoms pagal teikėjo paskelbtus įkainius. Apie bazinių įkainių keitimą įspėjama prieš 30 kalendorinių dienų.</p>
+        <p><strong>5.3.</strong> Sąskaitos išrašomos iki kito mėnesio 10 d. ir apmokamos per 10 kalendorinių dienų (delspinigiai – 0,02 %/d.). Vėluojant apmokėti daugiau kaip 15 kalendorinių dienų ir gavus rašytinį įspėjimą prieš 5 kalendorines dienas, paslaugų teikimas gali būti sustabdytas iki visiško skolos padengimo.</p>
+        ${breakdownMarkup(selected)}
+
+        <h4>6. Šalių atsakomybė ir žalos atlyginimas</h4>
+        <p>Paslaugų teikėjas atlygina tiesioginius dokumentais pagrįstus nuostolius (VMI / „Sodros“ baudas ir delspinigius), kilusius išimtinai dėl teikėjo kaltės, kai Klientas laiku pateikė dokumentus ir įgaliojimus. Netiesioginiai nuostoliai ir negautos pajamos neatlyginami; išskyrus tyčios ar didelio neatsargumo atvejus (LR CK 6.252 str.), bendra civilinė atsakomybė ribojama per paskutinius 12 mėnesių Kliento sumokėta Paslaugų kainos suma.</p>
+
+        <h4>7. Konfidencialumas</h4>
+        <p>Šalys saugo visą vykdant Sutartį sužinotą konfidencialią informaciją visą Sutarties galiojimo laikotarpį ir 5 metus po jos pasibaigimo, išskyrus LR teisės aktų nustatytus atvejus.</p>
+
+        <h4>8. Asmens duomenų tvarkymo sąlygos (BDAR 28 str.)</h4>
+        <p>Klientas veikia kaip duomenų valdytojas, o Paslaugų teikėjas – kaip duomenų tvarkytojas pagal BDAR 28 str. Teikėjas taiko BDAR 32 str. saugumo priemones, apie saugumo pažeidimą praneša per 48 val., gali pasitelkti pagalbinius IT/apskaitos tvarkytojus su lygiaverčiais įsipareigojimais, o pasibaigus Sutarčiai duomenis grąžina arba saugiai ištrina (išskyrus teisės aktų nustatytą saugojimo pareigą).</p>
+
+        <h4>9. Nenugalima jėga (Force Majeure)</h4>
+        <p>Šalys atleidžiamos nuo atsakomybės dėl nenugalimos jėgos aplinkybių pagal LR CK 6.212 str. ir LRV nutarimą Nr. 840, raštu pranešus per 5 darbo dienas.</p>
+
+        <h4>10. Sutarties galiojimas, nutraukimas ir apskaitos perdavimas</h4>
+        <p>Sutartis įsigalioja abiem Šalims pasirašius kvalifikuotais el. parašais (eIDAS) ir galioja neterminuotai. Nutraukimas be kaltės – įspėjus raštu prieš 30 kalendorinių dienų; dėl esminio pažeidimo (>30 k. d. nemokėjimo ar sistemingo dokumentų neteikimo) – prieš 5 darbo dienas. Per 10 darbo dienų po nutraukimo ir pilno atsiskaitymo teikėjas elektroniniu būdu (PDF/Excel/CSV) perduoda visus apskaitos registrus ir dokumentus pagal perdavimo–priėmimo aktą.</p>
+
+        <h4>11. Platformos „Storno“ teisinis statusas</h4>
+        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) yra tik techninė tarpininkavimo priemonė ir NĖRA šios Sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
+
+        <h4>12. Baigiamosios nuostatos, pranešimai ir ginčų sprendimas</h4>
+        <p>Taikoma Lietuvos Respublikos teisė; ginčai sprendžiami derybomis per 30 kalendorinių dienų, o nesusitarus – LR teismuose pagal LR CPK. Pranešimai el. paštu laikomi gautais kitą darbo dieną. Kvalifikuotu el. parašu pasirašyta Sutartis turi tokią pačią teisinę galią kaip popierinis dokumentas.</p>
+      `;
+    }
 
     const sideStatus = $('contract-side-info');
     if (sideStatus) {

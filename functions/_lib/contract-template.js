@@ -1,14 +1,15 @@
 // ============================================================================
 // STORNO SUTARČIŲ ŠABLONAI IR PDF GENERAVIMAS
 // ============================================================================
-// 1. STANDARTINĖ STORNO SUTARTIS (STANDARD_CONTRACT_TEMPLATE):
-//    Storno standartinė buhalterinės apskaitos paslaugų sutartis su
+// 1. STANDARTINĖ STORNO SUTARTIS (STANDARD_CONTRACT_TEMPLATE, v3):
+//    Išsami, Lietuvos Respublikos teisės aktus (LR CK, LR FAĮ, MAĮ, BDAR 28 str.,
+//    eIDAS) atitinkanti 12 skyrių buhalterinės apskaitos paslaugų sutartis su
 //    automatiškai įrašomais šalių, apimties, kainos ir terminų duomenimis.
-// 2. BUHALTERIO SAVO SĄLYGŲ PDF + STORNO UŽSAKYMO PRIEDAS:
-//    renderCustomOrderAppendix sugeneruoja Storno užsakymo priedą (be
-//    vidinės Storno komisinio sąlygos) ir per pdf-lib sujungia jo puslapius
-//    su buhalterio įkeltu PDF failu į vieną vientisą pasirašomą PDF dokumentą
-//    (o sugadinto seno PDF atveju saugiai įterpia kaip /EmbeddedFiles priedą).
+// 2. BUHALTERIO SAVO SĄLYGŲ PDF + UŽSAKYMO SPECIFIKACIJA (PRIEDAS Nr. 1):
+//    renderCustomOrderAppendix sugeneruoja oficialų Priedą Nr. 1 su apimtimi,
+//    kaina, nuostatų pirmenybės tvarka ir platformos statusu (be vidinės Storno
+//    komisinio sąlygos) bei per pdf-lib sujungia jo puslapius su buhalterio
+//    įkeltu PDF failu į vieną vientisą pasirašomą PDF dokumentą.
 
 import { PDFDocument } from 'pdf-lib';
 import { PdfDoc } from './pdf.js';
@@ -41,69 +42,127 @@ export const DEMO_PARTNER = {
 // {{partner_name}}, {{client_name}}, {{scope_summary}}, {{monthly_price_eur}},
 // {{annual_price_text}}, {{start_date}}, {{operator_full}}, {{operator_email}}, {{operator_phone}}
 export const STANDARD_CONTRACT_TEMPLATE = {
-  version: 'storno-standard-v2',
+  version: 'storno-standard-v3',
   title: 'BUHALTERINĖS APSKAITOS PASLAUGŲ SUTARTIS',
   preamble:
-    '{{partner_party_line}} (toliau – Paslaugų teikėjas), ir {{client_party_line}} (toliau – Klientas), toliau kartu vadinamos Šalimis, sudarė šią buhalterinės apskaitos paslaugų sutartį (toliau – Sutartis).',
+    '{{partner_party_line}} (toliau – Paslaugų teikėjas), ir {{client_party_line}} (toliau – Klientas), toliau kartu vadinamos Šalimis, o kiekviena atskirai – Šalimi, vadovaudamosi Lietuvos Respublikos civiliniu kodeksu, Lietuvos Respublikos finansinės apskaitos įstatymu ir kitais galiojančiais Lietuvos Respublikos teisės aktais, sudarė šią buhalterinės apskaitos paslaugų sutartį (toliau – Sutartis):',
   sections: [
     {
-      id: 'parties_and_scope',
-      title: 'ŠALYS IR PASLAUGŲ APIMTIS',
+      id: 'subject_and_scope',
+      title: 'SUTARTIES DALYKAS IR PASLAUGŲ APIMTIS',
       items: [
-        'Paslaugų teikėjas įsipareigoja tvarkyti Kliento buhalterinę apskaitą, rengti ir teikti privalomas mokesčių deklaracijas bei finansines ataskaitas pagal Lietuvos Respublikos teisės aktus, o Klientas įsipareigoja laiku pateikti apskaitos dokumentus ir mokėti sutartą atlyginimą.',
-        'Pradinė paslaugų apimtis nustatoma pagal Kliento platformoje storno.lt pateiktus duomenis: {{scope_summary}}. Pageidaujama paslaugų teikimo pradžia: {{start_date}}.',
-        'Paslaugų teikėjas tvarko Kliento buhalterinę apskaitą nuo Sutartyje nurodytos paslaugų teikimo pradžios datos ({{start_date}}). Ankstesnių laikotarpių apskaitos patikrinimas, atstatymas, klaidų taisymas ar kitos į pradinę apimtį neįtrauktos papildomos paslaugos derinamos atskirai raštu tarp Kliento ir Paslaugų teikėjo.',
+        'Paslaugų teikėjas įsipareigoja už atlyginimą nuolat tvarkyti Kliento finansinę ir mokestinę apskaitą pagal Lietuvos Respublikos finansinės apskaitos įstatymą, Verslo apskaitos standartus (VAS) arba kitus Klientui taikomus apskaitos standartus bei Lietuvos Respublikos mokesčių teisės aktus, rengti ir teikti privalomas mokestines deklaracijas bei finansines ataskaitas (toliau – Paslaugos), o Klientas įsipareigoja laiku teikti pirminius apskaitos dokumentus, būtiną informaciją ir mokėti šioje Sutartyje nustatytą atlyginimą.',
+        'Suderinta pradinė Paslaugų apimtis pagal Kliento platformoje storno.lt pateiktus duomenis: {{scope_summary}}. Paslaugų teikimo pradžios data: {{start_date}}.',
+        'Paslaugų teikėjas tvarko Kliento finansinę apskaitą išimtinai už laikotarpį nuo 1.2 punkte nurodytos paslaugų teikimo pradžios datos ({{start_date}}). Ankstesnių ataskaitinių laikotarpių apskaitos patikrinimas, atstatymas, pirminių likučių koregavimas, ankstesnių deklaracijų tikslinimas ar kitos į pradinę apimtį neįtrauktos paslaugos nėra šios Sutarties dalykas ir teikiamos tik atskiru rašytiniu Šalių susitarimu už papildomą mokestį.',
+        'Šia Sutartimi Paslaugų teikėjas neįsipareigoja atlikti finansinių ataskaitų audito, teisinio atstovavimo teismuose ar ikiteisminėse institucijose, fizinės turto ar atsargų inventorizacijos, pirminių dokumentų (sąskaitų faktūrų, sutarčių, įsakymų) rengimo Kliento vardu ar mokėjimo pavedimų tvirtinimo banke, nebent Šalys dėl konkrečių papildomų darbų susitaria raštu.',
       ],
     },
     {
-      id: 'price_and_changes',
-      title: 'KAINA, ATSISKAITYMAI IR KADA KAINA GALI KEISTIS',
+      id: 'provider_rights_and_obligations',
+      title: 'PASLAUGŲ TEIKĖJO TEISĖS IR PAREIGOS',
       items: [
-        'Pradinė mėnesinė paslaugų kaina pagal Kliento skaičiuoklėje nurodytas apimtis – {{monthly_price_eur}} Eur per mėnesį (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio PVM. {{annual_price_text}}',
-        'Kaina gali keistis, jei faktiškai pasikeičia Kliento mėnesinių dokumentų (pirkimo/pardavimo sąskaitų, banko operacijų, pavedimų), darbuotojų skaičius, PVM mokėtojo statusas ar atsiranda papildomos paslaugos (pvz., sandėlio, užsienio sandorių, OSS/IOSS, Intrastat apskaita), skaičiuojant pagal Paslaugų teikėjo skaičiuoklėje nurodytus kintamųjų įkainius.',
-        'Apie planuojamą bazinių įkainių keitimą, nesusijusį su apimties padidėjimu, Paslaugų teikėjas praneša Klientui raštu ne vėliau kaip prieš 30 kalendorinių dienų. Klientas apmoka sąskaitą per 10 kalendorinių dienų nuo jos išrašymo.',
-        'Klientui vėluojant apmokėti sąskaitą daugiau kaip 15 kalendorinių dienų, Paslaugų teikėjas, iš anksto raštu (el. paštu) įspėjęs Klientą, turi teisę sustabdyti paslaugų teikimą iki visiško skolos padengimo ir neatsako už tokio sustabdymo metu kilusius deklaracijų ar kitus vėlavimus.',
+        'Paslaugų teikėjas įsipareigoja teikti Paslaugas profesionaliai, sąžiningai ir rūpestingai, laikantis Lietuvos Respublikos teisės aktų reikalavimų bei nustatytų mokesčių deklaracijų ir finansinių ataskaitų pateikimo terminų, su sąlyga, kad Klientas laiku ir tinkamai įvykdė savo pareigas pagal šią Sutartį.',
+        'Paslaugų teikėjas įsipareigoja registruoti Kliento pateiktus pirminius apskaitos dokumentus apskaitos registruose, apskaičiuoti darbo užmokestį ir su juo susijusius mokesčius (jei Klientas turi darbuotojų), parengti ir pateikti privalomas mėnesines, ketvirtines bei metines deklaracijas Valstybinei mokesčių inspekcijai (VMI), „Sodrai“, Valstybės duomenų agentūrai bei finansines ataskaitas VĮ Registrų centrui (jei taikoma Kliento teisinei formai).',
+        'Paslaugų teikėjas įsipareigoja ne vėliau kaip likus 2 (dviem) darbo dienoms iki teisės aktuose nustatyto mokesčių sumokėjimo termino elektroniniu paštu informuoti Klientą apie apskaičiuotas mokėtinų mokesčių sumas, įmokų kodus ir mokėjimo terminus.',
+        'Paslaugų teikėjas įsipareigoja nedelsdamas informuoti Klientą apie pastebėtus pateiktų apskaitos dokumentų trūkumus, neatitikimus teisės aktams ar trūkstamus dokumentus. Paslaugų teikėjas turi teisę pasikliauti Kliento pateiktų pirminių dokumentų tikrumu, teisėtumu ir išsamumu ir neprivalo tikrinti ūkinių operacijų faktinio atlikimo ar sandorių šalių patikimumo.',
+        'Paslaugų teikėjas turi teisę gauti iš Kliento visus Paslaugoms suteikti būtinus paaiškinimus, patvirtinimus ir dokumentus, taip pat šioje Sutartyje nustatyta tvarka sustabdyti Paslaugų teikimą, jei Klientas laiku neapmoka sąskaitų arba nesuteikia privalomų įgaliojimų.',
+      ],
+    },
+    {
+      id: 'client_rights_and_obligations',
+      title: 'KLIENTO TEISĖS IR PAREIGOS',
+      items: [
+        'Klientas įsipareigoja per 3 (tris) darbo dienas nuo Sutarties įsigaliojimo (bet ne vėliau kaip iki paslaugų teikimo pradžios datos) suteikti Paslaugų teikėjui visus Paslaugoms vykdyti būtinus atstovavimo įgaliojimus valstybinėse elektroninėse sistemose (VMI EDS, „Mano VMI“, i.MAS, „Sodros“ EDAS, VĮ Registrų centro savitarnoje, Valstybės duomenų agentūros e. statistikoje) bei, jei reikalinga, peržiūros (ne mokėjimo tvirtinimo) prieigas prie Kliento banko sąskaitų išrašų.',
+        'Klientas įsipareigoja užtikrinti, kad visi Paslaugų teikėjui pateikiami pirminiai apskaitos dokumentai atitiktų Lietuvos Respublikos finansinės apskaitos įstatymo reikalavimus, būtų tikri, išsamūs ir pagrįsti realiai įvykusiomis ūkinėmis operacijomis. Vadovaujantis Lietuvos Respublikos finansinės apskaitos įstatymu, už ūkinių operacijų teisėtumą, pirminių dokumentų surašymą laiku, jų turinio teisingumą ir išsaugojimą atsako Kliento vadovas (arba individualią veiklą vykdantis fizinis asmuo).',
+        'Klientas įsipareigoja laiku ir visiškai sumokėti visus valstybei bei darbuotojams priklausančius mokesčius ir įmokas pagal Paslaugų teikėjo pateiktus duomenis, taip pat laiku apmokėti Paslaugų teikėjo išrašytas sąskaitas faktūras.',
+        'Klientas įsipareigoja nedelsdamas (ne vėliau kaip per 2 darbo dienas) raštu informuoti Paslaugų teikėją apie bet kokius esminius veiklos ar teisinio statuso pasikeitimus: vadovo, akcininkų ar narių pasikeitimą, PVM mokėtojo registravimą ar išregistravimą, naujų banko sąskaitų atidarymą, gautus VMI, „Sodros“ ar kitų priežiūros institucijų pranešimus, patikrinimus ar reikalavimus.',
+        'Klientas turi teisę gauti informaciją apie finansinės apskaitos būklę, pateiktų deklaracijų patvirtinimus ir paaiškinimus dėl apskaičiuotų mokesčių.',
       ],
     },
     {
       id: 'documents_delivery',
-      title: 'DOKUMENTŲ PATEIKIMO TERMINAI, ĮGALIOJIMAI IR BŪDAS',
+      title: 'DOKUMENTŲ IR PERSONALO DUOMENŲ PATEIKIMO TVARKA',
       items: [
-        'Klientas visus einamojo mėnesio pirminius apskaitos dokumentus (pirkimo ir pardavimo sąskaitas, banko išrašus, darbo užmokesčio ir personalo duomenis) pateikia Paslaugų teikėjui ne vėliau kaip iki kito mėnesio 5 darbo dienos.',
-        'Klientas per 3 darbo dienas nuo Sutarties įsigaliojimo (arba iki paslaugų pradžios datos) suteikia Paslaugų teikėjui būtinus atstovavimo įgaliojimus valstybinėse elektroninėse sistemose (VMI EDS, i.MAS, Sodra EDAS, Registrų centras) ir, jei reikia, peržiūros prieigas prie banko sąskaitų išrašų.',
-        'Dokumentai pateikiami elektroniniu būdu per Paslaugų teikėjo nurodytą apskaitos sistemą, savitarną arba suderintą saugų el. pašto kanalą. Apskaitos dokumentai per platformą Storno nesiunčiami.',
+        'Klientas visus ataskaitinio mėnesio pirminius apskaitos dokumentus (pirkimo ir pardavimo sąskaitas faktūras, kasos dokumentus, banko sąskaitų išrašus ISO 20022 XML arba kitu suderintu formatu, avanso apyskaitas, kuro, komandiruočių, atsargų ir kitus dokumentus) pateikia Paslaugų teikėjui ne vėliau kaip iki kito mėnesio 5 (penktos) darbo dienos.',
+        'Personalo ir darbo užmokesčio duomenis Klientas pateikia laikydamasis teisės aktų terminų: apie naujo darbuotojo priėmimą – ne vėliau kaip prieš 1 (vieną) darbo dieną iki darbo pradžios; apie darbuotojo atleidimą, atostogas, nemokamas atostogas, nedarbingumą ar darbo sąlygų pasikeitimą – tą pačią arba ne vėliau kaip kitą darbo dieną nuo įvykio; darbo laiko apskaitos žiniaraščius – iki kito mėnesio 2 (antros) darbo dienos.',
+        'Dokumentai pateikiami elektroniniu būdu per Paslaugų teikėjo nurodytą apskaitos sistemą, klientų savitarną arba Šalių suderintą saugų elektroninio pašto kanalą. Pirminiai apskaitos dokumentai per platformą „Storno“ nesiunčiami ir joje nesaugomi.',
+        'Klientui pavėlavus pateikti dokumentus ar pateikus juos neišsamius, Paslaugų teikėjas neatsako už atitinkamai pavėluotą deklaracijų pateikimą ar netikslumus; ankstesnių deklaracijų tikslinimas dėl Kliento pavėluotai pateiktų dokumentų laikomas papildoma paslauga ir apmokamas pagal Sutartyje nurodytą valandinį arba vienkartinį įkainį.',
+      ],
+    },
+    {
+      id: 'price_and_payment',
+      title: 'PASLAUGŲ KAINA, KAINOS PERSKAIČIAVIMAS IR ATSISKAITYMO TVARKA',
+      items: [
+        'Pradinė mėnesinė Paslaugų kaina pagal Sutarties 1.2 punkte nurodytas apimtis sudaro {{monthly_price_eur}} Eur per mėnesį (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie visų šioje Sutartyje nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio pridėtinės vertės mokestis (PVM); jei Paslaugų teikėjas nėra PVM mokėtojas – PVM neskaičiuojamas. {{annual_price_text}}',
+        'Mėnesinė Paslaugų kaina kiekvieną mėnesį gali būti tikslinama automatiškai, jei faktiškai pasikeičia apskaitomų dokumentų (pirkimo, pardavimo sąskaitų, banko išrašo operacijų, banko pavedimų), darbuotojų ar kitų kintamųjų skaičius, pasikeičia Kliento PVM mokėtojo statusas arba atsiranda papildomų apskaitos poreikių (pvz., prekių apskaita, užsienio sandoriai, OSS/IOSS, Intrastat). Kainos perskaičiavimas atliekamas pagal Paslaugų teikėjo platformoje storno.lt paskelbtus ir Sutarties sudarymo dieną galiojusius kintamųjų įkainius.',
+        'Apie planuojamą bazinių įkainių keitimą, nesusijusį su faktiškai padidėjusia dokumentų ar paslaugų apimtimi, Paslaugų teikėjas praneša Klientui raštu (el. paštu) ne vėliau kaip prieš 30 (trisdešimt) kalendorinių dienų. Nesutikdamas su pakeistais baziniais įkainiais, Klientas turi teisę nutraukti Sutartį iki naujų įkainių įsigaliojimo dienos, raštu apie tai pranešęs Paslaugų teikėjui.',
+        'Sąskaitas faktūras už suteiktas Paslaugas Paslaugų teikėjas išrašo kartą per mėnesį (ne vėliau kaip iki kito mėnesio 10 dienos) ir siunčia Kliento rekvizituose nurodytu el. pašto adresu. Klientas apmoka sąskaitą bankiniu pavedimu per 10 (dešimt) kalendorinių dienų nuo jos išrašymo dienos. Už kiekvieną pavėluotą atsiskaitymo dieną Paslaugų teikėjas turi teisę reikalauti 0,02 % dydžio delspinigių nuo laiku nesumokėtos sumos.',
+        'Klientui vėluojant apmokėti sąskaitą daugiau kaip 15 (penkiolika) kalendorinių dienų, Paslaugų teikėjas, iš anksto raštu (el. paštu) įspėjęs Klientą ne vėliau kaip prieš 5 (penkias) kalendorines dienas, turi teisę sustabdyti Paslaugų teikimą (įskaitant deklaracijų rengimą ir teikimą) iki visiško skolos padengimo. Sustabdžius Paslaugų teikimą šiame punkte nustatytu pagrindu, Paslaugų teikėjas neatsako už tuo laikotarpiu kilusias baudas, delspinigius ar kitus Kliento nuostolius.',
       ],
     },
     {
       id: 'liability',
-      title: 'ATSAKOMYBĖ UŽ KLAIDAS IR VĖLAVIMUS',
+      title: 'ŠALIŲ ATSAKOMYBĖ IR ŽALOS ATLYGINIMAS',
       items: [
-        'Paslaugų teikėjas atsako už buhalterinės apskaitos tvarkymo ir deklaracijų pateikimo teisingumą bei terminus, jei Klientas laiku ir tiksliai pateikė visus būtinus dokumentus, įgaliojimus ir informaciją.',
-        'Paslaugų teikėjas neatsako už baudas, delspinigius ar kitas pasekmes, atsiradusias dėl to, kad Klientas pavėlavo pateikti dokumentus ar įgaliojimus, pateikė netikslius ar neišsamius duomenis arba nesilaikė Paslaugų teikėjo pateiktų rašytinių rekomendacijų.',
+        'Už Sutartyje numatytų prievolių nevykdymą arba netinkamą vykdymą Šalys atsako Lietuvos Respublikos civilinio kodekso ir šios Sutarties nustatyta tvarka.',
+        'Paslaugų teikėjas atlygina Klientui tiesioginius dokumentais pagrįstus nuostolius (mokesčių administratoriaus ar „Sodros“ paskirtas baudas ir delspinigius), atsiradusius išimtinai dėl Paslaugų teikėjo kaltės (apskaitos klaidos ar praleisto deklaracijos pateikimo termino), jei Klientas laiku ir tiksliai pateikė visus reikalingus dokumentus, įgaliojimus bei informaciją.',
+        'Paslaugų teikėjas neatsako už nuostolius, baudas ar delspinigius, jei jie kilo dėl: (a) Kliento pavėluotai pateiktų, neišsamių, netikslių ar fiktyvių dokumentų; (b) laiku nesuteiktų ar panaikintų valstybinių sistemų įgaliojimų; (c) Kliento vėlavimo sumokėti mokesčius į biudžetą; (d) Kliento veiksmų ar sandorių, atliktų nesilaikant Paslaugų teikėjo pateiktų rašytinių įspėjimų ar rekomendacijų; (e) laikotarpių iki Sutarties 1.2 punkte nurodytos pradžios datos.',
+        'Išskyrus tyčios ar didelio neatsargumo atvejus (LR CK 6.252 str.), Paslaugų teikėjo bendra civilinė atsakomybė pagal šią Sutartį apsiriboja tik tiesioginiais Kliento nuostoliais (netiesioginiai nuostoliai ir negautos pajamos neatlyginami) ir negali viršyti bendros per paskutinius 12 (dvylika) mėnesių Kliento faktiškai sumokėtos Paslaugų kainos sumos (o jei Sutartis galiojo trumpiau – per visą jos galiojimo laikotarpį sumokėtos sumos).',
       ],
     },
     {
-      id: 'confidentiality_gdpr',
-      title: 'KONFIDENCIALUMAS IR ASMENS DUOMENŲ TVARKYMAS',
+      id: 'confidentiality',
+      title: 'KONFIDENCIALUMAS',
       items: [
-        'Šalys įsipareigoja saugoti konfidencialią informaciją, gautą vykdant šią Sutartį, ir neatskleisti jos tretiesiems asmenims be kitos Šalies rašytinio sutikimo, išskyrus Lietuvos Respublikos teisės aktuose numatytus atvejus.',
-        'Asmens duomenys (darbuotojų, vadovų, partnerių ir klientų duomenys) tvarkomi laikantis Bendrojo duomenų apsaugos reglamento (ES) 2016/679 (BDAR) reikalavimų tik apskaitos paslaugų vykdymo ir teisinių prievolių tikslais.',
+        'Visa finansinė, komercinė, techninė, personalo ir kita informacija, kurią Šalys sužino vykdydamos šią Sutartį, laikoma konfidencialia informacija. Šalys įsipareigoja saugoti konfidencialią informaciją ir neatskleisti jos tretiesiems asmenims be išankstinio rašytinio kitos Šalies sutikimo.',
+        'Konfidencialumo įsipareigojimas netaikomas informacijos teikimui valstybės ir priežiūros institucijoms (VMI, „Sodrai“, VĮ Registrų centrui, teismams, teisėsaugos institucijoms), kai tokia pareiga kyla iš Lietuvos Respublikos teisės aktų, taip pat Šalių darbuotojams, auditoriams, teisininkams ir IT sistemų tiekėjams, kuriems taikomi ne mažesni konfidencialumo įsipareigojimai.',
+        'Šio skyriaus nuostatos galioja visą Sutarties galiojimo laikotarpį ir 5 (penkerius) metus po jos pasibaigimo ar nutraukimo.',
       ],
     },
     {
-      id: 'termination',
-      title: 'SUTARTIES GALIOJIMAS, NUTRAUKIMAS IR DUOMENŲ PERDAVIMAS',
+      id: 'data_processing_gdpr',
+      title: 'ASMENS DUOMENŲ TVARKYMO SĄLYGOS (BDAR 28 STR.)',
       items: [
-        'Sutartis įsigalioja, kai ją kvalifikuotais elektroniniais parašais pasirašo abi Šalys, ir galioja neterminuotai.',
-        'Kiekviena Šalis turi teisę nutraukti Sutartį, raštu (el. paštu) įspėjusi kitą Šalį ne vėliau kaip prieš 30 kalendorinių dienų. Nutraukus Sutartį ir Klientui visiškai atsiskaičius už faktiškai suteiktas paslaugas, Paslaugų teikėjas per 10 darbo dienų perduoda Klientui sukauptus apskaitos registrus (didžiąją knygą, likučius, finansines ataskaitas) ir pirminius dokumentus elektroniniu formatu.',
+        'Vykdant šią Sutartį tvarkomų asmens duomenų (Kliento darbuotojų, vadovų, akcininkų, narių, individualių klientų ir tiekėjų identifikacinių, kontaktinių, darbo užmokesčio bei mokesčių duomenų) atžvilgiu Klientas veikia kaip duomenų valdytojas, o Paslaugų teikėjas – kaip duomenų tvarkytojas pagal 2016 m. balandžio 27 d. Europos Parlamento ir Tarybos reglamento (ES) 2016/679 (BDAR) 28 straipsnį.',
+        'Paslaugų teikėjas įsipareigoja tvarkyti asmens duomenis tik Sutarties vykdymo ir teisinių prievolių apimtimi pagal dokumentuotus Kliento nurodymus, užtikrinti duomenis tvarkančių asmenų konfidencialumą, taikyti tinkamas technines ir organizacines saugumo priemones pagal BDAR 32 straipsnį ir ne vėliau kaip per 48 (keturiasdešimt aštuonias) valandas pranešti Klientui apie sužinotą asmens duomenų saugumo pažeidimą.',
+        'Klientas suteikia Paslaugų teikėjui bendrą leidimą pasitelkti pagalbinius duomenų tvarkytojus (apskaitos programinės įrangos, debesijos ir IT infrastruktūros tiekėjus), su sąlyga, kad Paslaugų teikėjas sutartimi jiems nustato analogiškas duomenų apsaugos pareigas ir išlieka atsakingas Klientui už jų veiksmus.',
+        'Pasibaigus Sutarčiai, Paslaugų teikėjas pagal Kliento pasirinkimą grąžina arba saugiai ištrina tvarkytus asmens duomenis, išskyrus atvejus, kai Lietuvos Respublikos teisės aktai (pvz., apskaitos ar mokesčių dokumentų archyvavimo taisyklės) reikalauja juos saugoti nustatytą terminą.',
       ],
     },
     {
-      id: 'platform_disclaimer',
-      title: 'PLATFORMOS VAIDMUO (SVARBI PASTABA)',
+      id: 'force_majeure',
+      title: 'NENUGALIMA JĖGA (FORCE MAJEURE)',
       items: [
-        'Šalys aiškiai patvirtina ir supranta, kad internetinė platforma Storno (storno.lt), kurią valdo {{operator_full}} (el. paštas {{operator_email}}, tel. {{operator_phone}}), yra tik informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties šalis. Klientui platformos naudojimas yra nemokamas.',
-        'Visos teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, kainos taikymą ir tarpusavio atsiskaitymus kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
+        'Šalis atleidžiama nuo atsakomybės už Sutarties nevykdymą ar netinkamą vykdymą, jei įrodo, kad prievolė neįvykdyta dėl nenugalimos jėgos (force majeure) aplinkybių, kaip jos apibrėžtos Lietuvos Respublikos civilinio kodekso 6.212 straipsnyje ir 1996 m. liepos 15 d. Lietuvos Respublikos Vyriausybės nutarime Nr. 840.',
+        'Šalis, negalinti vykdyti įsipareigojimų dėl nenugalimos jėgos aplinkybių, privalo apie tai raštu pranešti kitai Šaliai ne vėliau kaip per 5 (penkias) darbo dienas nuo tokių aplinkybių atsiradimo. Prievolių vykdymo terminas pratęsiamas nenugalimos jėgos aplinkybių veikimo laikotarpiui.',
+      ],
+    },
+    {
+      id: 'term_termination_handover',
+      title: 'SUTARTIES GALIOJIMAS, NUTRAUKIMAS IR APSKAITOS PERDAVIMAS',
+      items: [
+        'Sutartis įsigalioja nuo momento, kai ją kvalifikuotais elektroniniais parašais, atitinkančiais Reglamento (ES) Nr. 910/2014 (eIDAS) reikalavimus, pasirašo abi Šalys, ir galioja neterminuotai.',
+        'Kiekviena Šalis turi teisę vienašališkai nutraukti šią Sutartį be kitos Šalies kaltės, raštu (el. paštu) įspėjusi kitą Šalį ne vėliau kaip prieš 30 (trisdešimt) kalendorinių dienų. Dėl esminio Sutarties pažeidimo (įskaitant Kliento atsiskaitymo vėlavimą daugiau kaip 30 kalendorinių dienų arba sistemingą dokumentų neteikimą) nukentėjusioji Šalis turi teisę nutraukti Sutartį įspėjusi prieš 5 (penkias) darbo dienas.',
+        'Nutraukus Sutartį, Šalys privalo visiškai atsiskaityti už faktiškai suteiktas Paslaugas iki Sutarties pasibaigimo dienos. Paslaugų teikėjas parengia ir pateikia deklaracijas už visus pasibaigusius ataskaitinius mėnesius, už kuriuos buvo pateikti dokumentai ir atliktas atsiskaitymas.',
+        'Per 10 (dešimt) darbo dienų nuo Sutarties pasibaigimo dienos ir visiško Kliento atsiskaitymo už faktiškai suteiktas Paslaugas, Paslaugų teikėjas elektroniniu būdu (standartiniais PDF / Excel / CSV formatais) perduoda Klientui sukauptus apskaitos registrus (didžiąją knygą, bandomąjį balansą, pirkėjų ir tiekėjų skolų likučius, ilgalaikio turto korteles, darbo užmokesčio ir nepanaudotų atostogų likučius, pateiktų deklaracijų kopijas) bei turimus pirminius dokumentus. Perdavimas įforminamas Šalių pasirašomu perdavimo–priėmimo aktu.',
+      ],
+    },
+    {
+      id: 'platform_status',
+      title: 'PLATFORMOS „STORNO“ TEISINIS STATUSAS',
+      items: [
+        'Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt), kurią valdo {{operator_full}} (el. paštas {{operator_email}}, tel. {{operator_phone}}), yra išimtinai informacinė ir techninė tarpininkavimo priemonė, padedanti palyginti paslaugų kainas ir inicijuoti elektroninį pasirašymą, ir NĖRA šios Sutarties šalis. Klientui platformos „Storno“ naudojimas yra nemokamas.',
+        'Visos iš šios Sutarties kylančios teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, deklaracijų teisingumą, kainos perskaičiavimą bei tarpusavio atsiskaitymus atsiranda ir vykdomos išimtinai tarp Kliento ir Paslaugų teikėjo. Platformos „Storno“ valdytojas netvarko Kliento apskaitos ir neatsako už Šalių prievolių vykdymą.',
+      ],
+    },
+    {
+      id: 'final_provisions',
+      title: 'BAIGIAMOSIOS NUOSTATOS, PRANEŠIMAI IR GINČŲ SPRENDIMAS',
+      items: [
+        'Šiai Sutarčiai ir iš jos kylantiems santykiams taikoma Lietuvos Respublikos teisė. Visi ginčai sprendžiami Šalių derybomis; nepavykus susitarti per 30 (trisdešimt) kalendorinių dienų nuo rašytinės pretenzijos gavimo dienos, ginčas sprendžiamas Lietuvos Respublikos teismuose pagal Lietuvos Respublikos civilinio proceso kodekso nustatytas teismingumo taisykles.',
+        'Visi pagal šią Sutartį siunčiami oficialūs pranešimai, sąskaitos ir įspėjimai laikomi tinkamai įteiktais, kai išsiunčiami Šalių rekvizituose nurodytais elektroninio pašto adresais, ir laikomi gautais kitą darbo dieną po jų išsiuntimo. Apie rekvizitų ar el. pašto pasikeitimą Šalis privalo raštu pranešti kitai Šaliai ne vėliau kaip per 3 (tris) darbo dienas.',
+        'Jei kuri nors šios Sutarties nuostata pripažįstama negaliojančia, tai nedaro įtakos likusių Sutarties nuostatų galiojimui. Bet kokie šios Sutarties pakeitimai ar papildymai galioja tik tuo atveju, jei yra sudaryti raštu (įskaitant elektroninę formą, pasirašytą kvalifikuotais el. parašais arba Šalių patvirtintą el. paštu dėl apimties korekcijų).',
+        'Ši Sutartis sudaryta elektronine forma, pasirašoma abiejų Šalių kvalifikuotais elektroniniais parašais ir turi tokią pačią teisinę galią kaip popierinis dokumentas su ranka pasirašytais parašais.',
       ],
     },
   ],
@@ -172,7 +231,7 @@ function buildScopeSummary(summary = {}) {
     parts.push(`banko pavedimų suvedimas / mėn. – ${summary.bankPayments}`);
   }
   if (summary.extraScope) parts.push(`papildomos paslaugos – ${summary.extraScope}`);
-  return parts.length ? parts.join('; ') : 'pagal Kliento Storno skaičiuoklėje pateiktas apimtis';
+  return parts.length ? parts.join('; ') : 'pagal Kliento platformoje storno.lt pateiktas apimtis';
 }
 
 function buildAnnualAndExtraPriceText(annualEur, summary, partner) {
@@ -191,31 +250,32 @@ function buildAnnualAndExtraPriceText(annualEur, summary, partner) {
   addOneOff(oo.docPrep, 'sutarties / įsakymo paruošimas');
 
   return (annualEur > 0
-    ? `Metinių deklaracijų mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
-    : 'Metinių deklaracijų parengimas įskaičiuotas arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
+    ? `Metinių finansinių ataskaitų ir metinių deklaracijų parengimo mokestis – ${Number(annualEur).toFixed(2).replace('.', ',')} Eur (be PVM).`
+    : 'Metinių finansinių ataskaitų ir deklaracijų parengimas įskaičiuotas į mėnesio mokestį arba derinamas pagal Paslaugų teikėjo skaičiuoklėje nurodytas sąlygas.') +
     (hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${hourlyRate.toFixed(2).replace('.', ',')} Eur/val. (be PVM).` : '') +
-    (ooParts.length ? ` Vienkartiniai įkainiai (be PVM): ${ooParts.join('; ')}.` : '');
+    (ooParts.length ? ` Vienkartinių paslaugų įkainiai (be PVM): ${ooParts.join('; ')}.` : '');
 }
 
-function appendSignatureBlock(doc, partner, client) {
+function appendSignatureBlock(doc, partner, client, sectionNumber = '') {
   doc.ensure(240);
-  doc.paragraph('ŠALIŲ REKVIZITAI IR PARAŠAI', { bold: true, align: 'center', spaceBefore: 14, spaceAfter: 8 });
+  const heading = sectionNumber ? `${sectionNumber}. ŠALIŲ REKVIZITAI IR PARAŠAI` : 'ŠALIŲ REKVIZITAI IR PARAŠAI';
+  doc.paragraph(heading, { bold: true, size: 10.5, align: 'center', spaceBefore: 14, spaceAfter: 8 });
   const req = (p) => [
     p.name,
-    p.code ? `Kodas / IV pažyma: ${p.code}` : '',
-    p.vat ? `PVM mokėtojo kodas ${p.vat}` : 'Ne PVM mokėtojas',
-    p.address || '',
-    p.bank ? `A. s. ${p.bank}` : '',
-    p.email ? `El. paštas ${p.email}` : '',
-    p.phone ? `Tel. ${p.phone}` : '',
+    p.code ? `Kodas / IV pažymos Nr.: ${p.code}` : '',
+    p.vat ? `PVM mokėtojo kodas: ${p.vat}` : 'Ne PVM mokėtojas',
+    p.address ? `Adresas: ${p.address}` : '',
+    p.bank ? `Atsiskaitomoji sąskaita: ${p.bank}` : '',
+    p.email ? `El. paštas: ${p.email}` : '',
+    p.phone ? `Telefonas: ${p.phone}` : '',
   ].filter(Boolean);
   const L = req(partner);
   const R = req(client);
-  const rows = [{ cells: ['Paslaugų teikėjas (buhalteris)', 'Klientas'], bold: true }];
+  const rows = [{ cells: ['Paslaugų teikėjas', 'Klientas'], bold: true }];
   for (let i = 0; i < Math.max(L.length, R.length); i++) rows.push({ cells: [L[i] || '', R[i] || ''] });
   rows.push({ cells: [cap(partner.position || 'Atstovas'), cap(client.position || 'Atstovas')], spaceBefore: 18 });
   rows.push({ cells: [partner.representative || partner.name, client.representative || client.name] });
-  rows.push({ cells: ['Pasirašyta kvalifikuotu el. parašu', 'Pasirašyta kvalifikuotu el. parašu'], spaceBefore: 6 });
+  rows.push({ cells: ['Pasirašyta kvalifikuotu el. parašu (eIDAS)', 'Pasirašyta kvalifikuotu el. parašu (eIDAS)'], spaceBefore: 6 });
   doc.columns(rows);
 }
 
@@ -239,7 +299,7 @@ export async function renderStandardContract({
   summary = {},
   demo = false,
 }) {
-  const doc = new PdfDoc({ title: `Storno apskaitos paslaugų sutartis Nr. ${number}`, footer: `Storno sutartis Nr. ${number}` });
+  const doc = new PdfDoc({ title: `Buhalterinės apskaitos paslaugų sutartis Nr. ${number}`, footer: `Buhalterinės apskaitos paslaugų sutartis Nr. ${number}` });
   const vars = {
     contract_number: number,
     contract_date: ltDate(date),
@@ -250,30 +310,31 @@ export async function renderStandardContract({
     scope_summary: buildScopeSummary(summary),
     monthly_price_eur: Number(priceEur).toFixed(2).replace('.', ','),
     annual_price_text: buildAnnualAndExtraPriceText(annualEur, summary, partner),
-    start_date: summary.startDate || 'suderinama su Paslaugų teikėju',
+    start_date: summary.startDate || 'suderinama atskiru rašytiniu Šalių susitarimu',
     operator_full: `${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm})`,
     operator_email: STORNO_OPERATOR.email,
     operator_phone: STORNO_OPERATOR.phone,
   };
 
   if (demo) doc.paragraph('DEMONSTRACINĖ VERSIJA – TEISINĖS GALIOS NETURI', { bold: true, size: 9, align: 'center', spaceAfter: 10 });
-  doc.paragraph(STANDARD_CONTRACT_TEMPLATE.title, { bold: true, size: 14, align: 'center', spaceAfter: 2 });
-  doc.paragraph(`Nr. ${number} (Storno standartinė sutartis)`, { size: 11, align: 'center', spaceAfter: 2 });
-  doc.paragraph(ltDate(date), { size: 11, align: 'center', spaceAfter: 16 });
-  doc.paragraph(fillPlaceholders(STANDARD_CONTRACT_TEMPLATE.preamble, vars), { spaceAfter: 12 });
+  doc.paragraph(STANDARD_CONTRACT_TEMPLATE.title, { bold: true, size: 13.5, align: 'center', spaceAfter: 2 });
+  doc.paragraph(`Nr. ${number}`, { bold: true, size: 11, align: 'center', spaceAfter: 2 });
+  doc.paragraph(ltDate(date), { size: 10.5, align: 'center', spaceAfter: 14 });
+  doc.paragraph(fillPlaceholders(STANDARD_CONTRACT_TEMPLATE.preamble, vars), { size: 10.5, spaceAfter: 10 });
 
   STANDARD_CONTRACT_TEMPLATE.sections.forEach((sec, i) => {
-    doc.paragraph(`${i + 1}. ${sec.title}`, { bold: true, spaceBefore: 6, spaceAfter: 4 });
+    doc.ensure(46);
+    doc.paragraph(`${i + 1}. ${sec.title}`, { bold: true, size: 10.5, spaceBefore: 6, spaceAfter: 4 });
     sec.items.forEach((item, j) => {
-      doc.paragraph(fillPlaceholders(item, vars), { indent: 28, label: `${i + 1}.${j + 1}.` });
+      doc.paragraph(fillPlaceholders(item, vars), { size: 10.5, indent: 34, label: `${i + 1}.${j + 1}.`, spaceAfter: 5 });
     });
   });
 
-  appendSignatureBlock(doc, partner, client);
+  appendSignatureBlock(doc, partner, client, String(STANDARD_CONTRACT_TEMPLATE.sections.length + 1));
   return doc.save();
 }
 
-// 2 variantas: Storno užsakymo priedas + tiesiogiai prijungti buhalterio įkeltų sąlygų PDF puslapiai.
+// 2 variantas: Oficiali užsakymo specifikacija (Priedas Nr. 1) + tiesiogiai prijungti buhalterio sutarties PDF puslapiai.
 export async function renderCustomOrderAppendix({
   number,
   date = new Date(),
@@ -301,48 +362,57 @@ export async function renderCustomOrderAppendix({
   }
 
   const doc = new PdfDoc({
-    title: `Storno užsakymo priedas Nr. ${number}`,
-    footer: `Storno užsakymo priedas Nr. ${number}`,
+    title: `Užsakymo specifikacija (Priedas Nr. 1) Nr. ${number}`,
+    footer: `Užsakymo specifikacija (Priedas Nr. 1) Nr. ${number}`,
   });
 
   if (demo) doc.paragraph('DEMONSTRACINĖ VERSIJA – TEISINĖS GALIOS NETURI', { bold: true, size: 9, align: 'center', spaceAfter: 10 });
-  doc.paragraph('STORNO PLATFORMOS UŽSAKYMO PRIEDAS', { bold: true, size: 14, align: 'center', spaceAfter: 2 });
-  doc.paragraph(`Prie Paslaugų teikėjo sąlygų dokumento („${templateName}“)` , { size: 10, align: 'center', spaceAfter: 2 });
-  doc.paragraph(`Užsakymo Nr. ${number} · ${ltDate(date)}`, { size: 11, align: 'center', spaceAfter: 14 });
+  doc.paragraph('BUHALTERINĖS APSKAITOS PASLAUGŲ UŽSAKYMO SPECIFIKACIJA', { bold: true, size: 13, align: 'center', spaceAfter: 2 });
+  doc.paragraph(`Priedas Nr. 1 prie Paslaugų teikėjo sutarties („${templateName}“)` , { size: 10, align: 'center', spaceAfter: 2 });
+  doc.paragraph(`Užsakymo Nr. ${number} · ${ltDate(date)}`, { size: 10.5, align: 'center', spaceAfter: 14 });
 
   doc.paragraph(
-    `Šis Storno užsakymo priedas (toliau – Priedas) yra neatskiriama buhalterinių paslaugų sutarties, sudaromos tarp ${partyLine(partner)} (toliau – Paslaugų teikėjas) ir ${partyLine(client)} (toliau – Klientas) pagal Paslaugų teikėjo įkeltas sąlygas „${templateName}“, dalis.`,
-    { spaceAfter: 10 }
+    `Ši užsakymo specifikacija (toliau – Priedas Nr. 1) yra neatskiriama buhalterinės apskaitos paslaugų sutarties (toliau – Pagrindinė sutartis), sudaromos tarp ${partyLine(partner)} (toliau – Paslaugų teikėjas) ir ${partyLine(client)} (toliau – Klientas) pagal prie šio dokumento pridėtas Paslaugų teikėjo sutarties sąlygas „${templateName}“, dalis.`,
+    { size: 10.5, spaceAfter: 10 }
   );
 
   const attachedNote = canMergePages
-    ? `Originalus Paslaugų teikėjo PDF dokumentas (${customPageCount} psl.) yra tiesiogiai prijungtas tolesniuose šio bendro PDF dokumento puslapiuose ir užantspauduojamas tuo pačiu kvalifikuotu el. parašu.`
+    ? `Originalus Paslaugų teikėjo Pagrindinės sutarties PDF dokumentas (${customPageCount} psl.) yra tiesiogiai prijungtas tolesniuose šio bendro elektroninio dokumento puslapiuose ir sudaro vieną vientisą elektroninį dokumentą, užantspauduojamą tais pačiais Šalių kvalifikuotais elektroniniais parašais pagal Reglamento (ES) Nr. 910/2014 (eIDAS) reikalavimus.`
     : templatePdfBytes && templatePdfBytes.length
-      ? 'Originalus Paslaugų teikėjo PDF dokumentas yra įterptas šiame pasirašomame PDF faile kaip neatskiriamas priedas (/EmbeddedFiles) ir užantspauduojamas tuo pačiu kvalifikuotu el. parašu.'
-      : 'Klientas prieš pasirašydamas susipažino su Paslaugų teikėjo įkeltu sąlygų dokumentu platformoje storno.lt.';
+      ? 'Originalus Paslaugų teikėjo Pagrindinės sutarties PDF dokumentas yra įterptas šiame pasirašomame PDF faile kaip neatskiriamas priedas (/EmbeddedFiles) ir užantspauduojamas tais pačiais kvalifikuotais elektroniniais parašais.'
+      : 'Klientas prieš pasirašydamas susipažino su Paslaugų teikėjo Pagrindinės sutarties sąlygomis platformoje storno.lt.';
 
   const sections = [
-    ['PASIRINKTA PASLAUGŲ APIMTIS IR KAINA', [
-      `Kliento Storno skaičiuoklėje nurodyta apimtis: ${buildScopeSummary(summary)}. Pageidaujama pradžios data: ${summary.startDate || 'derinama atskirai'}.`,
-      `Apskaičiuota mėnesinė paslaugų kaina: ${Number(priceEur).toFixed(2).replace('.', ',')} Eur / mėn. (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio PVM. ${buildAnnualAndExtraPriceText(annualEur, summary, partner)}`,
-      'Kaina tikslinama pasikeitus faktiniam dokumentų ar darbuotojų kiekiui pagal Paslaugų teikėjo Storno skaičiuoklėje paskelbtus kintamųjų įkainius. Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai raštu.',
+    ['PRIEDO PASKIRTIS IR NUOSTATŲ PIRMENYBĖ', [
+      'Šiuo Priedu Nr. 1 Šalys patvirtina individualius Kliento pasirinktos paslaugų apimties, paslaugų teikimo pradžios ir kainodaros parametrus, suderintus pasinaudojus skaičiuokle platformoje storno.lt.',
+      'Esant prieštaravimams tarp šio Priedo Nr. 1 komercinių sąlygų (pradinės paslaugų apimties, kainos, valandinio ar vienkartinių įkainių, paslaugų pradžios datos) ir Pagrindinės sutarties bendrųjų nuostatų ar neužpildytų šablono vietų, pirmenybė teikiama šio Priedo Nr. 1 nuostatoms. Visoms kitoms Šalių teisėms, pareigoms, atsakomybei, konfidencialumui, asmens duomenų tvarkymui ir sutarties nutraukimo tvarkai taikomos Pagrindinės sutarties nuostatos.',
     ]],
-    ['PRIDĖTAS PASLAUGŲ TEIKĖJO SĄLYGŲ DOKUMENTAS (PDF)', [
-      `Failo pavadinimas: ${templateName}.` + (templateSha256 ? ` Kontrolinė suma (SHA-256): ${templateSha256}.` : ''),
+    ['SUDERINTA PASLAUGŲ APIMTIS IR PRADŽIA', [
+      `Pradinė mėnesinė paslaugų apimtis pagal Kliento pateiktus duomenis: ${buildScopeSummary(summary)}.`,
+      `Suderinta paslaugų teikimo pradžios data: ${summary.startDate || 'derinama atskiru rašytiniu Šalių susitarimu'}. Jei Pagrindinėje sutartyje nenustatyta kitaip, ankstesnių ataskaitinių laikotarpių apskaitos patikrinimas ar atstatymas derinamas atskiru rašytiniu Šalių susitarimu.`,
+    ]],
+    ['KAINODARA IR KAINOS PERSKAIČIAVIMO PAGRINDAI', [
+      `Pradinė mėnesinė paslaugų kaina pagal 2.1 punkte nurodytas apimtis – ${Number(priceEur).toFixed(2).replace('.', ',')} Eur per mėnesį (be PVM). Jei Paslaugų teikėjas yra PVM mokėtojas, prie nurodytų kainų papildomai pridedamas teisės aktuose nustatyto dydžio PVM; jei nėra PVM mokėtojas – PVM neskaičiuojamas.`,
+      `Papildomi ir metiniai įkainiai: ${buildAnnualAndExtraPriceText(annualEur, summary, partner)}`,
+      'Faktiškai pasikeitus apskaitomų dokumentų, darbuotojų ar kitų kintamųjų kiekiui arba PVM mokėtojo statusui, mėnesinė kaina perskaičiuojama pagal Paslaugų teikėjo platformoje storno.lt paskelbtus ir Sutarties sudarymo dieną galiojusius kintamųjų įkainius bei Pagrindinės sutarties sąlygas.',
+    ]],
+    ['PRIJUNGTAS PAGRINDINĖS SUTARTIES DOKUMENTAS (PDF)', [
+      `Pagrindinės sutarties failo pavadinimas: „${templateName}“.` + (templateSha256 ? ` Kriptografinė kontrolinė suma (SHA-256): ${templateSha256}.` : ''),
       attachedNote,
     ]],
-    ['PLATFORMOS VAIDMUO (SVARBI PASTABA)', [
-      `Šalys aiškiai patvirtina ir supranta, kad internetinė platforma Storno (storno.lt), kurią valdo ${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm}, el. paštas ${STORNO_OPERATOR.email}, tel. ${STORNO_OPERATOR.phone}), yra tik informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinių paslaugų sutarties šalis. Klientui platformos naudojimas yra nemokamas.`,
-      'Visos teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, kainos taikymą ir tarpusavio atsiskaitymus kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
+    ['PLATFORMOS „STORNO“ TEISINIS STATUSAS', [
+      `Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt), kurią valdo ${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm}, el. paštas ${STORNO_OPERATOR.email}, tel. ${STORNO_OPERATOR.phone}), yra išimtinai informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties ar Priedo Nr. 1 šalis. Klientui platformos naudojimas yra nemokamas.`,
+      'Visos iš Sutarties kylančios teisės, pareigos, atsakomybė už paslaugų kokybę ir tarpusavio atsiskaitymai kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
     ]],
   ];
 
   sections.forEach(([title, items], i) => {
-    doc.paragraph(`${i + 1}. ${title}`, { bold: true, spaceBefore: 6, spaceAfter: 4 });
-    items.forEach((t, j) => doc.paragraph(t, { indent: 28, label: `${i + 1}.${j + 1}.` }));
+    doc.ensure(46);
+    doc.paragraph(`${i + 1}. ${title}`, { bold: true, size: 10.5, spaceBefore: 6, spaceAfter: 4 });
+    items.forEach((t, j) => doc.paragraph(t, { size: 10.5, indent: 34, label: `${i + 1}.${j + 1}.`, spaceAfter: 5 }));
   });
 
-  appendSignatureBlock(doc, partner, client);
+  appendSignatureBlock(doc, partner, client, String(sections.length + 1));
 
   if (canMergePages) {
     const appendixBytes = await doc.save();
