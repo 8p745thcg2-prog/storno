@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storno | Netrukus</title>
+<meta name="description" content="Storno (storno.lt) – buhalterinių paslaugų palyginimas ir sutarties sudarymas internetu. Palikite el. paštą ir pranešime apie naujoves.">
+<link rel="canonical" href="https://storno.lt/netrukus.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="lt_LT">
+<meta property="og:site_name" content="Storno">
+<meta property="og:title" content="Storno – buhalterių palyginimas be skambučių ir derybų">
+<meta property="og:description" content="Storno – buhalterinių paslaugų palyginimo ir nuotolinio pasirašymo platforma Lietuvos verslui.">
+<meta property="og:url" content="https://storno.lt/netrukus.html">
+<link rel="stylesheet" href="assets/typography.css?v=1">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+  </div>
+</header>
+
+<main class="portal-main">
+  <div id="signup" class="card portal-login">
+    <div class="eyebrow">Storno naujienos</div>
+    <h1 style="margin-bottom:8px">Buhalterio paieška be skambučių ir derybų</h1>
+    <p class="lead" style="margin-bottom:18px">Palikite el. paštą ir pranešime apie Storno naujoves ir naujus buhalterius platformoje.</p>
+    <form id="wl-form">
+      <div class="field">
+        <label for="wl-email">El. paštas</label>
+        <input id="wl-email" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
+      </div>
+      <label class="checkbox-row" style="margin-top:12px">
+        <input id="wl-consent" type="checkbox" required>
+        <span>Sutinku gauti pranešimą apie Storno. <a href="privatumo-politika.html" style="text-decoration:underline">Privatumo politika</a></span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
+      <button type="submit" class="btn accent full" id="wl-btn">Praneškite man</button>
+    </form>
+    <div class="msg" id="wl-msg"></div>
+    <p class="field-hint" style="margin-top:16px">Esate buhalteris ar buhalterinė įmonė? <a href="buhalteriams.html" style="text-decoration:underline;font-weight:600">Registruokitės čia</a> arba rašykite <a href="mailto:info@storno.lt" style="text-decoration:underline">info@storno.lt</a>.</p>
+  </div>
+
+  <div id="confirm" class="card portal-login" hidden>
+    <h1 style="margin-bottom:8px">Patvirtinkite el. paštą</h1>
+    <p class="lead" style="margin-bottom:16px">Paspauskite mygtuką žemiau, kad patvirtintumėte el. pašto adresą Storno pranešimams.</p>
+    <button type="button" class="btn accent full" id="cf-btn">Patvirtinti el. paštą</button>
+    <div class="msg" id="cf-msg"></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · info@storno.lt · +370 641 11306</span>
+    </div>
+  </div>
+</footer>
+<script src="assets/netrukus.js" defer></script>
+</body>
+</html>

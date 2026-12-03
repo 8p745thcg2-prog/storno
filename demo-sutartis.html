@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sutarties generavimo demo | Storno</title>
+<meta name="description" content="Bandomasis Storno standartinės sutarties PDF generavimas.">
+<link rel="stylesheet" href="assets/typography.css?v=1">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+  </div>
+</header>
+
+<main class="sign-main">
+  <div class="eyebrow">Testinė aplinka</div>
+  <h1 style="margin-bottom:8px">Sutarties generavimo bandymas</h1>
+  <p class="lead" style="margin-bottom:20px">Sugeneruoja bandomąją Storno standartinę PDF sutartį su jūsų įvestais rekvizitais.</p>
+
+  <form id="f" class="card" novalidate>
+    <div class="sign-row" style="margin-bottom:14px">
+      <div class="field"><label>Įmonės kodas<input name="code" inputmode="numeric" maxlength="11" autocomplete="off"></label></div>
+      <div class="field"><label>PVM kodas<input name="vat" maxlength="16" autocomplete="off"></label></div>
+      <button type="button" class="btn light" id="lookup">Ieškoti registre</button>
+    </div>
+    <div class="msg" id="lookupMsg"></div>
+    <div class="fields cols-2" style="margin-top:14px">
+      <div class="field"><label>Pavadinimas<input name="name" maxlength="200"><div class="err" data-for="name"></div></label></div>
+      <div class="field"><label>Adresas<input name="address" maxlength="250"><div class="err" data-for="address"></div></label></div>
+      <div class="field"><label>Atstovas<input name="representative" maxlength="120"><div class="err" data-for="representative"></div></label></div>
+      <div class="field"><label>Pareigos<input name="position" maxlength="80" value="direktorius"><div class="err" data-for="position"></div></label></div>
+      <div class="field"><label>Veikia pagal<input name="basis" maxlength="120" value="įstatus"></label></div>
+      <div class="field"><label>El. paštas<input name="email" type="email" maxlength="120"><div class="err" data-for="email"></div></label></div>
+      <div class="field"><label>Telefonas<input name="phone" maxlength="30"></label></div>
+      <div class="field"><label>Banko sąskaita<input name="bank" maxlength="40"></label></div>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn accent" id="gen">Generuoti PDF sutartį</button>
+    </div>
+    <div class="msg" id="out"></div>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · info@storno.lt · +370 641 11306</span>
+    </div>
+  </div>
+</footer>
+<script src="assets/demo-sutartis.js" defer></script>
+</body>
+</html>

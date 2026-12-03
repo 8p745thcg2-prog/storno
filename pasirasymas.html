@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sutarties pasirašymas el. parašu | Storno</title>
+<meta name="description" content="Buhalterinių paslaugų sutarties peržiūra ir pasirašymas kvalifikuotu elektroniniu parašu Storno platformoje.">
+<link rel="stylesheet" href="assets/typography.css?v=1">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <nav class="site-nav">
+      <a href="kaip-tai-veikia.html">Kaip veikia</a>
+      <a href="imones.html">Buhalteriai</a>
+      <a href="index.html#duk">Klausimai</a>
+      <a class="partner-link" href="buhalteriams.html">Buhalteriams</a>
+    </nav>
+    <a class="navcta" href="index.html#skaiciuokle">Skaičiuoti kainą</a>
+    <details class="nav-mobile">
+      <summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary>
+      <div class="nav-mobile-panel">
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="index.html#duk">Klausimai</a>
+        <a href="buhalteriams.html">Buhalteriams</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main class="sign-main">
+  <div id="form-area">
+    <a class="backlink" href="index.html#skaiciuokle">← Grįžti į Storno skaičiuoklę</a>
+    <div class="eyebrow">Kvalifikuotas elektroninis parašas</div>
+    <h1 style="margin-bottom:8px">Sutarties pasirašymas</h1>
+    <p class="lead" style="margin-bottom:22px">Patikrinkite pasirinktą buhalterį ir kainą, užpildykite savo rekvizitus ir pasirašykite sutartį el. parašu.</p>
+
+    <div class="card sign-card">
+      <h2 style="margin-bottom:12px">1. Jūsų pasirinkimas</h2>
+      <dl id="choice" class="kv-list"></dl>
+      <a id="customTemplateLink" class="btn light sm" href="#" target="_blank" rel="noopener" hidden style="margin-top:8px">Peržiūrėti buhalterio įkeltas sąlygas (PDF)</a>
+      <div class="msg warn" id="nochoice" hidden>Pasirinkimo duomenų nėra. Grįžkite į Storno skaičiuoklę ir pasirinkite buhalterį.</div>
+    </div>
+
+    <form id="f" novalidate>
+      <div class="card sign-card">
+        <h2 style="margin-bottom:14px">2. Kliento rekvizitai (įmonė arba individuali veikla)</h2>
+        <div class="sign-row" style="margin-bottom:14px">
+          <div class="field"><label>Įmonės kodas arba IV pažymos Nr.<input name="code" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="9 sk. įmonės kodas arba IV Nr."></label></div>
+          <div class="field"><label>PVM kodas (nebūtina)<input name="vat" maxlength="16" autocomplete="off"></label></div>
+          <button type="button" class="btn light" id="lookup">Ieškoti JAR registre</button>
+        </div>
+        <div class="err" data-for="code"></div>
+        <div class="msg" id="lookupMsg"></div>
+
+        <div class="fields cols-2" style="margin-top:14px">
+          <div class="field"><label>Įmonės pavadinimas arba vardas, pavardė<input name="name" maxlength="200"><div class="err" data-for="name"></div></label></div>
+          <div class="field"><label>Buveinės / veiklos adresas<input name="address" maxlength="250"><div class="err" data-for="address"></div></label></div>
+        </div>
+      </div>
+
+      <div class="card sign-card">
+        <h2 style="margin-bottom:14px">3. Pasirašantis asmuo</h2>
+        <div class="fields cols-2">
+          <div class="field"><label>Vardas ir pavardė<input name="representative" maxlength="120"><div class="err" data-for="representative"></div></label></div>
+          <div class="field">
+            <label>Pareigos
+              <select id="position-select">
+                <option value="">Pasirinkti</option>
+                <option value="Direktorius (-ė)">Direktorius (-ė)</option>
+                <option value="Vadovas (-ė)">Vadovas (-ė)</option>
+                <option value="Individualios veiklos vykdytojas (-a)">Individualios veiklos vykdytojas (-a)</option>
+                <option value="Kita">Kita</option>
+              </select>
+            </label>
+            <input type="hidden" name="position">
+            <div class="err" data-for="position"></div>
+          </div>
+          <div class="field hidden" id="position-other-wrap"><label>Nurodykite pareigas<input id="position-other" maxlength="60" placeholder="Pareigos"></label></div>
+          <div class="field"><label>Veikia pagal<select name="basis"><option value="bendrovės įstatus">bendrovės įstatus</option><option value="nuostatus">nuostatus (MB / IĮ)</option><option value="įgaliojimą">įgaliojimą</option><option value="individualios veiklos pažymą">individualios veiklos pažymą</option></select></label></div>
+          <div class="field"><label>El. paštas<input name="email" type="email" maxlength="120"><div class="err" data-for="email"></div></label></div>
+          <div class="field"><label>Telefonas (nebūtina)<input name="phone" maxlength="30"></label></div>
+        </div>
+      </div>
+
+      <div class="card sign-card">
+        <h2 style="margin-bottom:10px">4. Sutarties peržiūra</h2>
+        <p class="lead" style="margin-bottom:14px">Peržiūrėkite sutartį su automatiškai įrašytais jūsų rekvizitais ir apskaičiuota kaina.</p>
+        <button type="button" class="btn light" id="previewBtn">Peržiūrėti sutartį</button>
+        <div class="preview-box" id="contractPreview"></div>
+      </div>
+
+      <div class="card sign-card">
+        <h2 style="margin-bottom:10px">5. Pasirašymas</h2>
+        <label class="checkbox-row">
+          <input type="checkbox" name="consent">
+          <span>Susipažinau su sutarties sąlygomis, įkainiais ir suprantu, kad platforma Storno (Viktorija Andrulytė, IV pažyma Nr. 1455349) nėra šios buhalterinių paslaugų sutarties šalis.</span>
+        </label>
+        <div class="err" data-for="consent"></div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Parašo patvirtinimas: įrašykite savo vardą ir pavardę<input name="fullName" maxlength="120" autocomplete="off"><div class="err" data-for="fullName"></div></label>
+        </div>
+
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
+        <button type="submit" class="btn accent" id="signBtn">Pasirašyti sutartį</button>
+        <div class="msg" id="signMsg"></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="card" id="qes" hidden>
+    <iframe id="qesFrame" class="qes-frame" title="Sutarties pasirašymas el. parašu"></iframe>
+    <div class="msg warn" id="qesMsg">Laukiama kvalifikuoto elektroninio parašo...</div>
+  </div>
+
+  <div class="card" id="done" hidden>
+    <div class="eyebrow">Patvirtinta</div>
+    <h1 style="margin-bottom:10px">Sutartis pasirašyta</h1>
+    <p class="lead" id="doneText" style="margin-bottom:16px"></p>
+    <dl class="kv-list">
+      <dt>Sutarties Nr.</dt><dd id="doneNumber"></dd>
+      <dt>Kas toliau</dt><dd>Pasirinktas buhalteris pranešimą gavo iš karto ir su jumis susisieks per 1 darbo dieną.</dd>
+    </dl>
+    <div class="actions-row">
+      <a class="btn accent" id="doneLink" href="#">Atsisiųsti pasirašytos sutarties kopiją (PDF)</a>
+      <a class="btn light" href="index.html">Grįžti į Storno</a>
+    </div>
+    <p class="field-hint" style="margin-top:10px">Atsisiuntimo nuoroda yra vienkartinė ir galioja 15 minučių.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Storno</h4>
+        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Klientams</h4>
+        <a href="index.html#skaiciuokle">Skaičiuoklė</a>
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="index.html#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="buhalteriams.html">Informacija buhalteriams</a>
+        <a href="partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="privatumo-politika.html">Privatumo politika</a>
+        <a href="naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/pasirasymas.js?v=2" defer></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+// El. laiškų siuntimas per Resend (ES regionas). Raktas – Cloudflare paslaptis RESEND_API_KEY.
+// Siuntėjas: info@storno.lt (arba MAIL_FROM). Laiškuose niekada nesiunčiami kliento kontaktai.
+import { calculateCommissionEur } from './pricing.js';
+
+const ENDPOINT = 'https://api.resend.com/emails';
+const FROM = 'Storno <info@storno.lt>';
+const REPLY_TO = 'info@storno.lt';
+const TIMEOUT_MS = 8000;
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+// Suformatuoja kainą laiškui (pvz. "90,00 €").
+export function formatEur(n) {
+  return `${Number(n).toFixed(2).replace('.', ',')} €`;
+}
+
+// Švarus Storno laiško šablonas (juoda + raudona linija).
+export function layout({ title, lines = [], button = null, footer = '' }) {
+  const body = lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join('');
+  const btn = button
+    ? `<p style="margin:20px 0"><a href="${esc(button.url)}" style="background:#171717;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:600">${esc(button.label)}</a></p>`
+    : '';
+  const defaultFooter = 'Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349) · info@storno.lt · +370 641 11306';
+  const html = `<!doctype html><html lang="lt"><body style="margin:0;background:#f7f8fa;font-family:Arial,Helvetica,sans-serif;color:#171717">
+<div style="max-width:540px;margin:0 auto;padding:24px">
+<div style="font-weight:800;font-size:20px;letter-spacing:-0.03em;margin-bottom:14px;border-bottom:2px solid #e32636;padding-bottom:8px;display:inline-block">Storno</div>
+<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:24px;line-height:1.55;font-size:15px">
+<h1 style="font-size:18px;margin:0 0 16px;color:#171717">${esc(title)}</h1>${body}${btn}</div>
+<p style="font-size:12px;color:#6e7681;margin:16px 4px">${esc(footer || defaultFooter)}</p>
+</div></body></html>`;
+  const text = [title, '', ...lines, ...(button ? ['', `${button.label}: ${button.url}`] : []), '', footer || 'storno.lt · info@storno.lt'].join('\n');
+  return { html, text };
+}
+
+// Grąžina { ok, id } arba { ok:false, error }. Klaidos neišmetamos – kviečiantysis sprendžia, ką daryti.
+export async function sendMail(env, { to, subject, html, text, idempotencyKey }) {
+  const list = (Array.isArray(to) ? to : [to]).map((x) => String(x || '').trim()).filter(Boolean);
+  if (!list.length) return { ok: false, error: 'no_recipients' };
+  if (!env.RESEND_API_KEY) return { ok: false, error: 'not_configured' };
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const headers = { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' };
+    if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+    const r = await fetch(ENDPOINT, {
+      method: 'POST', signal: ctrl.signal, headers,
+      body: JSON.stringify({ from: env.MAIL_FROM || FROM, to: list, reply_to: REPLY_TO, subject, html, text }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error('Resend klaida', r.status, d && d.message);
+      return { ok: false, error: `http_${r.status}` };
+    }
+    return { ok: true, id: d.id };
+  } catch (e) {
+    console.error('Resend nepasiekiamas', e && e.message);
+    return { ok: false, error: 'network' };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+export function loginCodeMail(code, { isRegistration = false } = {}) {
+  return {
+    subject: isRegistration ? `Storno registracijos patvirtinimo kodas: ${code}` : `Storno prisijungimo kodas: ${code}`,
+    ...layout({
+      title: isRegistration ? 'Patvirtinkite savo Storno paskyrą' : 'Prisijungimas prie Storno buhalterio paskyros',
+      lines: [
+        `Jūsų vienkartinis 6 skaitmenų patvirtinimo kodas: ${code}`,
+        'Kodas galioja 10 minučių ir gali būti panaudotas tik vieną kartą.',
+        'Jei šio kodo neprašėte, šį laišką galite ignoruoti.',
+      ],
+    }),
+  };
+}
+
+// Buhalteriui: klientas pasirašė sutartį. Be kliento kontaktų – jie atrakinami apmokėjus vienkartinį 50–200 € komisinį.
+export function newRequestMail({ origin, requestId, summary, priceEur, commissionEur, deadlineAt }) {
+  const comm = commissionEur != null ? commissionEur : calculateCommissionEur(priceEur);
+  const when = new Date(deadlineAt).toLocaleString('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'long', timeStyle: 'short' });
+  const facts = [
+    summary.legalForm && `Teisinė forma: ${summary.legalForm}`,
+    summary.employees !== undefined && summary.employees !== '' && `Darbuotojai: ${summary.employees}`,
+    summary.invoices !== undefined && summary.invoices !== '' && `Sąskaitos per mėn.: ${summary.invoices}`,
+    summary.vat && `PVM: ${summary.vat}`,
+    summary.industry && `Veikla: ${summary.industry}`,
+  ].filter(Boolean);
+  return {
+    subject: `Naujas klientas pasirašė sutartį (${summary.number}) – Storno`,
+    ...layout({
+      title: 'Klientas pasirašė sutartį per Storno',
+      lines: [
+        `Sutarties Nr. ${summary.number}. Kliento mėnesio kaina pagal skaičiuoklę: ${formatEur(priceEur)}.`,
+        `Vienkartinis Storno komisinis (1 mėn. suma, 50–200 € rėžis): ${formatEur(comm)}.`,
+        ...facts,
+        `Kliento kontaktai ir pasirašyta sutartis atrakinami apmokėjus komisinį. Atsakyti reikia iki ${when}.`,
+      ],
+      button: { label: 'Peržiūrėti užklausą Storno paskyroje', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Gavėjai: buhalterio pranešimų adresai, o jei jų nėra – prisijungiančių naudotojų el. paštai.
+export async function partnerRecipients(env, partnerId) {
+  const p = await env.DB.prepare('SELECT notify_emails FROM partners WHERE id = ?').bind(partnerId).first();
+  let list = [];
+  try { list = JSON.parse((p && p.notify_emails) || '[]'); } catch { list = []; }
+  if (!list.length) {
+    const u = await env.DB.prepare('SELECT email FROM partner_users WHERE partner_id = ?').bind(partnerId).all();
+    list = (u.results || []).map((x) => x.email);
+  }
+  return [...new Set(list.filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)))].slice(0, 10);
+}
+
+// Buhalteriui: priminimas, kad baigiasi atsakymo terminas.
+export function reminderMail({ origin, requestId, summary, priceEur, commissionEur, deadlineAt }) {
+  const comm = commissionEur != null ? commissionEur : calculateCommissionEur(priceEur);
+  const when = new Date(deadlineAt).toLocaleString('lt-LT', { timeZone: 'Europe/Vilnius', dateStyle: 'long', timeStyle: 'short' });
+  return {
+    subject: `Primename: atsakymo terminas baigiasi ${when} (${summary.number || ''})`.replace(' ()', ''),
+    ...layout({
+      title: 'Baigiasi atsakymo terminas',
+      lines: [
+        `Klientas pasirašė sutartį Nr. ${summary.number || '–'} (mėnesio kaina ${formatEur(priceEur)}, vienkartinis komisinis ${formatEur(comm)}), tačiau komisinis dar neapmokėtas.`,
+        `Atsakyti reikia iki ${when}.`,
+      ],
+      button: { label: 'Peržiūrėti užklausą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Klientui: pasirinktas buhalteris laiku neatsakė.
+export function expiredClientMail({ origin, partnerName, number }) {
+  return {
+    subject: 'Pasirinktas buhalteris laiku neatsakė – Storno',
+    ...layout({
+      title: 'Pasirinkite kitą buhalterį Storno platformoje',
+      lines: [
+        `Deja, ${partnerName} per nustatytą terminą neatsakė į jūsų užklausą, todėl sutartis Nr. ${number} su šiuo teikėju nebus vykdoma.`,
+        'Galite iš karto pasirinkti kitą buhalterį ar buhalterinę įmonę Storno palyginime.',
+      ],
+      button: { label: 'Pasirinkti kitą buhalterį', url: `${origin}/` },
+    }),
+  };
+}
+
+// Buhalteriui: užklausa nebegalioja.
+export function expiredPartnerMail({ origin, requestId, number }) {
+  return {
+    subject: `Užklausa nebegalioja (${number}) – Storno`,
+    ...layout({
+      title: 'Atsakymo terminas pasibaigė',
+      lines: [`Per nustatytą terminą komisinis už užklausą Nr. ${number} neapmokėtas, todėl ji nebegalioja. Klientui pasiūlyta pasirinkti kitą buhalterį.`],
+      button: { label: 'Atidaryti paskyrą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: kuris buhalteris neatsakė ir kiek kartų per 30 d.
+export function expiredAdminMail({ partnerName, number, lateCount30d }) {
+  const lines = [
+    `${partnerName} laiku neatsakė į užklausą Nr. ${number}.`,
+    'Klientui išsiųstas pasiūlymas pasirinkti kitą buhalterį.',
+    `Šio teikėjo praleisti terminai per 30 dienų: ${lateCount30d}.`,
+  ];
+  if (lateCount30d >= 3) lines.push('Rekomenduojama peržiūrėti paskyros aktyvumą Storno administratoriaus skydelyje.');
+  return { subject: `Praleistas terminas: ${partnerName} (${number})`, ...layout({ title: 'Buhalteris neatsakė laiku', lines }) };
+}
+
+// Buhalteriui: komisinis apmokėtas per Paysera – kliento duomenys ir sutartis atrakinti.
+export function paymentPaidMail({ origin, requestId, summary }) {
+  return {
+    subject: `Komisinis apmokėtas – sutartis atrakinta (${summary.number || ''})`.replace(' ()', ''),
+    ...layout({
+      title: 'Komisinis apmokėtas',
+      lines: [
+        `Mokėjimas už užklausą Nr. ${summary.number || '–'} gautas. Kliento rekvizitai, kontaktai ir pasirašyta sutartis atrakinti jūsų Storno paskyroje.`,
+        'Taip pat įsigaliojo 30 dienų komisinio grąžinimo garantija, jei klientas pasitrauktų per pirmąsias 30 dienų.',
+      ],
+      button: { label: 'Atidaryti užklausą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: gautas 30 dienų grąžinimo prašymas.
+export function refundRequestedAdminMail({ partnerName, number, commissionEur, reason }) {
+  return {
+    subject: `30 d. grąžinimo prašymas: ${partnerName} (${number})`,
+    ...layout({
+      title: 'Gautas 30 dienų komisinio grąžinimo prašymas',
+      lines: [
+        `Buhalteris / įmonė: ${partnerName}`,
+        `Sutarties Nr.: ${number}`,
+        `Komisinio suma: ${formatEur(commissionEur)}`,
+        `Priežastis: ${reason || 'Nenurodyta'}`,
+        'Peržiūrėkite ir patvirtinkite arba atmeskite prašymą Storno administratoriaus skydelyje.',
+      ],
+    }),
+  };
+}
+
+// Buhalteriui: administratorė išnagrinėjo 30 d. grąžinimo prašymą.
+export function refundResolvedPartnerMail({ origin, requestId, number, approved, commissionEur, note }) {
+  return {
+    subject: approved
+      ? `Komisinio grąžinimas patvirtintas (${number}) – Storno`
+      : `Komisinio grąžinimo prašymo atsakymas (${number}) – Storno`,
+    ...layout({
+      title: approved ? '30 dienų grąžinimas patvirtintas' : 'Grąžinimo prašymas atmestas',
+      lines: [
+        approved
+          ? `Jūsų 30 dienų grąžinimo prašymas už sutartį Nr. ${number} (${formatEur(commissionEur)}) buvo patvirtintas.`
+          : `Jūsų grąžinimo prašymas už sutartį Nr. ${number} nebuvo patvirtintas.`,
+        ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
+      ],
+      button: { label: 'Peržiūrėti paskyroje', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: buhalteris pateikė profilį ir kainodarą tvirtinimui (pending_review).
+export function profileSubmittedAdminMail({ partnerName, email }) {
+  return {
+    subject: `Naujas profilis laukia patvirtinimo: ${partnerName} – Storno`,
+    ...layout({
+      title: 'Buhalterio profilis pateiktas patvirtinimui',
+      lines: [
+        `Buhalteris / įmonė: ${partnerName}`,
+        `El. paštas: ${email}`,
+        'Profilis šiuo metu turi būseną „Laukia patvirtinimo“ (pending_review) ir viešame sąraše nerodomas.',
+        'Peržiūrėkite profilį, kainodarą bei sutarties pasirinkimą Storno administratoriaus skydelyje ir paskelbkite (published).',
+      ],
+    }),
+  };
+}
+
+// Buhalteriui: administratorė patvirtino (published) arba grąžino pataisymams (rejected) profilį.
+export function profileReviewedPartnerMail({ origin, partnerName, status, note }) {
+  const published = status === 'published';
+  return {
+    subject: published
+      ? 'Jūsų Storno profilis patvirtintas ir paskelbtas'
+      : 'Storno profilio peržiūros pastabos',
+    ...layout({
+      title: published ? 'Profilis patvirtintas ir rodomas klientams' : 'Reikalingi profilio patikslinimai',
+      lines: [
+        published
+          ? `Sveikiname, ${partnerName}! Jūsų profilis patvirtintas ir dabar rodomas klientams Storno skaičiuoklėje bei buhalterių sąraše.`
+          : `Jūsų profilis (${partnerName}) šiuo metu dar nepaskelbtas.`,
+        ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
+      ],
+      button: { label: 'Atidaryti Storno paskyrą', url: `${origin}/partneris.html` },
+    }),
+  };
+}
+
+// Laukiančiųjų sąrašas: el. pašto patvirtinimas.
+export function waitlistConfirmMail(url) {
+  return {
+    subject: 'Patvirtinkite el. paštą – Storno',
+    ...layout({
+      title: 'Patvirtinkite, kad norite gauti naujienas apie Storno',
+      lines: [
+        'Ačiū, kad domitės Storno (storno.lt). Patvirtinę el. paštą, gausite pranešimą apie naujoves.',
+        'Nuoroda galioja 48 valandas. Jei šio laiško neužsakėte, tiesiog jį ignoruokite.',
+      ],
+      button: { label: 'Patvirtinti el. paštą', url },
+    }),
+  };
+}

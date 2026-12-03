@@ -1,0 +1,341 @@
+// ============================================================================
+// STORNO SKAIČIUOKLĖS KINTAMIEJI, KAINODAROS SKAIČIAVIMAS IR KOMISINIO TAISYKLĖ
+// ============================================================================
+// Šiame faile vienoje vietoje aprašyti visi Storno skaičiuoklės kintamieji.
+// Kai užsakovė pateiks galutinius skaičiuoklės kintamuosius, pakanka atnaujinti
+// STORNO_CALCULATOR_VARIABLES ir DEFAULT_PRICING žemiau (ir atitinkamus laukus
+// app.js bei assets/partneris.js).
+
+export const COMMISSION_MIN_EUR = 50;
+export const COMMISSION_MAX_EUR = 200;
+export const REFUND_WINDOW_DAYS = 30;
+
+// Storno komisinio formulė: 1 mėnesio kliento mokesčio dydžio vienkartinis
+// komisinis, ribojamas 50 € minimumu ir 200 € maksimumu.
+export function calculateCommissionEur(monthlyClientFee) {
+  const fee = Number(monthlyClientFee);
+  if (!Number.isFinite(fee) || fee <= 0) return COMMISSION_MIN_EUR;
+  return Math.round(Math.min(COMMISSION_MAX_EUR, Math.max(COMMISSION_MIN_EUR, fee)) * 100) / 100;
+}
+
+// 30 dienų grąžinimo garantijos pabaigos data nuo apmokėjimo / pasirašymo momento.
+export function refundDeadlineIso(fromDate = new Date()) {
+  const base = fromDate instanceof Date ? fromDate : new Date(fromDate);
+  return new Date(base.getTime() + REFUND_WINDOW_DAYS * 864e5).toISOString();
+}
+
+export const OPTIONAL_RATE_KEYS = [
+  'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx',
+  'euReport', 'oss', 'intrastat', 'stockSummary', 'stock',
+  'bankPayment', 'bClass', 'access', 'hr', 'report',
+];
+
+const OPTIONAL_RATE_SET = new Set(OPTIONAL_RATE_KEYS);
+
+// Visi Storno skaičiuoklės kintamieji, kuriems buhalteris savo paskyroje nustato kainas.
+export const STORNO_CALCULATOR_VARIABLES = {
+  baseByForm: [
+    { key: 'iv_no_vat', label: 'Individuali veikla (be PVM)', unit: '€ / mėn.', defaultValue: 40 },
+    { key: 'iv_vat', label: 'Individuali veikla (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 65 },
+    { key: 'mb_no_vat', label: 'MB (be PVM)', unit: '€ / mėn.', defaultValue: 90 },
+    { key: 'mb_vat', label: 'MB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 115 },
+    { key: 'uab_no_vat', label: 'UAB (be PVM)', unit: '€ / mėn.', defaultValue: 110 },
+    { key: 'uab_vat', label: 'UAB (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 135 },
+    { key: 'ii_no_vat', label: 'IĮ (be PVM)', unit: '€ / mėn.', defaultValue: 75 },
+    { key: 'ii_vat', label: 'IĮ (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 100 },
+    { key: 'vsi_no_vat', label: 'VšĮ (be PVM)', unit: '€ / mėn.', defaultValue: 80 },
+    { key: 'vsi_vat', label: 'VšĮ (PVM mokėtojas)', unit: '€ / mėn.', defaultValue: 105 },
+  ],
+  included: [
+    { key: 'purchases', label: 'Į bazę įskaičiuota pirkimo sąskaitų', unit: 'vnt. / mėn.', defaultValue: 10 },
+    { key: 'sales', label: 'Į bazę įskaičiuota pardavimo sąskaitų', unit: 'vnt. / mėn.', defaultValue: 10 },
+    { key: 'bank', label: 'Į bazę įskaičiuota banko operacijų', unit: 'vnt. / mėn.', defaultValue: 20 },
+    { key: 'totalOps', label: 'Bendras įskaičiuotų operacijų limitas (pirkimai + pardavimai + bankas)', unit: 'vnt. / mėn.', defaultValue: 50 },
+    { key: 'employees', label: 'Į bazę įskaičiuota darbuotojų', unit: 'asm.', defaultValue: 1 },
+  ],
+  rates: [
+    { key: 'purchaseInvoice', label: 'Pirkimo sąskaita', unit: '€ / vnt.', defaultValue: 1.5 },
+    { key: 'saleInvoice', label: 'Pardavimo sąskaita', unit: '€ / vnt.', defaultValue: 1.0 },
+    { key: 'extraOp', label: 'Papildoma operacija virš bendro limito', unit: '€ / vnt.', defaultValue: 0.7 },
+    { key: 'bankImport', label: 'Banko operacija (XML importas)', unit: '€ / vnt.', defaultValue: 0.3 },
+    { key: 'bankPdf', label: 'Banko operacija (PDF išrašas)', unit: '€ / vnt.', defaultValue: 0.65 },
+    { key: 'employee', label: 'Darbuotojo apskaita', unit: '€ / mėn.', defaultValue: 18 },
+    { key: 'paidMember', label: 'MB nario išmokų apskaita', unit: '€ / mėn.', defaultValue: 8 },
+    { key: 'hourly', label: 'Papildomi darbai / konsultacijos', unit: '€ / val.', defaultValue: 60 },
+    { key: 'svs', label: 'SVS Lietuvoje PVM priežiūra', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'cash', label: 'Kasos pajamų / išlaidų orderis', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'register', label: 'Kasos aparato priežiūra', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'asset', label: 'Ilgalaikio turto vienetas', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'vehicle', label: 'Transporto priemonės kuro apskaita', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'trip', label: 'Komandiruotės apskaita', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'fx', label: 'Priemoka už sąskaitą ne EUR', unit: '+ € / vnt.', defaultValue: null, optional: true },
+    { key: 'euReport', label: 'ES pardavimų deklaravimas (i.SAF / FR0564)', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'oss', label: 'OSS / IOSS deklaravimas', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'intrastat', label: 'Intrastat ataskaita', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'stockSummary', label: 'Suminė prekių apskaita', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'stock', label: 'Kiekinė prekių apskaita', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'bankPayment', label: 'Bankinio pavedimo suvedimas', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'bClass', label: 'Išmokos fiz. asmenims (nuoma, autorinės, pajamos natūra)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'access', label: 'Papildoma apskaitos programos prieiga', unit: '€ / mėn.', defaultValue: null, optional: true },
+    { key: 'hr', label: 'Personalo dokumentas (priėmimas, atleidimas, atostogos)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'report', label: 'Papildoma valdymo ataskaita', unit: '€ / vnt.', defaultValue: null, optional: true },
+  ],
+  annual: [
+    { key: 'ivBase', label: 'Metinė deklaracija IV (GPM311)', unit: '€ / m.', defaultValue: 45 },
+    { key: 'base', label: 'Metinės ataskaitos įmonėms (MB / UAB / IĮ / VšĮ)', unit: '€ / m.', defaultValue: 150 },
+    { key: 'member', label: 'MB nario metinės paslaugos', unit: '€ / asm.', defaultValue: 8 },
+    { key: 'employee', label: 'Darbuotojo metinės paslaugos', unit: '€ / asm.', defaultValue: 4 },
+    { key: 'asset', label: 'Ilgalaikio turto metinės paslaugos', unit: '€ / vnt.', defaultValue: 2 },
+    { key: 'vehicle', label: 'Transporto metinės paslaugos', unit: '€ / vnt.', defaultValue: 15 },
+  ],
+  oneOff: [
+    { key: 'hireFire', label: 'Darbuotojo priėmimas / atleidimas (su dokumentais)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'interimReport', label: 'Tarpinis balansas ir pelno (nuostolių) ataskaita', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'extraDeclaration', label: 'Papildoma ar tikslinama deklaracija (NT, tarša, paskolos, FR0600)', unit: '€ / vnt.', defaultValue: null, optional: true },
+    { key: 'docPrep', label: 'Sutarties ar įsakymo paruošimas', unit: '€ / vnt.', defaultValue: null, optional: true },
+  ],
+};
+
+export function defaultPricing() {
+  const baseByForm = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) baseByForm[item.key] = item.defaultValue;
+  const included = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.included) included[item.key] = item.defaultValue;
+  included.invoices = included.purchases + included.sales;
+  const rates = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.rates) rates[item.key] = item.optional ? null : item.defaultValue;
+  rates.invoice = rates.purchaseInvoice;
+  const annual = { included: false };
+  for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
+  const oneOff = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) oneOff[item.key] = null;
+  return {
+    model: 'package',
+    includedMode: 'split',
+    baseMode: 'by_form',
+    vatMode: 'fixed',
+    vatAddon: 25,
+    vatPercent: 20,
+    customVatByForm: false,
+    base: 90,
+    minimum: 40,
+    baseByForm,
+    included,
+    rates,
+    annual,
+    oneOff,
+  };
+}
+
+function num(v, fallback, min = 0, max = 100000) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+}
+
+// Papildomų paslaugų skaičius: null / '' / undefined = paslaugos neteikia (null),
+// 0 = teikia (įskaičiuota į bazinę kainą), > 0 = teikia už nurodytą įkainį.
+function optNum(v, min = 0, max = 10000) {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+}
+
+export function sanitizePricing(input) {
+  const def = defaultPricing();
+  const src = input && typeof input === 'object' ? input : {};
+  const model = src.model === 'itemized' ? 'itemized' : 'package';
+  const includedMode = src.includedMode === 'combined' ? 'combined' : 'split';
+  const baseByForm = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) {
+    baseByForm[item.key] = num(src.baseByForm && src.baseByForm[item.key], item.defaultValue, 0, 50000);
+  }
+  const srcInc = src.included && typeof src.included === 'object' ? src.included : {};
+  const hasSplitInc = srcInc.purchases != null || srcInc.sales != null;
+  const legacyInvInc = srcInc.invoices != null ? Math.round(num(srcInc.invoices, 20, 0, 10000)) : null;
+  const included = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.included) {
+    let fallback = item.defaultValue;
+    if (!hasSplitInc && legacyInvInc != null) {
+      if (item.key === 'purchases') fallback = Math.ceil(legacyInvInc / 2);
+      if (item.key === 'sales') fallback = Math.floor(legacyInvInc / 2);
+    }
+    included[item.key] = model === 'itemized' ? 0 : Math.round(num(srcInc[item.key], fallback, 0, 10000));
+  }
+  included.invoices = model === 'itemized' ? 0 : (included.purchases + included.sales);
+
+  const srcRates = src.rates && typeof src.rates === 'object' ? src.rates : {};
+  const legacyInvRate = srcRates.invoice != null ? num(srcRates.invoice, 1.3, 0, 10000) : null;
+  const rates = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.rates) {
+    if (OPTIONAL_RATE_SET.has(item.key)) {
+      rates[item.key] = optNum(srcRates[item.key], 0, 10000);
+    } else {
+      const fallback = (item.key === 'purchaseInvoice' || item.key === 'saleInvoice') && legacyInvRate != null
+        ? legacyInvRate
+        : item.defaultValue;
+      rates[item.key] = num(srcRates[item.key], fallback, 0, 10000);
+    }
+  }
+  rates.invoice = legacyInvRate != null && srcRates.purchaseInvoice == null ? legacyInvRate : rates.purchaseInvoice;
+
+  const annual = { included: Boolean(src.annual && src.annual.included) };
+  for (const item of STORNO_CALCULATOR_VARIABLES.annual) {
+    annual[item.key] = num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
+  }
+  const oneOff = {};
+  for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
+    oneOff[item.key] = optNum(src.oneOff && src.oneOff[item.key], 0, 50000);
+  }
+  const base = num(src.base, baseByForm.mb_no_vat || def.base, 0, 50000);
+  const minimum = num(src.minimum, Math.min(baseByForm.iv_no_vat || 40, base), 0, 50000);
+  const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat'].map((k) => baseByForm[k]);
+  const allSameNoVat = noVatVals.every((v) => v === noVatVals[0]);
+  const baseMode = src.baseMode === 'uniform' || src.baseMode === 'by_form'
+    ? src.baseMode
+    : (allSameNoVat ? 'uniform' : 'by_form');
+  const diffs = [
+    baseByForm.iv_vat - baseByForm.iv_no_vat,
+    baseByForm.mb_vat - baseByForm.mb_no_vat,
+    baseByForm.uab_vat - baseByForm.uab_no_vat,
+    baseByForm.ii_vat - baseByForm.ii_no_vat,
+    baseByForm.vsi_vat - baseByForm.vsi_no_vat,
+  ];
+  const allSameDiff = diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
+  const vatAddon = num(src.vatAddon, Math.max(0, diffs[0] || 25), 0, 50000);
+  const vatPercent = num(src.vatPercent, 20, 0, 200);
+  let vatMode = 'fixed';
+  if (src.vatMode === 'fixed' || src.vatMode === 'percent' || src.vatMode === 'by_form') {
+    vatMode = src.vatMode;
+  } else if (typeof src.customVatByForm === 'boolean') {
+    vatMode = src.customVatByForm ? 'by_form' : 'fixed';
+  } else {
+    vatMode = allSameDiff ? 'fixed' : 'by_form';
+  }
+  const customVatByForm = vatMode === 'by_form';
+  return { model, includedMode, baseMode, vatMode, vatAddon, vatPercent, customVatByForm, base, minimum, baseByForm, included, rates, annual, oneOff };
+}
+
+export function baseFormKey(legalForm, vatStatus) {
+  const isVat = vatStatus === 'Taip';
+  const f = String(legalForm || '').toLowerCase();
+  if (f.includes('individuali')) return isVat ? 'iv_vat' : 'iv_no_vat';
+  if (f === 'mb') return isVat ? 'mb_vat' : 'mb_no_vat';
+  if (f === 'uab') return isVat ? 'uab_vat' : 'uab_no_vat';
+  if (f === 'iį' || f === 'ii') return isVat ? 'ii_vat' : 'ii_no_vat';
+  if (f === 'všį' || f === 'vsi') return isVat ? 'vsi_vat' : 'vsi_no_vat';
+  return null;
+}
+
+export function calculateQuote(pricingRaw, input = {}) {
+  const round2 = (v) => Math.round(Number(v) * 100) / 100;
+  const p = sanitizePricing(pricingRaw);
+  const isVatPercent = input.vat === 'Taip' && p.vatMode === 'percent';
+  const key = baseFormKey(input.legalForm, isVatPercent ? 'Ne' : input.vat);
+  const basePrice = round2(key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base);
+  const hasSplitInput = input.purchases != null || input.sales != null;
+  const purchases = Math.max(0, Number(input.purchases) || 0);
+  const sales = Math.max(0, Number(input.sales) || 0);
+  const invoices = Math.max(0, Number(input.invoices) || 0);
+  const bank = Math.max(0, Number(input.bank) || 0);
+  const employees = Math.max(0, Number(input.employees) || 0);
+  const paidMember = String(input.legalForm || '').toLowerCase() === 'mb'
+    ? Math.max(0, Number(input.paidMember) || 0)
+    : 0;
+  const rows = [{ label: 'Bazinis mėnesio mokestis pagal veiklos formą ir PVM statusą', value: basePrice }];
+  const missingServices = [];
+
+  const add = (label, count, rate, inc = 0) => {
+    const billable = Math.max(0, count - inc);
+    if (billable > 0 && rate > 0) {
+      rows.push({ label: `${label} (${billable} × ${rate.toFixed(2).replace('.', ',')} €)`, value: round2(billable * rate) });
+    }
+  };
+
+  if (p.model === 'package' && p.includedMode === 'combined') {
+    const totalOps = (hasSplitInput ? purchases + sales : invoices) + bank;
+    add('Papildomos operacijos virš bendro limito', totalOps, p.rates.extraOp, p.included.totalOps);
+  } else {
+    if (hasSplitInput) {
+      add('Pirkimo sąskaitos', purchases, p.rates.purchaseInvoice, p.included.purchases);
+      add('Pardavimo sąskaitos', sales, p.rates.saleInvoice, p.included.sales);
+    } else {
+      add('Sąskaitos virš įskaičiuoto kiekio', invoices, p.rates.invoice, p.included.invoices);
+    }
+    add('Banko operacijos', bank, input.bankFormat === 'pdf' ? p.rates.bankPdf : p.rates.bankImport, p.included.bank);
+  }
+  add('Darbuotojų apskaita', employees, p.rates.employee, p.included.employees);
+  add('MB narių išmokų apskaita', paidMember, p.rates.paidMember, 0);
+
+  const optionalInputs = {
+    svs: input.vat === 'SVS' ? 1 : Math.max(0, Number(input.svs) || 0),
+    cash: Math.max(0, Number(input.cash) || 0),
+    register: Math.max(0, Number(input.register) || 0),
+    asset: Math.max(0, Number(input.asset ?? input.assets) || 0),
+    vehicle: Math.max(0, Number(input.vehicle ?? input.vehicles) || 0),
+    trip: Math.max(0, Number(input.trip ?? input.trips) || 0),
+    fx: Math.max(0, Number(input.fx) || 0),
+    euReport: Math.max(0, Number(input.euReport) || 0),
+    oss: Math.max(0, Number(input.oss) || 0),
+    intrastat: Math.max(0, Number(input.intrastat) || 0),
+    stockSummary: Math.max(0, Number(input.stockSummary) || 0),
+    stock: Math.max(0, Number(input.stock) || 0),
+    bankPayment: Math.max(0, Number(input.bankPayment) || 0),
+    bClass: Math.max(0, Number(input.bClass) || 0),
+    access: Math.max(0, Number(input.access) || 0),
+    hr: Math.max(0, Number(input.hr) || 0),
+    report: Math.max(0, Number(input.report) || 0),
+  };
+
+  for (const item of STORNO_CALCULATOR_VARIABLES.rates) {
+    if (!item.optional) continue;
+    const count = optionalInputs[item.key] || 0;
+    if (count <= 0) continue;
+    const rate = p.rates[item.key];
+    if (rate === null) {
+      missingServices.push(item.label);
+    } else if (rate > 0) {
+      rows.push({
+        label: count === 1 ? item.label : `${item.label} (${count} × ${rate.toFixed(2).replace('.', ',')} €)`,
+        value: round2(count * rate),
+      });
+    }
+  }
+
+  if (isVatPercent && p.vatPercent > 0) {
+    const beforeVat = round2(rows.reduce((sum, r) => sum + r.value, 0));
+    const vatExtra = round2(beforeVat * (p.vatPercent / 100));
+    if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${p.vatPercent} %)`, value: vatExtra });
+  }
+
+  const subtotal = round2(rows.reduce((sum, r) => sum + r.value, 0));
+  if (subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(p.minimum - subtotal) });
+  const monthly = round2(rows.reduce((sum, r) => sum + r.value, 0));
+
+  let annual = 0;
+  if (!p.annual.included) {
+    const isIv = String(input.legalForm || '').toLowerCase().includes('individuali');
+    const annBase = isIv ? p.annual.ivBase : p.annual.base;
+    const isMb = String(input.legalForm || '').toLowerCase() === 'mb';
+    const members = isMb ? Math.max(0, Number(input.members) || 0) : 0;
+    const assets = Math.max(0, Number(input.assets ?? input.asset) || 0);
+    const vehicles = Math.max(0, Number(input.vehicles ?? input.vehicle) || 0);
+    annual = round2(
+      round2(annBase) +
+      round2(members * p.annual.member) +
+      round2(employees * p.annual.employee) +
+      round2(assets * p.annual.asset) +
+      round2(vehicles * p.annual.vehicle)
+    );
+  }
+
+  return {
+    eligible: missingServices.length === 0,
+    missingServices,
+    monthly,
+    annual,
+    commissionEur: calculateCommissionEur(monthly),
+    rows,
+  };
+}
