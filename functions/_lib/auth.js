@@ -3,7 +3,7 @@
 import { sha256Hex, b64encode, safeEqual, randomId } from './crypto.js';
 import { defaultPricing } from './pricing.js';
 
-const SESSION_HOURS = 12;
+const SESSION_HOURS = 24 * 30; // buhalterio sesija – 30 dienų
 const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;

@@ -161,7 +161,7 @@
       $('verifyBtn').disabled = true;
       api('/api/partner/verify', { email: currentEmail, code: $('otpCode').value.trim() }).then(function (d) {
         if (d._status !== 200 || !d.token) { msg($('authMsg'), 'bad', d.error || 'Neteisingas kodas'); return; }
-        try { sessionStorage.setItem('storno_partner_token', d.token); } catch (err) {}
+        try { localStorage.setItem("storno_partner_token", d.token); } catch (err) {}
         location.href = 'partneris.html';
       }).finally(function () { $('verifyBtn').disabled = false; });
     });
