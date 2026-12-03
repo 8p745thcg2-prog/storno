@@ -160,7 +160,7 @@
       return;
     }
     var client = {};
-    ['name', 'code', 'vat', 'address', 'representative', 'position', 'basis', 'email', 'phone', 'bank'].forEach(function (k) { client[k] = F(k).value; });
+    ['name', 'code', 'vat', 'address', 'representative', 'position', 'basis', 'email', 'phone'].forEach(function (k) { client[k] = F(k) ? F(k).value : ''; });
     var body = {
       partnerId: data.partnerId || null,
       providerName: data.providerName,

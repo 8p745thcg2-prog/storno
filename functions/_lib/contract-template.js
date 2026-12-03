@@ -202,10 +202,16 @@ function ltDate(d) {
 
 function partyLine(p) {
   const vat = p.vat ? `, PVM mokėtojo kodas ${p.vat}` : '';
-  const codeLabel = p.legalForm && String(p.legalForm).toLowerCase().includes('individuali')
+  const isIv = p.legalForm && String(p.legalForm).toLowerCase().includes('individuali');
+  if (isIv && (!p.representative || p.representative.trim().toLowerCase() === String(p.name || '').trim().toLowerCase())) {
+    return `${p.name}, vykdantis (-i) individualią veiklą pagal pažymą Nr. ${p.code || 'nenurodytas'}${vat}, veiklos adresas ${p.address || 'nenurodytas'}`;
+  }
+  const codeLabel = isIv
     ? `individualios veiklos pažymos Nr. ${p.code || 'nenurodytas'}`
     : `juridinio asmens kodas ${p.code || 'nenurodytas'}`;
-  return `${p.name}, ${codeLabel}${vat}, buveinės / veiklos adresas ${p.address || 'nenurodytas'}, atstovaujamas (-a) ${p.position || 'atstovo'} ${p.representative || p.name}, veikiančio (-ios) pagal ${p.basis || 'įstatus'}`;
+  const rawBasis = String(p.basis || 'bendrovės įstatus').trim();
+  const basisText = rawBasis.toLowerCase() === 'įstatus' ? 'bendrovės įstatus' : rawBasis;
+  return `${p.name}, ${codeLabel}${vat}, buveinės / veiklos adresas ${p.address || 'nenurodytas'}, atstovaujama (-as) ${p.position || 'vadovo'}, ${p.representative || p.name}, veikiančio (-ios) pagal ${basisText}`;
 }
 
 function fillPlaceholders(text, vars) {
@@ -265,7 +271,6 @@ function appendSignatureBlock(doc, partner, client, sectionNumber = '') {
     p.code ? `Kodas / IV pažymos Nr.: ${p.code}` : '',
     p.vat ? `PVM mokėtojo kodas: ${p.vat}` : 'Ne PVM mokėtojas',
     p.address ? `Adresas: ${p.address}` : '',
-    p.bank ? `Atsiskaitomoji sąskaita: ${p.bank}` : '',
     p.email ? `El. paštas: ${p.email}` : '',
     p.phone ? `Telefonas: ${p.phone}` : '',
   ].filter(Boolean);

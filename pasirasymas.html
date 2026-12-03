@@ -61,7 +61,6 @@
         <div class="fields cols-2" style="margin-top:14px">
           <div class="field"><label>Įmonės pavadinimas arba vardas, pavardė<input name="name" maxlength="200"><div class="err" data-for="name"></div></label></div>
           <div class="field"><label>Buveinės / veiklos adresas<input name="address" maxlength="250"><div class="err" data-for="address"></div></label></div>
-          <div class="field"><label>Banko sąskaita (nebūtina)<input name="bank" maxlength="40"></label></div>
         </div>
       </div>
 
@@ -74,6 +73,7 @@
               <select id="position-select">
                 <option value="">Pasirinkti</option>
                 <option value="Direktorius (-ė)">Direktorius (-ė)</option>
+                <option value="Vadovas (-ė)">Vadovas (-ė)</option>
                 <option value="Individualios veiklos vykdytojas (-a)">Individualios veiklos vykdytojas (-a)</option>
                 <option value="Kita">Kita</option>
               </select>
@@ -82,7 +82,7 @@
             <div class="err" data-for="position"></div>
           </div>
           <div class="field hidden" id="position-other-wrap"><label>Nurodykite pareigas<input id="position-other" maxlength="60" placeholder="Pareigos"></label></div>
-          <div class="field"><label>Veikia pagal<select name="basis"><option value="įstatus">įstatus</option><option value="individualios veiklos pažymą">individualios veiklos pažymą</option><option value="įgaliojimą">įgaliojimą</option></select></label></div>
+          <div class="field"><label>Veikia pagal<select name="basis"><option value="bendrovės įstatus">bendrovės įstatus</option><option value="nuostatus">nuostatus (MB / IĮ)</option><option value="įgaliojimą">įgaliojimą</option><option value="individualios veiklos pažymą">individualios veiklos pažymą</option></select></label></div>
           <div class="field"><label>El. paštas<input name="email" type="email" maxlength="120"><div class="err" data-for="email"></div></label></div>
           <div class="field"><label>Telefonas (nebūtina)<input name="phone" maxlength="30"></label></div>
         </div>
@@ -172,6 +172,6 @@
   </div>
 </footer>
 
-<script src="assets/pasirasymas.js?v=1" defer></script>
+<script src="assets/pasirasymas.js?v=2" defer></script>
 </body>
 </html>
