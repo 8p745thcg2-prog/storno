@@ -186,3 +186,13 @@ CREATE TABLE IF NOT EXISTS waitlist (
   created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_waitlist_token ON waitlist(token_hash);
+
+-- Lankytojų pastabos ir pasiūlymai apie svetainę („Turite pastabų?“ valdiklis).
+CREATE TABLE IF NOT EXISTS feedback (
+  id              TEXT PRIMARY KEY,
+  message         TEXT NOT NULL,
+  email           TEXT,
+  page_url        TEXT,
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+

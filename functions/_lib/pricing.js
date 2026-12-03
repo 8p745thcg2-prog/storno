@@ -229,22 +229,28 @@ export function baseFormKey(legalForm, vatStatus) {
 }
 
 export function calculateQuote(pricingRaw, input = {}) {
+  const round2 = (v) => Math.round(Number(v) * 100) / 100;
   const p = sanitizePricing(pricingRaw);
   const isVatPercent = input.vat === 'Taip' && p.vatMode === 'percent';
   const key = baseFormKey(input.legalForm, isVatPercent ? 'Ne' : input.vat);
-  const basePrice = key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base;
+  const basePrice = round2(key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base);
   const hasSplitInput = input.purchases != null || input.sales != null;
   const purchases = Math.max(0, Number(input.purchases) || 0);
   const sales = Math.max(0, Number(input.sales) || 0);
   const invoices = Math.max(0, Number(input.invoices) || 0);
   const bank = Math.max(0, Number(input.bank) || 0);
   const employees = Math.max(0, Number(input.employees) || 0);
+  const paidMember = String(input.legalForm || '').toLowerCase() === 'mb'
+    ? Math.max(0, Number(input.paidMember) || 0)
+    : 0;
   const rows = [{ label: 'Bazinis mėnesio mokestis pagal veiklos formą ir PVM statusą', value: basePrice }];
   const missingServices = [];
 
   const add = (label, count, rate, inc = 0) => {
     const billable = Math.max(0, count - inc);
-    if (billable > 0 && rate > 0) rows.push({ label: `${label} (${billable} × ${rate.toFixed(2).replace('.', ',')} €)`, value: billable * rate });
+    if (billable > 0 && rate > 0) {
+      rows.push({ label: `${label} (${billable} × ${rate.toFixed(2).replace('.', ',')} €)`, value: round2(billable * rate) });
+    }
   };
 
   if (p.model === 'package' && p.includedMode === 'combined') {
@@ -260,6 +266,7 @@ export function calculateQuote(pricingRaw, input = {}) {
     add('Banko operacijos', bank, input.bankFormat === 'pdf' ? p.rates.bankPdf : p.rates.bankImport, p.included.bank);
   }
   add('Darbuotojų apskaita', employees, p.rates.employee, p.included.employees);
+  add('MB narių išmokų apskaita', paidMember, p.rates.paidMember, 0);
 
   const optionalInputs = {
     svs: input.vat === 'SVS' ? 1 : Math.max(0, Number(input.svs) || 0),
@@ -291,20 +298,20 @@ export function calculateQuote(pricingRaw, input = {}) {
     } else if (rate > 0) {
       rows.push({
         label: count === 1 ? item.label : `${item.label} (${count} × ${rate.toFixed(2).replace('.', ',')} €)`,
-        value: count * rate,
+        value: round2(count * rate),
       });
     }
   }
 
   if (isVatPercent && p.vatPercent > 0) {
-    const beforeVat = rows.reduce((sum, r) => sum + r.value, 0);
-    const vatExtra = Math.round(beforeVat * (p.vatPercent / 100) * 100) / 100;
+    const beforeVat = round2(rows.reduce((sum, r) => sum + r.value, 0));
+    const vatExtra = round2(beforeVat * (p.vatPercent / 100));
     if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${p.vatPercent} %)`, value: vatExtra });
   }
 
-  const subtotal = rows.reduce((sum, r) => sum + r.value, 0);
-  if (subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: p.minimum - subtotal });
-  const monthly = Math.round(rows.reduce((sum, r) => sum + r.value, 0) * 100) / 100;
+  const subtotal = round2(rows.reduce((sum, r) => sum + r.value, 0));
+  if (subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(p.minimum - subtotal) });
+  const monthly = round2(rows.reduce((sum, r) => sum + r.value, 0));
 
   let annual = 0;
   if (!p.annual.included) {
@@ -312,9 +319,15 @@ export function calculateQuote(pricingRaw, input = {}) {
     const annBase = isIv ? p.annual.ivBase : p.annual.base;
     const isMb = String(input.legalForm || '').toLowerCase() === 'mb';
     const members = isMb ? Math.max(0, Number(input.members) || 0) : 0;
-    const assets = Math.max(0, Number(input.assets) || 0);
-    const vehicles = Math.max(0, Number(input.vehicles) || 0);
-    annual = Math.round((annBase + members * p.annual.member + employees * p.annual.employee + assets * p.annual.asset + vehicles * p.annual.vehicle) * 100) / 100;
+    const assets = Math.max(0, Number(input.assets ?? input.asset) || 0);
+    const vehicles = Math.max(0, Number(input.vehicles ?? input.vehicle) || 0);
+    annual = round2(
+      round2(annBase) +
+      round2(members * p.annual.member) +
+      round2(employees * p.annual.employee) +
+      round2(assets * p.annual.asset) +
+      round2(vehicles * p.annual.vehicle)
+    );
   }
 
   return {

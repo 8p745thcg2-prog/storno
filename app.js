@@ -167,6 +167,8 @@
     };
   }
 
+  const round2 = (n) => Math.round(Number(n) * 100) / 100;
+
   function quote(i) {
     const p = providers[i];
     const original = p.pricing;
@@ -176,9 +178,9 @@
     const d = quoteData();
     const isVatPercent = !historyOnly() && $('vat').value === 'Taip' && t.vatMode === 'percent';
     const formKey = baseFormKey($('type').value, isVatPercent ? 'Ne' : $('vat').value);
-    const basePrice = !historyOnly() && formKey && Number.isFinite(t.baseByForm[formKey])
+    const basePrice = round2(!historyOnly() && formKey && Number.isFinite(t.baseByForm[formKey])
       ? t.baseByForm[formKey]
-      : t.base;
+      : t.base);
 
     const baseLabel = historyOnly()
       ? 'Ankstesnio laikotarpio tvarkymo bazinis mokestis'
@@ -194,7 +196,7 @@
       const units = Math.max(0, d[key] - included);
       if (units <= 0) return;
       if (rate > 0) {
-        rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: units * rate });
+        rows.push({ label: `${label} (${units} × ${eur(rate)})`, value: round2(units * rate) });
       } else if (isOptional && rate === 0) {
         rows.push({ label: `${label} (įskaičiuota)`, value: 0 });
       }
@@ -204,7 +206,7 @@
       const totalOps = d.purchases + d.sales + d.bank;
       const extraOps = Math.max(0, totalOps - (t.included.totalOps || 0));
       if (extraOps > 0 && t.rates.extraOp > 0) {
-        rows.push({ label: `Papildomos operacijos virš limito (${extraOps} × ${eur(t.rates.extraOp)})`, value: extraOps * t.rates.extraOp });
+        rows.push({ label: `Papildomos operacijos virš limito (${extraOps} × ${eur(t.rates.extraOp)})`, value: round2(extraOps * t.rates.extraOp) });
       }
     } else {
       add('purchases', 'Pirkimo sąskaitos', t.rates.purchaseInvoice, t.included.purchases);
@@ -235,23 +237,23 @@
     ].forEach(([key, label]) => add(key, label, t.rates[key], 0, true));
 
     if (isVatPercent && t.vatPercent > 0) {
-      const beforeVat = rows.reduce((s, r) => s + r.value, 0);
-      const vatExtra = Math.round(beforeVat * (t.vatPercent / 100) * 100) / 100;
+      const beforeVat = round2(rows.reduce((s, r) => s + r.value, 0));
+      const vatExtra = round2(beforeVat * (t.vatPercent / 100));
       if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${t.vatPercent} %)`, value: vatExtra });
     }
 
-    const subtotal = rows.reduce((s, r) => s + r.value, 0);
-    if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: t.minimum - subtotal });
+    const subtotal = round2(rows.reduce((s, r) => s + r.value, 0));
+    if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(t.minimum - subtotal) });
 
     const isIv = $('type').value.toLowerCase().includes('individuali');
-    const annBaseVal = isIv ? (t.annual.ivBase ?? 45) : (t.annual.base ?? 150);
+    const annBaseVal = round2(isIv ? (t.annual.ivBase ?? 45) : (t.annual.base ?? 150));
     const annBaseLabel = isIv
       ? 'Metinė deklaracija (IV, GPM311)'
       : (historyOnly() ? `Metinių ataskaitų bazė (${historicalYears()} m.)` : 'Metinių finansinių ataskaitų bazė');
 
     const annualRows = t.annual.included
       ? []
-      : [{ label: annBaseLabel, value: annBaseVal * (historyOnly() ? historicalYears() : 1) }];
+      : [{ label: annBaseLabel, value: round2(annBaseVal * (historyOnly() ? historicalYears() : 1)) }];
 
     if (!t.annual.included) {
       const parts = [
@@ -261,18 +263,18 @@
         ['Transporto metinės paslaugos', yes('has-vehicles') ? amount('vehicles') : 0, t.annual.vehicle],
       ];
       parts.forEach(([label, n, rate]) => {
-        if (n > 0 && rate > 0) annualRows.push({ label: `${label} (${n} × ${eur(rate)})`, value: n * rate });
+        if (n > 0 && rate > 0) annualRows.push({ label: `${label} (${n} × ${eur(rate)})`, value: round2(n * rate) });
       });
     }
 
-    const monthly = Math.round(rows.reduce((s, r) => s + r.value, 0) * 100) / 100;
-    const annual = Math.round(annualRows.reduce((s, r) => s + r.value, 0) * 100) / 100;
+    const monthly = round2(rows.reduce((s, r) => s + r.value, 0));
+    const annual = round2(annualRows.reduce((s, r) => s + r.value, 0));
     return { monthly, annual, rows, annualRows, tariff: t };
   }
 
   function estimate(i = 0) {
     const q = quote(i);
-    return q.monthly + (historyOnly() ? q.annual : 0);
+    return round2(q.monthly + (historyOnly() ? q.annual : 0));
   }
 
   function quoteIssues() {
@@ -512,6 +514,7 @@
           <h3>${esc(p.name)}</h3>
         </div>
         <div class="provider-badges">
+          ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
           <span class="tag">${esc(p.tag)}</span>
         </div>
         <div class="review-stats">
@@ -666,10 +669,24 @@
       `;
     }
 
+    if (p.isSample) {
+      $('contracttext').innerHTML =
+        `<div class="notice-box" style="margin-bottom:14px"><strong>Pavyzdinis profilis:</strong> šis profilis rodomas susipažinimui su Storno skaičiuokle ir sutarties forma. Tikros sutarties su pavyzdiniu profiliu pasirašyti negalima.</div>` +
+        $('contracttext').innerHTML;
+    }
+
+    const signBtn = $('sign');
+    if (signBtn) {
+      signBtn.disabled = Boolean(p.isSample);
+      signBtn.textContent = p.isSample
+        ? 'Pavyzdinis profilis – pasirašymas išjungtas'
+        : 'Tęsti ir pasirašyti sutartį';
+    }
+
     const sideStatus = $('contract-side-info');
     if (sideStatus) {
       sideStatus.innerHTML = `
-        <p><strong>Teikėjas:</strong> ${esc(p.name)}</p>
+        <p><strong>Teikėjas:</strong> ${esc(p.name)}${p.isSample ? ' (pavyzdys)' : ''}</p>
         <p><strong>Mėnesio kaina:</strong> ${eur(totalPrice)} be PVM</p>
         <p><strong>Klientui Storno:</strong> 0,00 € (nemokama)</p>
       `;
@@ -960,6 +977,8 @@
     });
 
     $('sign').addEventListener('click', () => {
+      const currentProv = providers[selected];
+      if (!currentProv || currentProv.isSample) return;
       const historical = historyOnly();
       const startVal = $('startdate').value.trim();
       if (!historical && !startVal) {

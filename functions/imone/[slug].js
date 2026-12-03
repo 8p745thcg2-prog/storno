@@ -71,7 +71,7 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=9">
+<link rel="stylesheet" href="/assets/typography.css?v=11">
 </head>
 <body>
 <header class="site-header">
@@ -104,6 +104,7 @@ function renderPage(p, baseUrl) {
       <div>
         <h1>${esc(p.name)}</h1>
         <div class="provider-badges" style="margin-top:8px">
+          ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
           <span class="tag">${esc(p.tag)}</span>
         </div>
       </div>
@@ -203,12 +204,13 @@ function renderPage(p, baseUrl) {
   description: p.desc,
   areaServed: 'LT',
 })}</script>
+<script src="/assets/feedback.js?v=1" defer></script>
 </body>
 </html>`;
 }
 
 async function findPublishedDbProvider(env, slug) {
-  if (!env || !env.DB) return null;
+  if (!env || !env.DB) return { match: null, count: 0 };
   try {
     const { results = [] } = await env.DB.prepare(
       `SELECT id, name, profile, pricing, contract_mode
@@ -224,39 +226,53 @@ async function findPublishedDbProvider(env, slug) {
       if (rowSlug === slug || row.id === slug) {
         const mark = prof.mark || row.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
         return {
-          id: row.id,
-          slug: rowSlug,
-          mark,
-          name: row.name,
-          tag: prof.tag || 'Buhalterinė apskaita',
-          desc: prof.desc || `${row.name} – buhalterinės apskaitos paslaugos per Storno.`,
-          summary: prof.summary || prof.desc || '',
-          features: Array.isArray(prof.features) && prof.features.length
-            ? prof.features
-            : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 1 d. d.'],
-          highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
-          software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
-          legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
-          workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
-          pricing: pr,
-          contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
-          rating: 5.0,
-          reviews: 0,
-          clients: 0,
+          count: results.length,
+          match: {
+            id: row.id,
+            slug: rowSlug,
+            mark,
+            name: row.name,
+            tag: prof.tag || 'Buhalterinė apskaita',
+            desc: prof.desc || `${row.name} – buhalterinės apskaitos paslaugos per Storno.`,
+            summary: prof.summary || prof.desc || '',
+            features: Array.isArray(prof.features) && prof.features.length
+              ? prof.features
+              : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 1 d. d.'],
+            highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
+            software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
+            legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+            workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
+            pricing: pr,
+            contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
+            rating: 5.0,
+            reviews: 0,
+            clients: 0,
+          },
         };
       }
     }
+    return { match: null, count: results.length };
   } catch (e) {
     console.error('Nepavyko užkrauti D1 profilio:', e && e.message);
   }
-  return null;
+  return { match: null, count: 0 };
 }
 
 export async function onRequestGet(context) {
   const { params, request, env } = context;
   const slug = String(params.slug || '');
-  const dbProvider = await findPublishedDbProvider(env, slug);
-  const provider = dbProvider || (isProduction(env) ? null : providers.find((p) => p.slug === slug));
+  const dbRes = await findPublishedDbProvider(env, slug);
+  let provider = dbRes.match;
+  if (!provider) {
+    if (isProduction(env)) {
+      if (dbRes.count === 0) {
+        const sample = providers.slice(0, 3).find((p) => p.slug === slug);
+        if (sample) provider = { ...sample, isSample: true };
+      }
+    } else {
+      provider = providers.find((p) => p.slug === slug) || null;
+    }
+  }
   if (!provider) return new Response('Not found', { status: 404 });
   const url = new URL(request.url);
   const baseUrl = `${url.protocol}//${url.host}`;

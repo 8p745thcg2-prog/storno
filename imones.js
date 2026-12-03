@@ -41,6 +41,7 @@
         <div>
           <h2>${esc(p.name)}</h2>
           <div class="provider-badges" style="margin-top:6px">
+            ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
             <span class="tag">${esc(p.tag)}</span>
           </div>
         </div>

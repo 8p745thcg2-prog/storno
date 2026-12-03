@@ -58,7 +58,18 @@ export async function onRequestGet({ env }) {
   }
 
   if (isProduction(env)) {
-    return new Response(JSON.stringify({ providers: dbList }), {
+    if (dbList.length > 0) {
+      return new Response(JSON.stringify({ providers: dbList }), {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+    const samples = catalogProviders.slice(0, 3).map((p) => ({
+      ...p,
+      pricing: sanitizePricing(p.pricing),
+      source: 'sample',
+      isSample: true,
+    }));
+    return new Response(JSON.stringify({ providers: samples }), {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
