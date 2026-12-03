@@ -15,10 +15,11 @@ if (!ACCOUNT_ID || !API_TOKEN) {
   process.exit(1);
 }
 
-const API = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}`;
+const API_ROOT = 'https://api.cloudflare.com/client/v4';
+const API = `${API_ROOT}/accounts/${ACCOUNT_ID}`;
 
-async function cf(method, path, body, { allow404 = false } = {}) {
-  const r = await fetch(`${API}${path}`, {
+async function cfUrl(method, url, body, { allow404 = false } = {}) {
+  const r = await fetch(url, {
     method,
     headers: {
       Authorization: `Bearer ${API_TOKEN}`,
@@ -30,9 +31,17 @@ async function cf(method, path, body, { allow404 = false } = {}) {
   if (allow404 && r.status === 404) return null;
   if (!r.ok || d.success === false) {
     const errs = (d.errors || []).map((e) => `${e.code}: ${e.message}`).join('; ');
-    throw new Error(`Cloudflare API ${method} ${path} failed (${r.status}): ${errs || 'unknown error'}`);
+    throw new Error(`Cloudflare API ${method} ${url.replace(API_ROOT, '')} failed (${r.status}): ${errs || 'unknown error'}`);
   }
   return d.result;
+}
+
+async function cf(method, path, body, opts) {
+  return cfUrl(method, `${API}${path}`, body, opts);
+}
+
+async function cfRoot(method, path, body, opts) {
+  return cfUrl(method, `${API_ROOT}${path}`, body, opts);
 }
 
 async function ensureD1(name) {
@@ -130,6 +139,73 @@ function runWrangler(args) {
   });
 }
 
+async function ensureEmailRouting({
+  domain = 'storno.lt',
+  fromAddress = 'info@storno.lt',
+  destinationEmail = 'andrulyte.v@gmail.com',
+} = {}) {
+  try {
+    const zones = (await cfRoot('GET', `/zones?name=${encodeURIComponent(domain)}&account.id=${encodeURIComponent(ACCOUNT_ID)}`)) || [];
+    const zone = zones.find((z) => z.name === domain);
+    if (!zone) {
+      console.warn(`Email Routing skipped: zone "${domain}" not found in Cloudflare account`);
+      return 'zone_not_found';
+    }
+    console.log(`Found Cloudflare zone "${domain}" (${zone.id}, status=${zone.status})`);
+
+    // 1. Enable Email Routing & configure required MX/SPF DNS records
+    const settings = await cfRoot('GET', `/zones/${zone.id}/email/routing`);
+    if (!settings?.enabled) {
+      await cfRoot('POST', `/zones/${zone.id}/email/routing/dns`, { name: domain });
+      console.log(`Enabled Cloudflare Email Routing & DNS records for ${domain}`);
+    } else {
+      console.log(`Cloudflare Email Routing already enabled for ${domain}`);
+    }
+
+    // 2. Ensure destination address exists (Cloudflare sends verification email if newly created)
+    const addresses = (await cf('GET', '/email/routing/addresses')) || [];
+    let addr = addresses.find((a) => String(a.email || '').toLowerCase() === destinationEmail.toLowerCase());
+    if (!addr) {
+      addr = await cf('POST', '/email/routing/addresses', { email: destinationEmail });
+      console.log(`Created Email Routing destination address: ${destinationEmail} (verification email sent)`);
+    } else {
+      console.log(`Found Email Routing destination address: ${destinationEmail} (verified=${Boolean(addr.verified)})`);
+    }
+
+    // 3. Ensure forwarding rule info@storno.lt -> destinationEmail
+    const rules = (await cfRoot('GET', `/zones/${zone.id}/email/routing/rules`)) || [];
+    const existingRule = rules.find(
+      (r) =>
+        Array.isArray(r.matchers) &&
+        r.matchers.some((m) => m.type === 'literal' && m.field === 'to' && String(m.value || '').toLowerCase() === fromAddress.toLowerCase())
+    );
+    if (existingRule) {
+      console.log(`Found existing Email Routing rule for ${fromAddress} (enabled=${Boolean(existingRule.enabled)})`);
+      return addr?.verified ? 'configured' : 'rule_exists_awaiting_verification';
+    }
+
+    try {
+      await cfRoot('POST', `/zones/${zone.id}/email/routing/rules`, {
+        name: `Forward ${fromAddress}`,
+        enabled: true,
+        matchers: [{ type: 'literal', field: 'to', value: fromAddress }],
+        actions: [{ type: 'forward', value: [destinationEmail] }],
+      });
+      console.log(`Created Email Routing rule: ${fromAddress} -> ${destinationEmail}`);
+      return addr?.verified ? 'configured' : 'created_awaiting_verification';
+    } catch (ruleErr) {
+      if (!addr?.verified) {
+        console.warn(`Email Routing rule deferred until ${destinationEmail} is verified (${ruleErr.message})`);
+        return 'awaiting_destination_verification';
+      }
+      throw ruleErr;
+    }
+  } catch (e) {
+    console.warn(`Email Routing step skipped (${e.message})`);
+    return `skipped:${e.message}`;
+  }
+}
+
 async function main() {
   const devDb = await ensureD1('storno-db-dev');
   const prodDb = await ensureD1('storno-db-prod');
@@ -140,6 +216,7 @@ async function main() {
 
   const turnstile = await ensureTurnstile();
   const proj = await ensurePagesProject();
+  const emailRoutingStatus = await ensureEmailRouting();
 
   const existingPreviewVars = proj.deployment_configs?.preview?.env_vars || {};
   const existingProdVars = proj.deployment_configs?.production?.env_vars || {};
@@ -197,6 +274,7 @@ async function main() {
   console.log(`DEV_R2=storno-contracts-dev`);
   console.log(`PROD_R2=storno-contracts-prod`);
   console.log(`TURNSTILE_SITEKEY=${turnstile.sitekey || 'NOT_CREATED'}`);
+  console.log(`EMAIL_ROUTING_STATUS=${emailRoutingStatus}`);
   console.log(`PREVIEW_HAS_TEST_PASSWORD=${!!updated.deployment_configs?.preview?.env_vars?.TEST_ACCESS_PASSWORD}`);
 }
 
