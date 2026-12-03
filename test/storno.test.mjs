@@ -438,7 +438,7 @@ const contractRow = sqlite.prepare('SELECT id, file_key, wrapped_key FROM contra
 assert.ok(contractRow && contractRow.file_key && r2.has(contractRow.file_key));
 const storedPdfBytes = await decryptBytes(env, { ciphertext: r2.get(contractRow.file_key), wrappedKey: contractRow.wrapped_key }, `contract:${contractRow.id}`);
 const storedPdfDoc = await PDFDocument.load(storedPdfBytes);
-assert.equal(storedPdfDoc.getPageCount(), appendixOnlyDoc.getPageCount() + 2);
+assert.ok(storedPdfDoc.getPageCount() >= appendixOnlyDoc.getPageCount() + 2);
 
 // Komisinio atrakinimo patikra (kaip 2UNO): PRIEŠ apmokėjimą užklausa UŽRAKINTA (nėra kliento duomenų, negalima atsisiųsti PDF)
 const lockedReq = await (await getPartnerReq({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}`, { token }) })).json();

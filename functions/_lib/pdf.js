@@ -138,6 +138,8 @@ export class PdfDoc {
       const isLast = i === lines.length - 1;
       if (align === 'center') {
         this.drawText(line, this.margin + (this.contentWidth - font.width(line, size)) / 2, baseline, font, size);
+      } else if (align === 'right') {
+        this.drawText(line, this.margin + this.contentWidth - font.width(line, size), baseline, font, size);
       } else if (align === 'justify' && !isLast && line.includes(' ')) {
         this.justified(line, x0, baseline, font, size, width);
       } else {
@@ -178,8 +180,38 @@ export class PdfDoc {
     }
   }
 
-  line(x1, y1, x2, y2, width = 0.6) {
-    this.page.ops.push(`${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+  // Tvarkinga dviejų stulpelių lentelė priedams ir įkainiams (su plonomis horizontaliomis linijomis).
+  table(rows, { size = 9.5, split = 0.66, gap = 14, lineHeight = 1.38, padY = 4 } = {}) {
+    const leftW = this.contentWidth * split - gap / 2;
+    const rightW = this.contentWidth * (1 - split) - gap / 2;
+    const lh = size * lineHeight;
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const row = rows[rIdx];
+      const font = row.bold ? this.fonts.bold : this.fonts.regular;
+      const left = this.wrap(row.cells[0] || '', font, size, leftW);
+      const right = this.wrap(row.cells[1] || '', font, size, rightW);
+      const n = Math.max(left.length, right.length);
+      const rowH = n * lh + padY * 2;
+      this.ensure(rowH + 4);
+      if (rIdx === 0) this.line(this.margin, this.y, this.margin + this.contentWidth, this.y, 0.7, 0.25);
+      this.y -= padY;
+      for (let i = 0; i < n; i++) {
+        this.y -= lh;
+        const baseline = this.y + (lh - size) / 2;
+        if (left[i]) this.drawText(left[i], this.margin + 2, baseline, font, size);
+        if (right[i]) {
+          const rx = this.margin + this.contentWidth - font.width(right[i], size) - 2;
+          this.drawText(right[i], rx, baseline, font, size);
+        }
+      }
+      this.y -= padY;
+      this.line(this.margin, this.y, this.margin + this.contentWidth, this.y, row.bold ? 0.7 : 0.35, row.bold ? 0.3 : 0.75);
+    }
+    this.y -= 8;
+  }
+
+  line(x1, y1, x2, y2, width = 0.6, gray = 0) {
+    this.page.ops.push(`${gray} G ${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S 0 G`);
   }
 
   space(h) {
