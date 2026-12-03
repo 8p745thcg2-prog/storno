@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=11">
+<link rel="stylesheet" href="assets/typography.css?v=12">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -32,7 +32,7 @@
       <button type="button" class="tab-btn" id="authTabReg">Registruotis</button>
     </div>
 
-    <form id="emailForm">
+    <form id="emailForm" novalidate>
       <div class="field">
         <label for="pLoginEmail">El. paštas</label>
         <input id="pLoginEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
@@ -41,14 +41,14 @@
       <button type="submit" class="btn full" id="sendBtn">Gauti 6 skaitmenų kodą</button>
     </form>
 
-    <form id="regForm" hidden>
+    <form id="regForm" hidden novalidate>
       <div class="fields cols-2">
-        <div class="field"><label>Pavadinimas / Vardas Pavardė<input name="name" required></label></div>
+        <div class="field"><label>Pavadinimas / Vardas Pavardė<input name="name" placeholder="Pvz. UAB „Tiksli apskaita“" required></label></div>
         <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option></select></label></div>
-        <div class="field"><label>Kodas / IV pažymos Nr.<input name="companyCode" required></label></div>
-        <div class="field"><label>Telefonas<input name="phone"></label></div>
-        <div class="field"><label>Atstovas<input name="representative" required></label></div>
-        <div class="field"><label>El. paštas<input name="email" type="email" required></label></div>
+        <div class="field"><label>Kodas / IV pažymos Nr.<input name="companyCode" placeholder="Pvz. 300000000" required></label></div>
+        <div class="field"><label>Telefonas<input name="phone" placeholder="+370 6XX XXXXX"></label></div>
+        <div class="field"><label>Atstovas<input name="representative" placeholder="Vardas Pavardė" required></label></div>
+        <div class="field"><label>El. paštas<input name="email" type="email" placeholder="vardas@imone.lt" required></label></div>
       </div>
       <div class="contract-choice-grid">
         <label class="contract-choice"><span><input type="radio" name="contractMode" value="standard" checked><strong>Storno standartinė sutartis</strong></span><span>Automatinis duomenų ir kainos įrašymas.</span></label>
@@ -113,7 +113,7 @@
 
     <!-- 2. Profilis ir rekvizitai -->
     <div id="pane-profile" hidden>
-      <form id="profileForm" class="profile-sections">
+      <form id="profileForm" class="profile-sections" novalidate>
         <section class="card profile-block profile-block-contract">
           <div class="profile-block-head">
             <div>
@@ -123,16 +123,16 @@
             <span class="badge off">Tik sutarčiai · Viešai nerodoma</span>
           </div>
           <div class="fields cols-3">
-            <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" required></label></div>
+            <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" placeholder="Pvz. UAB „Tiksli apskaita“ arba Vardas Pavardė" required></label></div>
             <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option><option value="VšĮ">VšĮ</option></select></label></div>
-            <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode"></label></div>
-            <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode"></label></div>
-            <div class="field"><label>Buveinės / veiklos adresas<input name="address"></label></div>
-            <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative"></label></div>
+            <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode" placeholder="Pvz. 300000000 arba 1234567"></label></div>
+            <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode" placeholder="Pvz. LT100000000011"></label></div>
+            <div class="field"><label>Buveinės / veiklos adresas<input name="address" placeholder="Pvz. Gedimino pr. 1, Vilnius"></label></div>
+            <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative" placeholder="Vardas Pavardė"></label></div>
             <div class="field"><label>Pareigos<input name="position" placeholder="pvz. buhalteris (-ė) / direktorius (-ė)"></label></div>
             <div class="field"><label>Veikimo pagrindas<input name="basis" placeholder="pvz. bendrovės įstatus / nuostatus / IV pažymą"></label></div>
-            <div class="field"><label>Telefonas<input name="phone"></label></div>
-            <div class="field"><label>Banko sąskaita (IBAN)<input name="bankAccount"></label></div>
+            <div class="field"><label>Telefonas<input name="phone" placeholder="+370 6XX XXXXX"></label></div>
+            <div class="field"><label>Banko sąskaita (IBAN)<input name="bankAccount" placeholder="LT00 0000 0000 0000 0000"></label></div>
             <div class="field"><label>El. paštai pranešimams ir sutartims<input name="notifyEmails" placeholder="vardas@imone.lt"></label></div>
           </div>
         </section>
@@ -151,9 +151,9 @@
             <div class="field"><label>Aptarnaujamos veiklos formos (per kablelį)<input name="legalForms" placeholder="Individuali veikla, MB, UAB"></label></div>
           </div>
           <div class="fields cols-2" style="margin-top:12px">
-            <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2"></textarea></label></div>
-            <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2"></textarea></label></div>
-            <div class="field"><label>Pagrindinės stiprybės (po vieną eilutėje)<textarea name="features" rows="3"></textarea></label></div>
+            <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2" placeholder="Pvz. Buhalterinės apskaitos paslaugos MB, UAB ir individualiai veiklai visoje Lietuvoje."></textarea></label></div>
+            <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2" placeholder="Pvz. Papasakokite apie patirtį, darbo eigą, dokumentų perdavimą ir bendravimą su klientais."></textarea></label></div>
+            <div class="field"><label>Pagrindinės stiprybės (po vieną eilutėje)<textarea name="features" rows="3" placeholder="Pvz. Aiški kainodara pagal Storno kintamuosius&#10;Atsakymas ir sutarties patvirtinimas per 1 d. d."></textarea></label></div>
           </div>
         </section>
 

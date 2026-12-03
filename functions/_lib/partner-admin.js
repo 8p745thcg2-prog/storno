@@ -27,8 +27,8 @@ export function validatePartner(body) {
   const vatCode = cleanStr(body.vatCode, 16);
   const address = cleanStr(body.address, 250);
   const representative = cleanStr(body.representative, 120);
-  const position = cleanStr(body.position, 80) || (legalForm === 'Individuali veikla' ? 'buhalteris (-ė)' : 'vadovas (-ė)');
-  const basis = cleanStr(body.basis, 120) || (legalForm === 'Individuali veikla' ? 'individualios veiklos pažymą' : 'įstatus');
+  const position = cleanStr(body.position, 80);
+  const basis = cleanStr(body.basis, 120);
   const phone = cleanStr(body.phone, 30);
   const bankAccount = cleanStr(body.bankAccount, 40);
   const notifyEmails = emailList(body.notifyEmails);
@@ -46,9 +46,9 @@ export function validatePartner(body) {
   const profile = {
     slug: cleanStr(profIn.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 48),
     mark: cleanStr(profIn.mark || name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S', 2),
-    tag: cleanStr(profIn.tag || body.tag || 'Buhalterinė apskaita', 60),
-    desc: cleanStr(profIn.desc || body.desc || '', 260),
-    summary: cleanStr(profIn.summary || body.summary || '', 800),
+    tag: cleanStr(profIn.tag ?? body.tag ?? '', 60),
+    desc: cleanStr(profIn.desc ?? body.desc ?? '', 260),
+    summary: cleanStr(profIn.summary ?? body.summary ?? '', 800),
     features: stringArray(profIn.features ?? body.features, 6, 140),
     highlights: stringArray(profIn.highlights ?? body.highlights, 4, 160),
     software: stringArray(profIn.software ?? body.software, 8, 40),

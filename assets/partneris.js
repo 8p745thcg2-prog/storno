@@ -83,6 +83,81 @@
   if ($('authTabLogin')) $('authTabLogin').addEventListener('click', function () { setAuthMode('login'); });
   if ($('authTabReg')) $('authTabReg').addEventListener('click', function () { setAuthMode('reg'); });
 
+  // ---------- Laukų tikrinimas su klaidų rodymu ----------
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function clearErrors(form) {
+    form.querySelectorAll('.has-error').forEach(function (n) { n.classList.remove('has-error'); });
+    form.querySelectorAll('.field-error').forEach(function (n) { n.remove(); });
+  }
+  function fieldError(input, text) {
+    var wrap = input.closest('.field') || input.closest('.checkbox-row') || input.parentElement;
+    wrap.classList.add('has-error');
+    var s = document.createElement('span');
+    s.className = 'field-error';
+    s.textContent = text;
+    if (wrap.classList.contains('checkbox-row')) wrap.insertAdjacentElement('afterend', s); else wrap.appendChild(s);
+  }
+  // rules: [[fieldName, message, optionalCustomTest]]
+  function validateForm(form, rules) {
+    clearErrors(form);
+    var first = null;
+    rules.forEach(function (r) {
+      var input = form.elements[r[0]];
+      if (!input) return;
+      var bad = input.type === 'checkbox' ? !input.checked : !String(input.value || '').trim();
+      var msgText = r[1];
+      if (!bad && input.type === 'email' && !EMAIL_RE.test(input.value.trim())) { bad = true; msgText = 'Neteisingas el. pašto formatas.'; }
+      if (!bad && r[2] && !r[2](input.value.trim())) { bad = true; msgText = r[3] || msgText; }
+      if (bad) { fieldError(input, msgText); if (!first) first = input; }
+    });
+    if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus(); }
+    return !first;
+  }
+  ['emailForm', 'regForm', 'profileForm'].forEach(function (id) {
+    var f = $(id);
+    if (!f) return;
+    function clearOne(e) {
+      var wrap = e.target && (e.target.closest('.field') || e.target.closest('.checkbox-row'));
+      if (!wrap) return;
+      wrap.classList.remove('has-error');
+      var n = wrap.classList.contains('checkbox-row') ? wrap.nextElementSibling : wrap.querySelector('.field-error');
+      if (n && n.classList.contains('field-error')) n.remove();
+    }
+    f.addEventListener('input', clearOne);
+    f.addEventListener('change', clearOne);
+  });
+  $('emailForm').addEventListener('submit', function (e) {
+    if (!validateForm($('emailForm'), [['email', 'Įrašykite el. pašto adresą.']])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
+  });
+  $('regForm').addEventListener('submit', function (e) {
+    if (!validateForm($('regForm'), [
+      ['name', 'Įrašykite pavadinimą arba vardą ir pavardę.'],
+      ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
+      ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
+      ['email', 'Įrašykite el. pašto adresą.'],
+      ['termsAccepted', 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.'],
+    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Užpildykite visus privalomus laukus.'); }
+  });
+  var PROFILE_BASE_RULES = [['name', 'Įrašykite pavadinimą arba vardą ir pavardę.']];
+  var PROFILE_SUBMIT_RULES = PROFILE_BASE_RULES.concat([
+    ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
+    ['address', 'Įrašykite buveinės / veiklos adresą (reikalinga sutarčiai).'],
+    ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
+    ['phone', 'Įrašykite telefono numerį.'],
+    ['bankAccount', 'Įrašykite banko sąskaitą (IBAN).'],
+    ['desc', 'Parašykite trumpą aprašymą kortelei.'],
+  ]);
+  if ($('profileForm')) {
+    $('profileForm').addEventListener('submit', function (e) {
+      if (!validateForm($('profileForm'), PROFILE_BASE_RULES)) { e.preventDefault(); e.stopImmediatePropagation(); msg($('profileMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
+    });
+  }
+  if ($('saveAndSubmitBtn')) {
+    $('saveAndSubmitBtn').addEventListener('click', function (e) {
+      if (!validateForm($('profileForm'), PROFILE_SUBMIT_RULES)) { e.stopImmediatePropagation(); msg($('profileMsg'), 'bad', 'Prieš pateikdami patvirtinimui užpildykite pažymėtus laukus.'); }
+    });
+  }
+
   $('emailForm').addEventListener('submit', function (e) {
     e.preventDefault();
     currentEmail = $('emailForm').elements.email.value.trim();

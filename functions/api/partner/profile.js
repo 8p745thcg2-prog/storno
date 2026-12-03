@@ -148,10 +148,11 @@ export async function onRequestPost({ request, env }) {
   });
 
   if (submittedNow) {
+    const origin = new URL(request.url).origin;
     await sendMail(env, {
       to: adminEmails(env),
       idempotencyKey: `profile-review-${session.partnerId}-${reviewSubmittedAt}`,
-      ...profileSubmittedAdminMail({ partnerName: d.name, email: session.email }),
+      ...profileSubmittedAdminMail({ origin, partnerName: d.name, email: session.email }),
     }).catch(() => {});
   }
 

@@ -221,7 +221,7 @@ export function refundResolvedPartnerMail({ origin, requestId, number, approved,
 }
 
 // Administratorei: buhalteris pateikė profilį ir kainodarą tvirtinimui (pending_review).
-export function profileSubmittedAdminMail({ partnerName, email }) {
+export function profileSubmittedAdminMail({ origin = 'https://storno.lt', partnerName, email }) {
   return {
     subject: `Naujas profilis laukia patvirtinimo: ${partnerName} – Storno`,
     ...layout({
@@ -232,6 +232,7 @@ export function profileSubmittedAdminMail({ partnerName, email }) {
         'Profilis šiuo metu turi būseną „Laukia patvirtinimo“ (pending_review) ir viešame sąraše nerodomas.',
         'Peržiūrėkite profilį, kainodarą bei sutarties pasirinkimą Storno administratoriaus skydelyje ir paskelbkite (published).',
       ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
     }),
   };
 }

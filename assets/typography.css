@@ -2253,9 +2253,37 @@ dialog::backdrop {
 }
 
 .checkbox-row input {
-  width: auto;
-  min-height: auto;
-  margin-top: 3px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent, #e32636);
+  cursor: pointer;
+}
+
+.checkbox-row.has-error {
+  color: #b42318;
+  padding: 8px 10px;
+  border: 1px solid #e32636;
+  border-radius: 8px;
+  background: #fef2f2;
+}
+
+.field.has-error input,
+.field.has-error textarea,
+.field.has-error select {
+  border-color: #e32636;
+  background: #fffafa;
+}
+
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #b42318;
 }
 
 .audit-log-list {
