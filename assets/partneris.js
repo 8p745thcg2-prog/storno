@@ -465,7 +465,6 @@
     f.elements.position.value = p.position || '';
     f.elements.basis.value = p.basis || '';
     f.elements.phone.value = p.phone || '';
-    f.elements.bankAccount.value = p.bankAccount || '';
     f.elements.notifyEmails.value = (p.notifyEmails || []).join(', ');
     f.elements.tag.value = prof.tag || '';
     f.elements.desc.value = prof.desc || '';
@@ -839,7 +838,6 @@
         position: f.elements.position.value.trim(),
         basis: f.elements.basis.value.trim(),
         phone: f.elements.phone.value.trim(),
-        bankAccount: f.elements.bankAccount.value.trim(),
         notifyEmails: f.elements.notifyEmails.value,
         submitForReview: !!submitForReview,
         profile: {
