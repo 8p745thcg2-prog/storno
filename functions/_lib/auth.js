@@ -117,7 +117,7 @@ export async function registerPartnerAccount(env, input) {
       phone || null,
       JSON.stringify([email]),
       JSON.stringify(profile),
-      JSON.stringify(defaultPricing()),
+      '{}',
       contractMode
     ),
     env.DB.prepare('INSERT INTO partner_users (id, partner_id, email) VALUES (?, ?, ?)').bind(userId, partnerId, email),

@@ -699,6 +699,10 @@
       var v = oo[k];
       f.elements['oo_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
     });
+    if (!p.pricingEntered) {
+      // Naujas profilis: kainodaros laukai paliekami tušti, buhalteris įveda savo kainas.
+      f.querySelectorAll('input[type="number"]').forEach(function (n) { n.value = ''; });
+    }
     syncPricingVisibility();
     syncOptionalRateStates();
     updatePricingPreview();

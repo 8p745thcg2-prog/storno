@@ -43,6 +43,7 @@ export async function onRequestGet({ request, env }) {
     notifyEmails,
     profile,
     pricing: sanitizePricing(pricing),
+    pricingEntered: !!(pricing && typeof pricing === 'object' && Object.keys(pricing).length > 0),
     contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
     templateName: p.template_name || null,
     templateSha256: p.template_sha256 || null,
@@ -106,7 +107,6 @@ export async function onRequestPost({ request, env }) {
 
   if (wantsSubmit) {
     const pf = d.profile || {};
-    const bf = (d.pricing && d.pricing.baseByForm) || {};
     const filled = (x) => String(x == null ? '' : x).trim() !== '';
     const list = (x) => Array.isArray(x) && x.some(filled);
     const missing = [];
@@ -125,15 +125,21 @@ export async function onRequestPost({ request, env }) {
     need(filled(pf.desc), 'Trumpas aprašymas kortelėje', 'desc');
     need(filled(pf.summary), 'Išsamus aprašymas profilyje', 'summary');
     need(list(pf.features), 'Pagrindinės stiprybės', 'features');
-    const pr = d.pricing || {};
-    const rt = pr.rates || {};
+    // Tikriname tai, ką buhalteris iš tikrųjų įvedė (ne numatytąsias reikšmes, kurias užpildo sanitizePricing).
+    let rawPr = body.pricing !== undefined ? body.pricing : null;
+    if (rawPr === null) { try { rawPr = JSON.parse(existing.pricing || '{}'); } catch { rawPr = {}; } }
+    const pr = rawPr && typeof rawPr === 'object' ? rawPr : {};
+    const rbf = pr.baseByForm && typeof pr.baseByForm === 'object' ? pr.baseByForm : {};
+    const rt = pr.rates && typeof pr.rates === 'object' ? pr.rates : {};
     const pos = (x) => Number(x) > 0;
     const pneed = (ok, label, input) => need(ok, 'Kainodara: ' + label, 'price:' + input);
     pneed(pos(pr.minimum), 'minimalus mėnesio mokestis', 'minimum');
     [['iv', 'IV'], ['mb', 'MB'], ['uab', 'UAB'], ['ii', 'IĮ'], ['vsi', 'VšĮ']].forEach(([k, n]) => {
-      pneed(pos(bf[k + '_no_vat']), 'bazinė kaina ' + n + ' (ne PVM mokėtojui)', 'bf_' + k + '_no_vat');
-      pneed(pos(bf[k + '_vat']), 'bazinė kaina ' + n + ' (PVM mokėtojui)', 'bf_' + k + '_vat');
+      pneed(pos(rbf[k + '_no_vat']), 'bazinė kaina ' + n + ' (ne PVM mokėtojui)', 'bf_' + k + '_no_vat');
+      if (pr.vatMode === 'by_form') pneed(pos(rbf[k + '_vat']), 'bazinė kaina ' + n + ' (PVM mokėtojui)', 'bf_' + k + '_vat');
     });
+    if (pr.vatMode === 'percent') pneed(pos(pr.vatPercent), 'PVM priedas, %', 'vat_percent');
+    else if (pr.vatMode !== 'by_form') pneed(pr.vatAddon != null && Number(pr.vatAddon) >= 0, 'PVM priemoka', 'vat_addon');
     if (pr.includedMode === 'combined') {
       pneed(pos(rt.extraOp), 'papildoma operacija', 'rt_extraOp');
     } else {
