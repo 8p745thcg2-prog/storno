@@ -118,7 +118,6 @@ export async function onRequestPost({ request, env }) {
     need(filled(d.position), 'Pareigos');
     need(filled(d.basis), 'Veikimo pagrindas');
     need(filled(d.phone), 'Telefonas');
-    need(filled(d.bankAccount), 'Banko sąskaita (IBAN)');
     need(filled(pf.tag), 'Specializacijos žyma');
     need(list(pf.software), 'Naudojamos apskaitos programos');
     need(list(pf.legalForms), 'Aptarnaujamos veiklos formos');

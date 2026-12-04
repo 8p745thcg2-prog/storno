@@ -282,7 +282,7 @@ const completeRes = await saveProfile({
     body: {
       submitForReview: true,
       contractMode: 'standard', name: 'Testas', companyCode: '123456', address: 'Vilnius', representative: 'Vardas Pavardė', position: 'direktorius', basis: 'įstatus',
-      phone: '+37060000000', bankAccount: 'LT000000000000000000',
+      phone: '+37060000000',
       profile: { tag: 'IV', desc: 'Aprašymas', summary: 'Išsamus', features: ['A'], software: ['B1'], legalForms: ['MB'] },
       pricing: { model: 'package', minimum: 35, baseByForm: { iv_no_vat: 39, iv_vat: 64, mb_no_vat: 89, mb_vat: 119, uab_no_vat: 99, uab_vat: 129, ii_no_vat: 70, ii_vat: 90, vsi_no_vat: 70, vsi_vat: 90 } },
     },

@@ -144,7 +144,6 @@
     ['address', 'Įrašykite buveinės / veiklos adresą (reikalinga sutarčiai).'],
     ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
     ['phone', 'Įrašykite telefono numerį.'],
-    ['bankAccount', 'Įrašykite banko sąskaitą (IBAN).'],
     ['position', 'Įrašykite pareigas.'],
     ['basis', 'Įrašykite veikimo pagrindą.'],
     ['tag', 'Įrašykite specializacijos žymą.'],
