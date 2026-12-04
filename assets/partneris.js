@@ -97,6 +97,10 @@
     s.textContent = text;
     if (wrap.classList.contains('checkbox-row')) wrap.insertAdjacentElement('afterend', s); else wrap.appendChild(s);
   }
+  document.addEventListener('input', function (e) {
+    var w = e.target && e.target.closest && e.target.closest('.has-error');
+    if (w) { w.classList.remove('has-error'); var er = w.querySelector('.field-error'); if (er) er.remove(); }
+  });
   function showMissingFields(keys) {
     var pf = $('profileForm'), pr = $('pricingForm');
     if (pf) clearErrors(pf);
@@ -461,6 +465,12 @@
 
   if ($('submitReviewBtn')) {
     $('submitReviewBtn').addEventListener('click', function () {
+      // Pateikiame šiuo metu formose įvestus duomenis (ne tik anksčiau išsaugotus).
+      if ($('profileForm')) {
+        if (!validateForm($('profileForm'), PROFILE_SUBMIT_RULES)) { msg($('reviewActionMsg'), 'bad', 'Prieš pateikdami patvirtinimui užpildykite pažymėtus laukus.'); return; }
+        saveProfileData(true);
+        return;
+      }
       var btn = $('submitReviewBtn');
       btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { submitForReview: true } }).then(function (d) {
@@ -859,6 +869,7 @@
         phone: f.elements.phone.value.trim(),
         notifyEmails: f.elements.notifyEmails.value,
         submitForReview: !!submitForReview,
+        pricing: submitForReview && $('pricingForm') ? readPricingFromForm() : undefined,
         profile: {
           tag: f.elements.tag.value.trim(),
           desc: f.elements.desc.value.trim(),
@@ -873,11 +884,13 @@
         showMissingFields(d.missingFields);
         var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
         msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
+        if (submitForReview) msg($('reviewActionMsg'), 'bad', (d.error || 'Klaida') + fErr);
         return;
       }
       msg($('profileMsg'), 'ok', submitForReview
         ? 'Profilis išsaugotas ir pateiktas Storno administratoriaus patvirtinimui (pending_review).'
         : 'Profilis ir rekvizitai išsaugoti.');
+      if (submitForReview) msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
       loadProfile();
     }).finally(function () { if (btn) btn.disabled = false; });
   }
