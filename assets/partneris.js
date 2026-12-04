@@ -107,12 +107,14 @@
     if (pr) clearErrors(pr);
     var first = null;
     (keys || []).forEach(function (k) {
-      if (k === 'pricing') {
-        if (!pr) return;
-        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (f) {
-          var inp = pr.elements['bf_' + f + '_no_vat'];
-          if (inp && !(Number(inp.value) > 0)) { fieldError(inp, 'Nurodykite kainą.'); if (!first) first = inp; }
-        });
+      if (k.indexOf('price:') === 0) {
+        var pin = pr && pr.elements[k.slice(6)];
+        if (pin) { fieldError(pin, 'Nurodykite kainą.'); if (!first) first = pin; }
+        return;
+      }
+      if (k === 'contract_file') {
+        var ff = $('pdfFileInput');
+        if (ff) { fieldError(ff, 'Įkelkite savo sutarties PDF failą.'); if (!first) first = ff; }
         return;
       }
       var el = pf && pf.elements[k];
