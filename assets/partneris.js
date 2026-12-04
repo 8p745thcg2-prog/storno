@@ -145,7 +145,14 @@
     ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
     ['phone', 'Įrašykite telefono numerį.'],
     ['bankAccount', 'Įrašykite banko sąskaitą (IBAN).'],
+    ['position', 'Įrašykite pareigas.'],
+    ['basis', 'Įrašykite veikimo pagrindą.'],
+    ['tag', 'Įrašykite specializacijos žymą.'],
+    ['software', 'Nurodykite naudojamas apskaitos programas.'],
+    ['legalForms', 'Nurodykite aptarnaujamas veiklos formas.'],
     ['desc', 'Parašykite trumpą aprašymą kortelei.'],
+    ['summary', 'Parašykite išsamų aprašymą profilyje.'],
+    ['features', 'Nurodykite pagrindines stiprybes.'],
   ]);
   if ($('profileForm')) {
     $('profileForm').addEventListener('submit', function (e) {

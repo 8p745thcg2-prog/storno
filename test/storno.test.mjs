@@ -264,8 +264,35 @@ const saveRes = await saveProfile({
 });
 assert.equal(saveRes.status, 200);
 const saveData = await saveRes.json();
-assert.equal(saveData.profileStatus, 'pending_review');
+assert.equal(saveData.profileStatus, 'draft');
 assert.equal(saveData.active, false);
+
+// Neužpildytas profilis negali būti pateiktas – nurodomos trūkstamos dalys
+const incompleteRes = await saveProfile({ env, request: req('/api/partner/profile', { method: 'POST', token, body: { submitForReview: true, name: 'Testas' } }) });
+assert.equal(incompleteRes.status, 422);
+const incompleteData = await incompleteRes.json();
+assert.ok(incompleteData.missing.length > 0);
+
+// Pilnai užpildytas profilis pateikiamas -> pending_review
+const completeRes = await saveProfile({
+  env,
+  request: req('/api/partner/profile', {
+    method: 'POST',
+    token,
+    body: {
+      submitForReview: true,
+      contractMode: 'standard', name: 'Testas', companyCode: '123456', address: 'Vilnius', representative: 'Vardas Pavardė', position: 'direktorius', basis: 'įstatus',
+      phone: '+37060000000', bankAccount: 'LT000000000000000000',
+      profile: { tag: 'IV', desc: 'Aprašymas', summary: 'Išsamus', features: ['A'], software: ['B1'], legalForms: ['MB'] },
+      pricing: { model: 'package', minimum: 35, baseByForm: { iv_no_vat: 39, iv_vat: 64, mb_no_vat: 89, mb_vat: 119, uab_no_vat: 99, uab_vat: 129, ii_no_vat: 70, ii_vat: 90, vsi_no_vat: 70, vsi_vat: 90 } },
+    },
+  }),
+});
+assert.equal(completeRes.status, 200);
+const completeData = await completeRes.json();
+assert.equal(completeData.profileStatus, 'pending_review');
+assert.equal(completeData.active, false);
+sqlite.prepare("UPDATE partners SET contract_mode = 'custom_pdf' WHERE id = ?").run(partnerId);
 
 // Redaguojant profilį termsAcceptedAt ir termsVersion turi išlikti neištrinti
 const partnerRowAfterSave = sqlite.prepare('SELECT profile FROM partners WHERE id = ?').get(partnerId);

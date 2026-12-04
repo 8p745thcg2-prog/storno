@@ -104,12 +104,37 @@ export async function onRequestPost({ request, env }) {
   let reviewNote = existing.review_note || null;
   let submittedNow = false;
 
+  if (wantsSubmit) {
+    const pf = d.profile || {};
+    const bf = (d.pricing && d.pricing.baseByForm) || {};
+    const filled = (x) => String(x == null ? '' : x).trim() !== '';
+    const list = (x) => Array.isArray(x) && x.some(filled);
+    const missing = [];
+    const need = (ok, label) => { if (!ok) missing.push(label); };
+    need(filled(d.name), 'Pavadinimas / vardas');
+    need(filled(d.companyCode), 'Įmonės kodas / IV pažymos Nr.');
+    need(filled(d.address), 'Buveinės / veiklos adresas');
+    need(filled(d.representative), 'Atstovas');
+    need(filled(d.position), 'Pareigos');
+    need(filled(d.basis), 'Veikimo pagrindas');
+    need(filled(d.phone), 'Telefonas');
+    need(filled(d.bankAccount), 'Banko sąskaita (IBAN)');
+    need(filled(pf.tag), 'Specializacijos žyma');
+    need(list(pf.software), 'Naudojamos apskaitos programos');
+    need(list(pf.legalForms), 'Aptarnaujamos veiklos formos');
+    need(filled(pf.desc), 'Trumpas aprašymas kortelėje');
+    need(filled(pf.summary), 'Išsamus aprašymas profilyje');
+    need(list(pf.features), 'Pagrindinės stiprybės');
+    need(['iv', 'mb', 'uab', 'ii', 'vsi'].every((k) => Number(bf[k + '_no_vat']) > 0), 'Skaičiuoklės kainodara (bazinės kainos visoms veiklos formoms)');
+    if (missing.length) return json({ error: 'Profilis neužpildytas. Trūksta: ' + missing.join('; ') + '.', missing }, 422);
+  }
+
   if (wantsSubmit && d.contractMode === 'custom_pdf' && !existing.template_name) {
     return json({ error: 'Pasirinkus savo sąlygų režimą, prieš pateikiant profilį patvirtinimui reikia įkelti PDF failą.' }, 422);
   }
 
-  // Suvedus kainodarą juodraštyje arba aiškiai pateikus tvirtinimui, profilis pereina į pending_review (dar nerodomas viešai).
-  if (currentStatus !== 'published' && (wantsSubmit || (currentStatus === 'draft' && pricingUpdated))) {
+  // Į pending_review profilis pereina tik aiškiai pateikus patvirtinimui (dar nerodomas viešai).
+  if (currentStatus !== 'published' && wantsSubmit) {
     nextStatus = 'pending_review';
     nextActive = 0;
     reviewSubmittedAt = new Date().toISOString();
