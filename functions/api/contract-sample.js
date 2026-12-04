@@ -7,16 +7,16 @@ export async function onRequestGet({ request, env }) {
   const type = url.searchParams.get('type') === 'appendix' ? 'appendix' : 'standard';
 
   const partner = {
-    name: 'UAB „Tiksli apskaita“',
-    legalForm: 'UAB',
-    code: '304567890',
-    vat: 'LT100012345611',
-    address: 'Gedimino pr. 1, LT-01103 Vilnius',
-    representative: 'Tomas Kazlauskas',
-    position: 'Direktorius',
-    basis: 'bendrovės įstatus',
-    email: 'apskaita@tiksliapskaita.lt',
-    phone: '+370 612 34567',
+    name: '______________',
+    legalForm: '',
+    code: '______________',
+    vat: '______________',
+    address: '______________',
+    representative: '______________',
+    position: '______________',
+    basis: '______________',
+    email: '______________',
+    phone: '______________',
     pricing: {
       model: 'package',
       includedMode: 'separate',
@@ -33,16 +33,16 @@ export async function onRequestGet({ request, env }) {
   };
 
   const client = {
-    name: 'UAB „Pavyzdinis klientas“',
-    legalForm: 'UAB',
-    code: '300000000',
-    vat: '',
-    address: 'Vilnius, Lietuvos Respublika',
-    representative: 'Vardenis Pavardenis',
-    position: 'Direktorius',
-    basis: 'bendrovės įstatus',
-    email: 'klientas@pavyzdys.lt',
-    phone: '+370 600 00000',
+    name: '______________',
+    legalForm: '',
+    code: '______________',
+    vat: '______________',
+    address: '______________',
+    representative: '______________',
+    position: '______________',
+    basis: '______________',
+    email: '______________',
+    phone: '______________',
   };
 
   const summary = {
@@ -70,7 +70,7 @@ export async function onRequestGet({ request, env }) {
         priceEur: 68.40,
         annualEur: 45,
         summary,
-        templateName: 'UAB-Tiksli-apskaita-sutartis.pdf',
+        templateName: '______________',
         demo: false,
       })
     : await renderStandardContract({
