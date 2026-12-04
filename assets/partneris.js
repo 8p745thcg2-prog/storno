@@ -97,6 +97,25 @@
     s.textContent = text;
     if (wrap.classList.contains('checkbox-row')) wrap.insertAdjacentElement('afterend', s); else wrap.appendChild(s);
   }
+  function showMissingFields(keys) {
+    var pf = $('profileForm'), pr = $('pricingForm');
+    if (pf) clearErrors(pf);
+    if (pr) clearErrors(pr);
+    var first = null;
+    (keys || []).forEach(function (k) {
+      if (k === 'pricing') {
+        if (!pr) return;
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (f) {
+          var inp = pr.elements['bf_' + f + '_no_vat'];
+          if (inp && !(Number(inp.value) > 0)) { fieldError(inp, 'Nurodykite kainą.'); if (!first) first = inp; }
+        });
+        return;
+      }
+      var el = pf && pf.elements[k];
+      if (el) { fieldError(el, 'Šis laukas privalomas.'); if (!first) first = el; }
+    });
+    if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   // rules: [[fieldName, message, optionalCustomTest]]
   function validateForm(form, rules) {
     clearErrors(form);
@@ -445,7 +464,7 @@
       var btn = $('submitReviewBtn');
       btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { submitForReview: true } }).then(function (d) {
-        if (d._status !== 200) { msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); return; }
+        if (d._status !== 200) { showMissingFields(d.missingFields); msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); return; }
         msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
         loadProfile();
       }).finally(function () { btn.disabled = false; });
@@ -851,6 +870,7 @@
       },
     }).then(function (d) {
       if (d._status !== 200) {
+        showMissingFields(d.missingFields);
         var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
         msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
         return;

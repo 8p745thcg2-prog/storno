@@ -110,22 +110,23 @@ export async function onRequestPost({ request, env }) {
     const filled = (x) => String(x == null ? '' : x).trim() !== '';
     const list = (x) => Array.isArray(x) && x.some(filled);
     const missing = [];
-    const need = (ok, label) => { if (!ok) missing.push(label); };
-    need(filled(d.name), 'Pavadinimas / vardas');
-    need(filled(d.companyCode), 'Įmonės kodas / IV pažymos Nr.');
-    need(filled(d.address), 'Buveinės / veiklos adresas');
-    need(filled(d.representative), 'Atstovas');
-    need(filled(d.position), 'Pareigos');
-    need(filled(d.basis), 'Veikimo pagrindas');
-    need(filled(d.phone), 'Telefonas');
-    need(filled(pf.tag), 'Specializacijos žyma');
-    need(list(pf.software), 'Naudojamos apskaitos programos');
-    need(list(pf.legalForms), 'Aptarnaujamos veiklos formos');
-    need(filled(pf.desc), 'Trumpas aprašymas kortelėje');
-    need(filled(pf.summary), 'Išsamus aprašymas profilyje');
-    need(list(pf.features), 'Pagrindinės stiprybės');
-    need(['iv', 'mb', 'uab', 'ii', 'vsi'].every((k) => Number(bf[k + '_no_vat']) > 0), 'Skaičiuoklės kainodara (bazinės kainos visoms veiklos formoms)');
-    if (missing.length) return json({ error: 'Profilis neužpildytas. Trūksta: ' + missing.join('; ') + '.', missing }, 422);
+    const missingFields = [];
+    const need = (ok, label, key) => { if (!ok) { missing.push(label); missingFields.push(key); } };
+    need(filled(d.name), 'Pavadinimas / vardas', 'name');
+    need(filled(d.companyCode), 'Įmonės kodas / IV pažymos Nr.', 'companyCode');
+    need(filled(d.address), 'Buveinės / veiklos adresas', 'address');
+    need(filled(d.representative), 'Atstovas', 'representative');
+    need(filled(d.position), 'Pareigos', 'position');
+    need(filled(d.basis), 'Veikimo pagrindas', 'basis');
+    need(filled(d.phone), 'Telefonas', 'phone');
+    need(filled(pf.tag), 'Specializacijos žyma', 'tag');
+    need(list(pf.software), 'Naudojamos apskaitos programos', 'software');
+    need(list(pf.legalForms), 'Aptarnaujamos veiklos formos', 'legalForms');
+    need(filled(pf.desc), 'Trumpas aprašymas kortelėje', 'desc');
+    need(filled(pf.summary), 'Išsamus aprašymas profilyje', 'summary');
+    need(list(pf.features), 'Pagrindinės stiprybės', 'features');
+    need(['iv', 'mb', 'uab', 'ii', 'vsi'].every((k) => Number(bf[k + '_no_vat']) > 0), 'Skaičiuoklės kainodara (bazinės kainos visoms veiklos formoms)', 'pricing');
+    if (missing.length) return json({ error: 'Profilis neužpildytas. Trūksta: ' + missing.join('; ') + '.', missing, missingFields }, 422);
   }
 
   if (wantsSubmit && d.contractMode === 'custom_pdf' && !existing.template_name) {
