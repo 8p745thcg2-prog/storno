@@ -101,6 +101,25 @@
     var w = e.target && e.target.closest && e.target.closest('.has-error');
     if (w) { w.classList.remove('has-error'); var er = w.querySelector('.field-error'); if (er) er.remove(); }
   });
+  function hasPricingMissing(keys) { return (keys || []).some(function (k) { return String(k).indexOf('price:') === 0; }); }
+  // Jei trūksta kainodaros, aiškiai pasakome ir nuvedame į kainodaros skiltį.
+  function pricingMissingNotice(keys, el) {
+    if (!hasPricingMissing(keys) || !el) return;
+    var onlyPricing = keys.every(function (k) { return String(k).indexOf('price:') === 0; });
+    var tab = $('tab-pricing');
+    if (onlyPricing && tab) {
+      tab.click();
+      msg(el, 'bad', 'Profilio rekvizitai užpildyti, bet nesuvesta kainodara. Užpildykite pažymėtus kainodaros laukus ir vėl spauskite „Pateikti“.');
+      return;
+    }
+    msg(el, 'bad', el.textContent + ' Taip pat nesuvesta kainodara – ją reikia užpildyti skiltyje „Kainodara skaičiuoklėje“.');
+    if (tab) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn light sm'; b.style.marginLeft = '8px'; b.textContent = 'Eiti į kainodarą';
+      b.addEventListener('click', function () { tab.click(); });
+      el.appendChild(b);
+    }
+  }
   function showMissingFields(keys) {
     var pf = $('profileForm'), pr = $('pricingForm');
     if (pf) clearErrors(pf);
@@ -476,7 +495,7 @@
       var btn = $('submitReviewBtn');
       btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { submitForReview: true } }).then(function (d) {
-        if (d._status !== 200) { showMissingFields(d.missingFields); msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); return; }
+        if (d._status !== 200) { showMissingFields(d.missingFields); msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); pricingMissingNotice(d.missingFields, $('reviewActionMsg')); return; }
         msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
         loadProfile();
       }).finally(function () { btn.disabled = false; });
@@ -891,6 +910,7 @@
         var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
         msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
         if (submitForReview) msg($('reviewActionMsg'), 'bad', (d.error || 'Klaida') + fErr);
+        if (submitForReview) { pricingMissingNotice(d.missingFields, $('profileMsg')); if ($('reviewActionMsg') && $('reviewActionMsg').textContent) pricingMissingNotice(d.missingFields, $('reviewActionMsg')); }
         return;
       }
       msg($('profileMsg'), 'ok', submitForReview
