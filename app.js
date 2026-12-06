@@ -997,6 +997,12 @@
       }
       $('startdate').classList.remove('invalid');
       $('startdate-msg').textContent = '';
+      // Sutartis pasirašoma tik užpildžius visus skaičiuoklės laukus, kad kaina ir apimtis būtų teisingos.
+      const issues = quoteIssues();
+      if (issues.length) {
+        $('startdate-msg').textContent = `Grįžkite į skaičiuoklę ir užpildykite trūkstamus laukus. ${issues.slice(0, 2).join(' ')}`;
+        return;
+      }
       updateContract();
       const p = providers[selected];
       const q = quote(selected);
