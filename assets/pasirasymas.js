@@ -167,6 +167,7 @@
       contractMode: data.contractMode || 'standard',
       priceEur: data.priceEur,
       annualEur: data.annualEur || 0,
+      quoteInput: data.quoteInput || null,
       summary: data.summary,
       client: client,
       signature: { fullName: F('fullName').value.trim(), consent: F('consent').checked },
