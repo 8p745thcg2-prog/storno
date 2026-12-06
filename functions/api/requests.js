@@ -94,6 +94,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!qi || typeof qi !== 'object' || Array.isArray(qi)) {
       return json({ error: 'Atnaujinkite puslapį ir apskaičiuokite kainą iš naujo' }, 409);
     }
+    const LEGAL_FORMS = ['Individuali veikla', 'MB', 'UAB', 'IĮ', 'VšĮ'];
+    const VAT_VALUES = ['Ne', 'Taip', 'SVS'];
+    const QTY_KEYS = ['purchases', 'sales', 'bank', 'employees', 'members', 'paidMember', 'cash', 'register',
+      'asset', 'assets', 'vehicle', 'vehicles', 'trip', 'fx', 'euReport', 'oss', 'intrastat', 'stock',
+      'stockSummary', 'bankPayment', 'bClass', 'access', 'hr', 'report'];
+    const badQty = QTY_KEYS.some((k) => qi[k] != null && qi[k] !== '' && !(Number.isInteger(Number(qi[k])) && Number(qi[k]) >= 0 && Number(qi[k]) <= 100000));
+    if (!LEGAL_FORMS.includes(qi.legalForm) || !VAT_VALUES.includes(qi.vat) || badQty) {
+      return json({ error: 'Patikrinkite skaičiuoklės laukus ir apskaičiuokite kainą iš naujo' }, 422);
+    }
     const q = calculateQuote(partnerPricing, {
       legalForm: clean(qi.legalForm, 30),
       vat: clean(qi.vat, 20),
