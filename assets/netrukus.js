@@ -22,7 +22,7 @@
       try {
         const { ok, d } = await post('/api/waitlist/confirm', { t: token });
         if (ok) {
-          show($('cf-msg'), 'Ačiū! El. paštas patvirtintas. Pranešime, kai 2uno.lt pradės veikti.', true);
+          show($('cf-msg'), 'Ačiū! El. paštas patvirtintas. Pranešime apie Storno naujoves.', true);
           $('cf-btn').classList.add('hidden');
         } else {
           show($('cf-msg'), d.error || 'Nepavyko patvirtinti. Bandykite užsiregistruoti iš naujo.', false);

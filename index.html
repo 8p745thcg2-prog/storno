@@ -1,457 +1,508 @@
-<!doctype html><html lang="lt"><head><meta charset="utf-8"><meta name="paysera-verify" content="paysera-verify-1c8bf0916187b88bcbbe66f944756e41" /><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><meta name="theme-color" content="#ffffff"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2UNO | Atraskite savo apskaitos partnerį</title><meta name="description" content="Palyginkite atrinktų Lietuvos buhalterinių įmonių pasiūlymus pagal savo veiklos apimtis, peržiūrėkite kainodaros principus ir pasirašykite apskaitos sutartį kvalifikuotu elektroniniu parašu."><link rel="canonical" href="https://2uno.lt/"><meta property="og:type" content="website"><meta property="og:locale" content="lt_LT"><meta property="og:site_name" content="2UNO"><meta property="og:title" content="2UNO | Buhalterinių paslaugų palyginimas verslui"><meta property="og:description" content="Palyginkite atrinktų Lietuvos buhalterinių įmonių pasiūlymus pagal savo veiklos apimtis ir pasirašykite sutartį internetu."><meta property="og:url" content="https://2uno.lt/"><style>
-:root{color-scheme:light;--ink:#152b59;--muted:#748196;--line:#e8edf2;--accent:#279da7;--green:#18377b;--lime:#dff2f1}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:30px}body{margin:0;background:#f7f9fc;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.5}button,input,select{font:inherit}a{text-decoration:none;color:inherit}button,a,input,select{touch-action:manipulation}button{cursor:pointer}h1,h2,h3,h4,p{margin:0}h1,h2,h3{letter-spacing:-.035em}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #79c6ce;outline-offset:3px}.hidden{display:none!important}
-header{height:88px;display:flex;align-items:center;justify-content:space-between;gap:28px;padding:0 max(28px,calc((100vw - 1360px)/2));background:#fff;border-bottom:1px solid var(--line)}
-.brand-logo img{display:block;width:130px;height:76px;object-fit:contain}nav{display:flex;gap:8px;align-items:center}nav a{padding:10px 16px;font-size:13px;font-weight:600;border-radius:8px;color:#66758b;white-space:nowrap;flex-shrink:0}nav a:hover{background:#f5f7fa;color:var(--ink)}nav .partner-link{color:#25818a;background:#eef8f7}.navcta{padding:11px 19px;border-radius:9px;background:var(--ink);color:#fff;font-size:12px;font-weight:600}
-.wrap{max-width:1420px;padding:0 30px;margin:auto}.wrap-1200{max-width:1200px;margin:auto;padding:0 32px}.calculator-intro{padding:38px 0 25px}.eyebrow{text-transform:uppercase;letter-spacing:1.8px;font-size:10px;font-weight:700;color:#38949d}.calculator-intro h1{font-size:38px;font-weight:650;line-height:1.2;margin:10px 0}.calculator-intro p{font-size:16px;color:var(--muted);max-width:780px;line-height:1.7}
-.workspace{display:flex;flex-direction:column;gap:28px;min-width:0}.flowtop,.formgrid>.side,.hero,.strip,.provider-details,.mobile-switch,.mobile-show-offers{display:none}
-#formview{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 20px #152b5903;position:relative;z-index:2}
-.formbody{padding:22px 26px}.formbody>.eyebrow{display:none}.formbody h2{font-size:19px;font-weight:650;margin-bottom:19px}.formbody>p{display:none}
-.fields{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}.field{min-width:0}.field label{display:block;color:#67768b;font-size:11px;font-weight:550;line-height:1.4;margin-bottom:8px}.field input,.field select{width:100%;min-width:0;padding:11px 12px;height:44px;border:1px solid #e5eaf0;background:#f9fafc;border-radius:8px;color:#1b315b;font-size:14px;transition:border-color .2s,background .2s}.field input:hover,.field select:hover{border-color:#bbcbd7}.field input:focus,.field select:focus{background:#fff;border-color:var(--accent)}.field input::placeholder{color:#a1abba}.codefield{display:flex;gap:8px;align-items:flex-start}.codefield .field{flex:1}.codefield button{white-space:nowrap;margin-top:24px;padding:0 14px;height:44px;border:0;border-radius:8px;background:#eef4f8;color:#2e526e;font-weight:600;font-size:12px;cursor:pointer}.codefield button:disabled{opacity:.6;cursor:wait}.lookupmsg{grid-column:1/-1;font-size:12px;margin-top:-6px;min-height:14px}.lookupmsg.ok{color:#0f6b46}.lookupmsg.bad{color:#b42318}.lookupmsg.warn{color:#7a5200}
-.field-msg{font-size:11px;color:#b42318;margin-top:6px;min-height:0}
-.field input.invalid,.field select.invalid{border-color:#b42318;background:#fff6f5}
-.formbody .notice{display:none}.micro{font-size:11px;color:#99a2af;margin-top:12px}.extra-fields{border:0;margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}.extra-fields summary{font-size:12px;color:#4d6d88;cursor:pointer;list-style:none;font-weight:600}.extra-fields summary:after{content:" +";color:#279da7}.extra-fields[open] summary:after{content:" −"}.extra-fields .fields{margin-top:17px}.form-footer{display:flex;justify-content:space-between;align-items:center;gap:16px}.form-footer button{border:0;border-radius:8px;background:#e8f5f4;color:#267b83;padding:10px 14px;font-size:12px;font-weight:600}
-#resultview{min-width:0;background:transparent;padding:0;border:0;position:relative}#resultview>.eyebrow{display:none}#resultview>h2{font-size:25px;font-weight:650}#profile{color:var(--muted);font-size:12px!important;min-height:0;margin-top:7px}#profile:empty{display:none}.results>.notice{font-size:11px;color:#929cad;background:transparent;padding:0;border:0;margin-top:9px}.toolbar{display:flex;justify-content:flex-end;align-items:center;margin:-34px 0 25px}.toolbar label{font-size:12px!important;color:#8090a3}.toolbar select{border:1px solid var(--line);background:white;border-radius:8px;padding:9px 12px;color:#435772;margin-left:7px;font-size:12px}.matrix-instruction{font-size:11px;color:#99a5b4;margin:0 0 12px}.comparebox.hidden{display:none}
-#price-table{width:100%;overflow-x:auto;overflow-y:visible;border:1px solid #e5eaf0;border-radius:14px;background:#fff;scrollbar-width:thin;scrollbar-color:#adcbd1 #f4f7fa;isolation:isolate}
-.comparison-matrix{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:1040px;font-size:12px}.comparison-matrix caption{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.comparison-matrix th,.comparison-matrix td{width:auto;padding:23px 20px;border-bottom:1px solid #eef1f5;border-right:1px solid #eef1f5;text-align:left;vertical-align:top;line-height:1.7;color:#627289;font-weight:400;background:#fff}.comparison-matrix tr>:first-child{position:sticky;left:0;width:150px;z-index:3;background:#fafbfd;color:#8c98a8;font-size:11px;font-weight:500}.comparison-matrix tr>:last-child{border-right:0}.comparison-matrix tr:last-child>*{border-bottom:0}.comparison-matrix thead th{padding:26px 20px 22px;background:#fff;border-bottom:1px solid #e8edf2}.comparison-matrix thead th:first-child{vertical-align:bottom;background:#fafbfd}.matrix-brand{display:flex;flex-direction:column;align-items:flex-start;gap:11px}.monogram{width:35px;height:35px;display:grid;place-items:center;border-radius:10px;background:#ecf6f6;color:#3a9199;font-size:13px;font-weight:650}.matrix-brand h3{color:#213759;font-size:14px;font-weight:600;line-height:1.4;letter-spacing:-.02em}.matrix-head-price{margin:5px 0;display:flex;flex-direction:column;gap:2px}.matrix-head-price strong{font-size:27px;color:#132c58;font-weight:650;letter-spacing:-1px;white-space:nowrap}.matrix-head-price small{font-size:10px;color:#a0aab8;font-weight:400}
-.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:#173777;color:white;padding:12px 16px;font-weight:600;font-size:12px;line-height:1.4}.btn:hover{background:#234c9b}.btn:disabled{background:#eff3f8;color:#a1aab8;cursor:default}.btn.light{background:#eef4f8;color:#2e526e}.matrix-brand .btn{width:100%;padding:10px 8px;font-size:11px}.tag{display:inline-block;background:#f0f7f7;color:#378890;padding:5px 8px;border-radius:5px;font-size:10px;line-height:1.5}.matrix-check{color:#279da7;font-size:14px;margin-right:5px}.matrix-price{background:#fcfefe!important}.matrix-price strong{font-size:20px;color:#18315a;display:block}.matrix-price small{display:block;color:#a0aab8;font-size:10px}
-.section{padding:65px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:26px}.section-head h2,.faq h2{font-size:29px;font-weight:600;margin-top:10px}.section-head p{max-width:350px;font-size:14px;color:var(--muted)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.step{border-top:1px solid #dfe7ee;padding-top:20px}.step>b{font-size:10px;color:#36959d}.step h3{font-size:17px;margin:10px 0}.step p{font-size:14px;line-height:1.8;color:var(--muted)}.faq{max-width:800px;margin:auto}.faq details{padding:20px 0;border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;font-weight:550}.faq p{font-size:14px;color:var(--muted);line-height:1.8;margin-top:12px}.closing{padding:30px 35px;border-radius:14px;background:#152e60;color:white;display:flex;align-items:center;justify-content:space-between;gap:25px}.closing h2{font-size:25px;font-weight:500}.closing .btn{background:#2a9ca5}footer{max-width:1420px;margin:35px auto 0;padding:25px 30px;display:flex;gap:22px;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}.logo{font-weight:700;letter-spacing:-1px}
-.contract{padding:26px;background:white;border:1px solid var(--line);border-radius:15px}.contract h2{font-size:26px;margin:20px 0}.contract .notice{padding:13px;background:#f2f7fa;font-size:12px;color:#66798e}.contract>.fields{grid-template-columns:repeat(2,1fr);margin:20px 0}.contractgrid{display:grid;grid-template-columns:1fr 280px;gap:24px}.document{padding:25px;border:1px solid var(--line);border-radius:10px}.document h3{text-align:center;margin:15px 0}.document h4{margin:20px 0 8px}.document p,.side p{font-size:13px;line-height:1.8;color:var(--muted)}.document table{width:100%;font-size:12px;border-collapse:collapse}.document td,.document th{padding:9px;border-bottom:1px solid var(--line);text-align:left}.side{padding:20px}.side h3{margin-bottom:12px}dialog{border:0;border-radius:16px;padding:28px;width:calc(100% - 30px);max-width:600px;color:var(--ink)}dialog::backdrop{background:#14294d88}dialog h2{font-size:24px;margin:12px 0}dialog p,dialog li{font-size:13px;line-height:1.8}
-@media(min-width:1101px){#formview{position:sticky;top:0;z-index:10}.formbody{padding:18px 24px}.formbody h2{font-size:17px;margin-bottom:14px}}
-@media(max-width:1100px){header{height:auto;min-height:80px;flex-wrap:wrap;padding:5px 24px;gap:5px 20px}nav{order:3;width:100%;padding-bottom:10px}nav a{padding:8px 12px}.fields{grid-template-columns:repeat(3,minmax(0,1fr))}.comparison-matrix{min-width:1050px}}
-@media(max-width:800px){header{padding:4px 16px}.brand-logo img{width:110px;height:62px}.navcta{font-size:11px;padding:10px 12px}nav{gap:2px;justify-content:space-between}nav a{font-size:11px;padding:8px}.wrap{padding:0 16px}.calculator-intro{padding:24px 0 20px}.calculator-intro h1{font-size:29px}.calculator-intro p{font-size:16px}.workspace{gap:20px}.formbody{padding:20px 16px}.formbody h2{font-size:19px}.fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}.field label{font-size:11px;min-height:30px;margin-bottom:5px}.field input,.field select{font-size:16px;min-height:47px;padding:10px 8px}.extra-fields .fields{grid-template-columns:repeat(2,minmax(0,1fr))}.form-footer{align-items:end}.form-footer .micro{max-width:175px;font-size:10px}.form-footer button{font-size:11px;white-space:nowrap}
-.mobile-switch{display:flex;position:sticky;top:0;z-index:20;background:#f7f9fc;padding:7px 0;gap:7px;order:-1}.mobile-switch button{flex:1;border:1px solid var(--line);background:#fff;color:#687b92;padding:12px;border-radius:9px;font-size:12px;font-weight:600}.mobile-switch button[aria-pressed=true]{background:#173777;color:white;border-color:#173777}
-#resultview{display:none}body[data-mobile-panel=offers] #resultview{display:block}body[data-mobile-panel=offers] #formview{display:none}#resultview>h2{font-size:22px}.toolbar{margin:15px 0}.results>.notice{font-size:10px}.matrix-instruction{font-size:10px}.comparison-matrix{min-width:1050px}.comparison-matrix th,.comparison-matrix td{padding:18px 13px}.comparison-matrix tr>:first-child{width:105px;font-size:10px}.matrix-brand h3{font-size:13px}
-.section{padding:45px 0}.section-head{display:block}.section-head p{margin-top:14px}.steps{grid-template-columns:1fr;gap:22px}.closing{padding:25px;display:block}.closing h2{font-size:22px}.closing .btn{margin-top:18px}footer{padding:24px 16px;flex-wrap:wrap}.contractgrid{grid-template-columns:1fr}.contract{padding:18px}.contract>.fields{grid-template-columns:1fr}.workspace:has(#contractview:not(.hidden)) #formview,.workspace:has(#contractview:not(.hidden)) #resultview,.workspace:has(#contractview:not(.hidden)) .mobile-switch{display:none}
-}
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storno | Buhalterinių paslaugų palyginimas, kainos skaičiuoklė ir el. sutartis</title>
+<meta name="description" content="Palyginkite Lietuvos buhalterių ir buhalterinių įmonių kainas vienoje Storno skaičiuoklėje pagal savo veiklos formą (IV, MB, UAB), PVM statusą ir dokumentų kiekį. Pasirašykite sutartį el. parašu internetu.">
+<link rel="canonical" href="https://storno.lt/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="lt_LT">
+<meta property="og:site_name" content="Storno">
+<meta property="og:title" content="Storno | Palyginkite buhalterius ir pasirašykite sutartį internetu">
+<meta property="og:description" content="Įveskite savo verslo apimtis, palyginkite buhalterių nustatytas kainas pagal skaičiuoklės kintamuosius ir pasirašykite apskaitos sutartį el. parašu.">
+<meta property="og:url" content="https://storno.lt/">
+<meta property="og:image" content="https://storno.lt/assets/storno-og.png">
+<link rel="icon" type="image/png" href="assets/storno-og.png">
+<link rel="stylesheet" href="assets/typography.css?v=11">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://storno.lt/#organization","name":"Storno","url":"https://storno.lt/","email":"info@storno.lt","telephone":"+37064111306","areaServed":"LT","description":"Lietuvos buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma verslui."},{"@type":"WebSite","@id":"https://storno.lt/#website","url":"https://storno.lt/","name":"Storno","inLanguage":"lt","publisher":{"@id":"https://storno.lt/#organization"}},{"@type":"FAQPage","@id":"https://storno.lt/#faq","mainEntity":[{"@type":"Question","name":"Kas yra Storno ir ar klientams tai kainuoja?","acceptedAnswer":{"@type":"Answer","text":"Storno (storno.lt) yra Lietuvos buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma. Verslo klientams paieška, kainos skaičiuoklė ir sutarties pasirašymas el. parašu yra visiškai nemokami."}},{"@type":"Question","name":"Kaip apskaičiuojama buhalterinių paslaugų kaina?","acceptedAnswer":{"@type":"Answer","text":"Kiekvieno buhalterio ar buhalterinės įmonės kaina apskaičiuojama automatiškai pagal jūsų nurodytą veiklos formą (IV, MB, UAB, IĮ ar VšĮ), PVM statusą, sąskaitų, banko operacijų ir darbuotojų kiekį."}},{"@type":"Question","name":"Kaip vyksta sutarties pasirašymas internetu?","acceptedAnswer":{"@type":"Answer","text":"Pasirinkus tinkamiausią buhalterį, peržiūrite sutarties projektą su apskaičiuota kaina, įvedate savo rekvizitus ir pasirašote kvalifikuotu elektroniniu parašu. Sutartis sudaroma tiesiogiai tarp jūsų ir pasirinkto buhalterio."}},{"@type":"Question","name":"Kas mato mano įvestus duomenis ir kontaktus?","acceptedAnswer":{"@type":"Answer","text":"Skaičiuoklėje įvestos apimtys naudojamos tik kainai apskaičiuoti. Jūsų kontaktiniai duomenys perduodami tik tam vienam buhalteriui, su kuriuo nusprendžiate pasirašyti sutartį."}}]}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <nav class="site-nav" aria-label="Pagrindinė navigacija">
+      <a href="kaip-tai-veikia.html">Kaip veikia</a>
+      <a href="imones.html">Buhalteriai</a>
+      <a href="#duk">Klausimai</a>
+      <a class="partner-link" href="buhalteriams.html">Buhalteriams</a>
+    </nav>
+    <a class="navcta" href="#skaiciuokle">Skaičiuoti kainą</a>
+    <details class="nav-mobile">
+      <summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary>
+      <div class="nav-mobile-panel" aria-label="Mobilioji navigacija">
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="#duk">Klausimai</a>
+        <a href="buhalteriams.html">Buhalteriams</a>
+      </div>
+    </details>
+  </div>
+</header>
 
-/* Two-column workspace and swipeable provider cards */
-.workspace{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:start}
-#formview{position:sticky;top:20px;z-index:2}
-.formbody{padding:24px}.formbody h2{font-size:21px;margin-bottom:22px}
-.fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
-.field label{font-size:12px;min-height:32px;margin-bottom:6px}
-.field input,.field select{font-size:16px;height:47px}
-.form-footer{flex-direction:column;align-items:stretch;gap:12px}.form-footer button{padding:13px}
-#resultview>h2{font-size:25px}.toolbar{margin:16px 0}.matrix-instruction{font-size:12px}
-#price-table{display:none}.provider-details{display:block}.provider-details>summary{display:none}
-.cards{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:2px;padding:2px 2px 18px;scrollbar-width:thin;scrollbar-color:#adcbd1 #edf2f7}
-.provider{flex:0 0 300px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:18px;padding:25px;display:flex;flex-direction:column;gap:20px}
-.providerhead{display:flex;gap:12px;align-items:center}.providerhead h3{font-size:17px;line-height:1.4;letter-spacing:-.02em}
-.provider>p{font-size:13px;color:var(--muted);line-height:1.8;min-height:70px}
-.provider ul{padding:0;margin:0;list-style:none;display:grid;gap:14px;color:#53677e;font-size:13px;line-height:1.7}
-.provider li{padding-left:18px;position:relative}.provider li:before{content:"✓";position:absolute;left:0;color:#279da7}
-.provider .price{margin-top:auto;padding-top:22px;border-top:1px solid var(--line);color:#7a899c;font-size:12px}
-.provider .price strong{font-size:30px;color:var(--ink);font-weight:650;letter-spacing:-1px}.provider .price small{display:block;font-size:10px;margin-top:5px}
-.provider>label{display:none}.cardactions .btn{width:100%;font-size:12px;min-height:45px}
-#contractview{grid-column:1/-1}.workspace:has(#contractview:not(.hidden)) #formview,.workspace:has(#contractview:not(.hidden)) #resultview{display:none}
-@media(max-width:1100px) and (min-width:801px){.workspace{grid-template-columns:320px minmax(0,1fr)}.formbody{padding:20px}}
-@media(max-width:800px){
-.workspace{display:flex;flex-direction:column;gap:30px}.workspace>*{width:100%}
-#formview{position:relative;top:auto}#resultview,body[data-mobile-panel=offers] #resultview{display:block}body[data-mobile-panel=offers] #formview{display:block}
-.mobile-switch,.mobile-show-offers{display:none}
-.formbody{padding:22px 18px}.form-footer{flex-direction:row;align-items:center}.form-footer .micro{max-width:170px}
-.provider{flex-basis:min(82vw,320px);padding:23px}.cards{margin-right:-16px;padding-right:20px}.provider>p{min-height:0}.field label{min-height:30px}
-}
+<main class="wrap">
+  <section class="page-hero centered">
+    <div class="eyebrow">Buhalterinių paslaugų palyginimas Lietuvoje</div>
+    <h1>Palyginkite buhalterius ir pasirašykite sutartį vienoje vietoje.</h1>
+    <p class="lead">Įveskite pagrindinius savo veiklos duomenis ir iš karto palyginkite patvirtintų buhalterių bei buhalterinių įmonių kainas. Pasirinkus – sutartį pasirašysite kvalifikuotu el. parašu internetu.</p>
+    <div class="hero-metrics">
+      <span>Klientams 100 % nemokama</span>
+      <span>Tiksli mėnesio kaina iš karto</span>
+      <span>El. parašas per kelias minutes</span>
+      <span>Be registracijos</span>
+    </div>
+  </section>
 
-/* Complete form and aligned comparison panels */
-.workspace{align-items:stretch}
-#formview{align-self:start}
-#resultview{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column}
-#resultview>h2{font-size:21px;line-height:1.5}
-.formbody h2{line-height:1.5}
-.field label{min-height:0}.fields{gap:15px 12px}
-.extra-fields summary{cursor:pointer}.extra-fields .fields{margin-top:16px}
-.provider-details{display:flex;flex:1;min-height:0}
-.cards{width:100%;align-items:stretch;flex:1}
-.provider{flex-basis:280px;gap:16px;padding:22px}
-.provider>p{min-height:70px}.provider ul{min-height:145px}
-.provider .price{margin-top:auto}
-.toolbar{margin:14px 0}.matrix-instruction{margin-bottom:16px}
-@media(min-width:801px){#resultview{min-height:100%}}
-@media(max-width:800px){#resultview,body[data-mobile-panel=offers] #resultview{display:flex;padding:20px 16px}.cards{margin-right:0;padding-right:4px}.provider{flex-basis:min(76vw,300px)}.provider ul{min-height:145px}.field label{min-height:30px}}
+  <section class="workspace" id="skaiciuokle" aria-label="Storno kainos skaičiuoklė ir buhalterių palyginimas">
+    <div class="workspace-step-head" id="step1head">
+      <div class="workspace-step-title">
+        <span class="step-num red">01</span>
+        <h2>Jūsų veikla ir įprastos mėnesio apimtys</h2>
+      </div>
+      <span class="badge">Kainos atnaujinamos realiu laiku</span>
+    </div>
 
-/* Compact provider profiles */
-.provider{flex-basis:240px;padding:18px;gap:14px;border-radius:14px}
-.cards{gap:12px}
-.providerhead{gap:9px}.providerhead h3{font-size:15px}
-.provider .monogram{width:30px;height:30px;flex-shrink:0}
-.provider>p{font-size:12px;min-height:82px}
-.provider ul{font-size:12px;gap:12px;min-height:155px}
-.provider .price{padding-top:16px}.provider .price strong{font-size:27px}
-.cardactions .btn{padding:10px 8px;font-size:11px}
-@media(max-width:800px){.provider{flex-basis:min(69vw,250px);padding:18px}.provider>p{min-height:82px}.provider ul{min-height:155px}}
+    <div id="formview" class="calc-form-panel">
+      <form id="business" action="#resultview">
+        <fieldset class="question-section">
+          <div class="fields">
+            <div class="field">
+              <label for="type">Veiklos forma</label>
+              <select id="type">
+                <option value="">Pasirinkti</option>
+                <option value="Individuali veikla">Individuali veikla (IV)</option>
+                <option value="MB">Mažoji bendrija (MB)</option>
+                <option value="UAB">UAB</option>
+                <option value="IĮ">Individuali įmonė (IĮ)</option>
+                <option value="VšĮ">VšĮ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vat">PVM statusas</label>
+              <select id="vat">
+                <option value="">Pasirinkti</option>
+                <option value="Ne">Ne PVM mokėtojas</option>
+                <option value="Taip">PVM mokėtojas</option>
+                <option value="SVS">PVM mokėtojas (SVS Lietuvoje)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="situation">Situacija</label>
+              <select id="situation">
+                <option value="">Pasirinkti</option>
+                <option value="new">Nauja veikla / ką tik įsteigta įmonė</option>
+                <option value="transfer">Keičiu buhalterį – apskaita tvarkinga, deklaracijos pateiktos</option>
+                <option value="backlog">Keičiu buhalterį – yra nesutvarkytų ankstesnių laikotarpių</option>
+                <option value="self">Iki šiol apskaitą tvarkiau pats (-i)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="industry">Veiklos sritis</label>
+              <select id="industry">
+                <option value="">Pasirinkti</option>
+                <option value="Paslaugos">Paslaugos</option>
+                <option value="Prekyba">Prekyba</option>
+                <option value="Elektroninė prekyba">Elektroninė prekyba</option>
+                <option value="Gamyba">Gamyba</option>
+                <option value="Statyba">Statyba</option>
+                <option value="Transportas">Transportas</option>
+                <option value="Kita">Kita</option>
+              </select>
+            </div>
+          </div>
 
-/* Wider questionnaire and compact review cards */
-@media(min-width:1101px){.workspace{grid-template-columns:minmax(430px,42%) minmax(0,1fr)}#formview .fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:801px) and (max-width:1100px){.workspace{grid-template-columns:390px minmax(0,1fr)}}
-.workspace{align-items:start}
-#resultview{min-height:0;align-self:start}
-.provider-details{position:relative;display:block;flex:none;min-width:0;margin:0 -8px}
-.cards{flex:none;align-items:stretch;scrollbar-width:none;padding:2px 8px 4px;scroll-behavior:smooth}
-.cards::-webkit-scrollbar{display:none}
-.provider{flex:0 0 240px;gap:12px;height:auto}
-.provider>p{min-height:0;font-size:12px;line-height:1.65}
-.provider ul{min-height:0;display:flex;flex-direction:column;gap:10px;line-height:1.6}
-.provider .price{margin-top:auto;padding-top:14px}
-.providerhead{min-height:38px}.providerhead h3{font-size:15px}
-.review-stats{font-size:11px;color:#718197;line-height:1.8;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.review-stats strong{font-size:15px;color:#213759}.review-stats .star{color:#dfaa40}.review-stats small{display:block;font-size:10px;color:#97a2af}
-.carousel-prev,.carousel-next{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid #d9e3ec;background:#fff;color:#183777;box-shadow:0 3px 12px #152b591c;font-size:29px;display:grid;place-items:center;line-height:1;padding:0}
-.carousel-prev{left:-14px}.carousel-next{right:-14px}.carousel-prev:disabled,.carousel-next:disabled{opacity:0;pointer-events:none}
-@media(max-width:800px){.provider{flex-basis:min(69vw,250px)}.provider>p,.provider ul{min-height:0}.carousel-prev{left:-10px}.carousel-next{right:-10px}}
+          <div class="quote-note hidden" id="backlog-note">
+            Ankstesnių laikotarpių apskaitos sutvarkymas derinamas atskirai su pasirinkta buhalterine kompanija (kaina įvertinama peržiūrėjus dokumentus). Skaičiuoklėje rodoma tik einamojo mėnesio apskaitos kaina.
+          </div>
 
-/* Form-led comparison with compact quote cards */
-@media(min-width:1101px){.workspace{grid-template-columns:minmax(0,55fr) minmax(0,45fr);gap:24px}#formview .fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:801px) and (max-width:1100px){.workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}}
-#formview{border-color:#dae5ed;box-shadow:0 5px 24px #152b5905}
-#resultview{background:#edf3f7;border:1px solid #e0e9ef;padding:24px;border-radius:16px}
-#resultview>h2{font-size:21px}.results>.notice{line-height:1.6}
-.provider{flex-basis:250px;padding:20px;gap:14px;box-shadow:0 3px 12px #152b5904}
-.review-stats{padding-bottom:0;border-bottom:0;line-height:1.8}
-.provider .price{margin-top:0;padding:14px 0;border-top:1px solid #edf1f5;border-bottom:1px solid #edf1f5}
-.provider .price strong{font-size:32px;line-height:1.2}.provider .price small{margin-top:5px;font-size:11px}
-.provider>.tag{align-self:flex-start}.provider ul{font-size:12px;gap:10px;min-height:0}
-.provider-more{border:0;padding:0;font-size:12px;color:#63758b;margin-top:auto}
-.provider-more summary{cursor:pointer;font-weight:600;list-style:none;color:#39778a}
-.provider-more summary:after{content:" +";color:#279da7}.provider-more[open] summary:after{content:" −"}
-.provider-more p{margin-top:10px;line-height:1.7}.provider-more small{display:block;font-size:10px;margin-top:10px;color:#92a0b1}
-.cardactions .btn{font-size:12px}
-@media(max-width:800px){#resultview,body[data-mobile-panel=offers] #resultview{padding:20px 16px}.provider{flex-basis:min(75vw,280px)}}
+          <div class="fields cols-3 hidden" id="members-field">
+            <div class="field">
+              <label for="members">MB narių skaičius</label>
+              <input id="members" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 1">
+            </div>
+            <div class="field">
+              <label for="member-payments">Išmokos MB nariams?</label>
+              <select id="member-payments">
+                <option value="">Pasirinkti</option>
+                <option value="yes">Taip</option>
+                <option value="no">Ne</option>
+                <option value="unknown">Nežinau</option>
+              </select>
+            </div>
+            <div class="branch-children hidden" data-branch="member-payments">
+              <div class="field">
+                <label for="paid-members">Išmokas gaunantys nariai</label>
+                <input id="paid-members" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 1">
+              </div>
+              <div class="field">
+                <label for="member-payment-type">Išmokų rūšis</label>
+                <select id="member-payment-type">
+                  <option value="">Pasirinkti</option>
+                  <option value="civil">Pagal civilines sutartis</option>
+                  <option value="personal">Asmeniniams poreikiams</option>
+                  <option value="profit">Paskirstytas pelnas</option>
+                  <option value="mixed">Kelių rūšių</option>
+                  <option value="unknown">Reikia patarimo</option>
+                </select>
+              </div>
+            </div>
+          </div>
 
-/* Refined navy and sea-glass comparison */
-body{background:#f4f7fa}
-.calculator-intro{padding:42px 0 30px}.calculator-intro h1{font-size:clamp(30px,3.2vw,44px);font-weight:650;letter-spacing:-.045em;max-width:850px}.calculator-intro .eyebrow{letter-spacing:2px}
-#formview{border:1px solid #e1e8ee;border-radius:22px;box-shadow:0 10px 40px #152b5907}
-.formbody{padding:28px}.formbody h2{font-size:23px;letter-spacing:-.035em;margin-bottom:25px}
-.formbody h2:before{content:"01";display:inline-grid;place-items:center;vertical-align:middle;width:30px;height:30px;margin-right:10px;background:#e7f5f6;border-radius:9px;color:#279da7;font-size:11px;letter-spacing:0}
-.field label{color:#566b80;font-weight:600;font-size:11px}
-.field input,.field select{height:48px;background:#f7f9fb;border-color:#e3eaf0;border-radius:10px}
-.field input:focus,.field select:focus{box-shadow:0 0 0 3px #279da714}
-.extra-fields{margin-top:23px;padding-top:20px}.extra-fields summary{font-size:12px;color:#244e67}
-.form-footer{margin-top:9px}.form-footer button{background:#173b67;color:#fff;border-radius:10px;font-size:12px}
-#resultview{background:linear-gradient(145deg,#142e52,#1b4661);border:1px solid #1e4663;border-radius:22px;padding:28px;box-shadow:0 12px 32px #12355316;color:white}
-#resultview>h2{color:#fff;font-size:23px;letter-spacing:-.035em}
-#resultview>h2:before{content:"02";display:inline-grid;place-items:center;vertical-align:middle;width:30px;height:30px;margin-right:10px;background:#ffffff14;border-radius:9px;color:#9ad6dc;font-size:11px;letter-spacing:0}
-#profile{color:#c2d2df}.results>.notice{color:#b0c4d4;font-size:10px}
-.toolbar label{color:#b8cbd9}.toolbar select{background:#ffffff0e;color:#eef7fa;border-color:#ffffff25}.toolbar option{background:#fff;color:#183759}
-.matrix-instruction{color:#acc6d5;font-size:11px;margin-top:4px;margin-bottom:17px}
-.provider{border:0;border-radius:16px;box-shadow:0 5px 20px #0b20341a;padding:21px;color:#193456;gap:14px}
-.providerhead .monogram{background:#e7f5f6;color:#279da7;border-radius:9px}
-.providerhead h3{font-size:15px;letter-spacing:-.025em}
-.provider .price{background:#eef8f9;margin:0 -7px;padding:15px 10px;border:0;border-radius:10px}
-.provider .price strong{font-size:34px;font-weight:650;color:#153d52}.provider .price small{color:#6d8b94}
-.provider .tag{background:#edf4f8;color:#52758b}
-.provider ul{color:#536b7e;line-height:1.65}
-.provider .btn{background:#173b67;border-radius:9px}.provider .btn:disabled{background:#edf2f5;color:#98a8b6}
-.carousel-prev,.carousel-next{border:0;box-shadow:0 3px 15px #0a253440;color:#1a5265;width:36px;height:36px}
-@media(max-width:800px){.calculator-intro{padding:26px 0 23px}.calculator-intro h1{font-size:31px}.formbody{padding:23px 18px}#resultview,body[data-mobile-panel=offers] #resultview{padding:23px 18px}.formbody h2,#resultview>h2{font-size:20px}.provider{padding:20px}}
+          <div class="fields cols-2 hidden" id="transfer-fields">
+            <div class="field">
+              <label for="software">Naudojama apskaitos programa</label>
+              <select id="software">
+                <option value="">Pasirinkti</option>
+                <option value="Rivilė">Rivilė</option>
+                <option value="B1">B1</option>
+                <option value="Site.pro">Site.pro</option>
+                <option value="ROBO">ROBO</option>
+                <option value="Kita">Kita</option>
+                <option value="Nežinau">Nežinau</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="keep-software">Ar būtina išlaikyti programą?</label>
+              <select id="keep-software">
+                <option value="">Pasirinkti</option>
+                <option value="flexible">Galima keisti / reikia patarimo</option>
+                <option value="keep">Taip, būtina išlaikyti</option>
+              </select>
+            </div>
+          </div>
 
-/* Reverse panel proportions and color treatment */
-@media(min-width:1101px){.workspace{grid-template-columns:minmax(0,45fr) minmax(0,55fr)}}
-#formview{background:linear-gradient(145deg,#142e52,#1b4661);border-color:#1e4663;color:#fff;box-shadow:0 12px 32px #12355316}
-.formbody h2{color:#fff}.formbody h2:before{background:#ffffff14;color:#9ad6dc}
-#formview .field label{color:#ccdde7}
-#formview .field input,#formview .field select{background:#fff;border-color:#fff;color:#183759}
-#formview .extra-fields{border-color:#ffffff25}#formview .extra-fields summary{color:#c6e4e7}
-#formview .micro{color:#b7cdda}
-#formview .form-footer button{background:#d9f0f2;color:#217d86}
-#resultview{background:#fff;border-color:#e1e8ee;color:#193456;box-shadow:0 10px 40px #152b5907}
-#resultview>h2{color:#193456}#resultview>h2:before{background:#e7f5f6;color:#279da7}
-#resultview .notice{color:#8a99a9}#profile{color:#71859a}
-#resultview .toolbar label{color:#71859a}
-#resultview .toolbar select{background:#f7f9fb;border-color:#e3eaf0;color:#435c77}
-#resultview .matrix-instruction{color:#8a9aaa}
-.provider{border:1px solid #e4ebf0;box-shadow:0 3px 12px #152b5904}
+          <div class="fields cols-2 hidden" id="backlog-fields">
+            <div class="field">
+              <label for="backlog-from">Ankstesnio laikotarpio pradžia (nebūtina)</label>
+              <input id="backlog-from" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: MMMM-MM-DD">
+            </div>
+            <div class="field">
+              <label for="backlog-to">Ankstesnio laikotarpio pabaiga (nebūtina)</label>
+              <input id="backlog-to" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: MMMM-MM-DD">
+            </div>
+          </div>
 
-/* Start provider cards at the same top edge as the questionnaire */
-#resultview,body[data-mobile-panel=offers] #resultview{padding:0;background:transparent;border:0;box-shadow:none}
-#resultview>h2,#resultview>#profile,#resultview>.matrix-instruction{display:none}
-#resultview>.provider-details{order:0;margin:0;width:100%}
-#resultview .cards{padding:0 1px 3px;scroll-padding:1px}
-#resultview>.toolbar{order:1;margin:16px 0 10px}
-#resultview>.notice{order:2;margin:0;font-size:10px;line-height:1.6}
-#resultview>.comparebox{order:3}
-.carousel-prev{left:-12px}.carousel-next{right:-12px}
-@media(max-width:800px){#resultview,body[data-mobile-panel=offers] #resultview{padding:0}.carousel-prev{left:-8px}.carousel-next{right:-8px}}
+          <div class="fields" style="margin-top:12px">
+            <div class="field">
+              <label for="purchases">Gaunamos sąskaitos / mėn.</label>
+              <input id="purchases" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 10">
+            </div>
+            <div class="field">
+              <label for="sales">Išrašomos sąskaitos / mėn.</label>
+              <input id="sales" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 5">
+            </div>
+            <div class="field">
+              <label for="bank">Banko operacijos / mėn.</label>
+              <input id="bank" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 20">
+            </div>
+            <div class="field">
+              <label for="employees">Darbuotojai (su vadovu)</label>
+              <input id="employees" type="number" min="0" max="1000000" step="1" placeholder="Pvz. 0">
+            </div>
+          </div>
 
-/* Shared heading row above both panels */
-.workspace{row-gap:16px}
-.workspace-heading{display:flex;align-items:center;gap:10px;min-width:0}
-.workspace-heading span{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:9px;background:#e4f2f4;color:#279da7;font-size:11px;font-weight:650}
-.workspace-heading h2{font-size:23px;line-height:1.4;letter-spacing:-.035em;color:#183456}
-.formbody>h2{display:none}
-@media(min-width:801px){.heading-form{grid-column:1;grid-row:1}.heading-offers{grid-column:2;grid-row:1}#formview{grid-column:1;grid-row:2}#resultview{grid-column:2;grid-row:2}}
-.workspace:has(#contractview:not(.hidden))>.workspace-heading{display:none}
-@media(max-width:800px){.heading-form{order:0}#formview{order:1}.heading-offers{order:2}#resultview{order:3}#contractview{order:4}.workspace{gap:16px}.heading-offers{margin-top:12px}.workspace-heading h2{font-size:21px}}
+          <div class="fields cols-3" style="margin-top:12px">
+            <div class="field">
+              <label for="bank-format">Banko išrašai</label>
+              <select id="bank-format">
+                <option value="">Pasirinkti</option>
+                <option value="import">XML (importas)</option>
+                <option value="pdf">PDF</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bank-payments">Banko pavedimų suvedimas / mėn.</label>
+              <input id="bank-payments" type="number" min="0" max="1000000" step="1" placeholder="0 (jei vedate patys)">
+            </div>
+            <div class="field" id="service-start-fields">
+              <label for="service-start">Paslaugų pradžios data *</label>
+              <input id="service-start" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: MMMM-MM-DD" required>
+            </div>
+          </div>
 
-/* Sorting shares the heading row and keeps panels aligned */
-.heading-offers{flex-wrap:wrap;gap:10px}
-.heading-offers h2{flex:1;white-space:nowrap}
-.heading-offers>.toolbar{margin:0 0 0 auto;order:0}
-.heading-offers .toolbar label{font-size:11px!important;display:flex;align-items:center;color:#71859a;gap:5px}
-.heading-offers .toolbar select{margin:0;padding:8px;max-width:178px;font-size:11px;background:#fff;color:#435c77;border:1px solid #e3eaf0;border-radius:8px}
-@media(min-width:801px){.workspace-heading{min-height:38px}.heading-offers h2{font-size:21px}}
-@media(max-width:800px){.heading-offers .toolbar{width:100%;justify-content:flex-end}.heading-offers{row-gap:12px}}
-.annual-price{font-size:12px;border-top:1px solid #d5e8ea;margin-top:10px;padding-top:10px}.annual-price b{display:block;color:#183759;font-size:15px}.annual-price p{margin-top:6px;font-size:11px}.quote-note{font-size:11px;color:#856129;background:#fff6df;padding:8px;border-radius:6px}.field.hidden{display:none!important}.question-section{border:0;padding:18px 0;margin:0;border-bottom:1px solid #ffffff25;min-width:0}.question-section:first-child{padding-top:0}.question-section legend{font-size:15px;font-weight:650;padding:0 0 8px;color:#fff}.question-section>.micro{margin:0 0 14px}.question-section>.fields+ .fields{margin-top:16px}.branch{padding:12px 0;border-bottom:1px solid #ffffff16}.branch:last-child{border:0}.branch>.field{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:12px;align-items:center}.branch>.field label{margin:0}.branch-children{padding:15px 0 2px 12px;margin-top:10px;border-left:2px solid #79c6ce;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.question-section .fields .branch{grid-column:1/-1}.price-breakdown table{font-size:11px;width:100%;border-collapse:collapse}.price-breakdown td{padding:6px 2px;border-bottom:1px solid #e4ebf0}.price-breakdown td:last-child{text-align:right;white-space:nowrap}.price-breakdown summary{font-size:12px;cursor:pointer;color:#39778a}.annual-price p{line-height:1.6}@media(max-width:480px){.branch>.field{grid-template-columns:minmax(0,1fr) 100px}.branch-children{grid-template-columns:1fr}}
-.contract-navigation{position:sticky;top:0;z-index:30;background:#fff;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:16px}.contract-navigation .btn{font-size:14px;min-height:46px;color:#173777;background:#e5eef7}#contractview{scroll-margin-top:12px}.contract-bottom-navigation{grid-column:1/-1;padding-top:18px}
-/* Keep offers alongside the questionnaire on desktop. */
-@media(min-width:801px){
- #formview{position:relative;top:auto}
- #resultview{position:sticky;top:16px;align-self:start;max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
- #resultview>.provider-details{flex-shrink:0}
- #resultview .carousel-prev{left:0}
- #resultview .carousel-next{right:0}
-}
+          <details class="calc-more">
+            <summary>Papildomi parametrai (kasa, prekių apskaita – suminė/kiekinė, transportas, užsienis) – tik jei aktualu</summary>
+            <div class="calc-more-body">
+              <div class="branches-grid">
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-cash">Grynieji pinigai / kasos aparatai</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-cash"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-cash">
+                    <div class="field"><label for="cash">Kasos orderiai / mėn.</label><input id="cash" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="registers">Kasos aparatų sk.</label><input id="registers" type="number" min="0" step="1" placeholder="0"></div>
+                  </div>
+                </div>
 
-/* Compact original palette and layout, with functional motion retained. */
-.provider{flex-basis:240px;padding:18px;gap:12px}
-.providerhead h3{font-size:15px}.provider .monogram{width:32px;height:32px}
-.provider>.tag{font-size:11px;padding:4px 8px}
-.provider .price-label{display:none}
-.provider .price-main{display:flex;align-items:baseline;gap:3px;flex-wrap:wrap}
-.provider .price-main>strong{font-size:28px;line-height:1.2;letter-spacing:-.7px}
-.provider .price-main>span{font-size:12px;color:#627f89}
-.provider .price>small{font-size:11px;line-height:1.5}
-.annual-label{display:block;min-height:31px;line-height:1.4}.annual-price{font-size:11px;margin-top:10px;padding-top:10px}
-.annual-price>b{font-size:13px;min-height:0;margin-top:2px;line-height:1.5}
-.annual-price p{font-size:10px;line-height:1.5}
-.provider>ul{font-size:12px;gap:10px;min-height:0}
-.cardactions{margin-top:0}.cardactions .btn{min-height:40px;padding:10px 8px;font-size:12px}
-.provider-more summary,.price-breakdown summary{font-size:12px;min-height:24px}
-.price-breakdown p,.provider-more p{font-size:12px;line-height:1.65}
-.quote-note{max-height:90px;overflow:auto;font-size:11px}
-#resultview>.provider-details{order:0}#resultview>.notice{order:1}
-.question-section{padding:16px 0}.question-section legend{font-size:15px;padding-bottom:10px}
-.question-section>.fields+.fields{margin-top:16px}
-.branch{padding:10px 0}.branch>.field{grid-template-columns:minmax(0,1fr) 105px;gap:12px}
-.branch>.field label{font-size:12px;line-height:1.5}
-.branch>.field select{height:40px;min-height:40px;font-size:14px}
-.branch-children{gap:12px;margin-top:10px;padding:12px 0 2px 12px}
-.field label{font-size:12px;line-height:1.45;margin-bottom:6px}
-.field input,.field select{height:42px;min-height:42px;font-size:14px;padding:9px 10px}
-.fields{gap:12px}.formbody{padding:22px}
-.provider.is-selected{border:2px solid #279da7;padding:17px;box-shadow:0 0 0 2px #279da71a}
-.btn,.navcta,.form-footer button,.carousel-prev,.carousel-next{transition:background 120ms,transform 100ms,box-shadow 120ms}
-.btn:active,.navcta:active,.form-footer button:active{transform:translateY(1px)}
-.field input:focus-visible,.field select:focus-visible{outline:0;border-color:#279da7;box-shadow:0 0 0 3px #279da722}
-.branch-children:not(.hidden),#members-field:not(.hidden),#transfer-fields:not(.hidden),#backlog-fields:not(.hidden){animation:compact-reveal 180ms ease-out both}
-.price-changed{animation:compact-price 450ms ease-out}
-@keyframes compact-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes compact-price{from{background:#cfe9ec;color:#267e88}to{background:transparent}}
-@media(min-width:1101px){#formview .fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:800px){.formbody{padding:20px 16px}.provider{flex-basis:min(70vw,250px);padding:18px}.field input,.field select{font-size:16px;min-height:44px}.branch>.field select{font-size:16px;min-height:44px}.fields{gap:14px 12px}}
-@media(prefers-reduced-motion:reduce){html,.cards{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-assets">Ilgalaikis turtas</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-assets"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-assets">
+                    <div class="field"><label for="assets">Ilgalaikio turto vnt.</label><input id="assets" type="number" min="0" step="1" placeholder="0"></div>
+                  </div>
+                </div>
 
-/* Modest typography increase without changing compact spacing or card widths. */
-.field label,.branch>.field label{font-size:14px}
-.providerhead h3{font-size:16px}
-.provider>p,.provider>ul,.provider-more summary,.price-breakdown summary,.provider-more p,.price-breakdown p{font-size:14px}
-.cardactions .btn{font-size:14px}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-vehicles">Transportas ir kuras</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-vehicles"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-vehicles">
+                    <div class="field"><label for="vehicles">Transporto sk.</label><input id="vehicles" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="fuel">Kuro apskaita?</label><select id="fuel"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
+                  </div>
+                </div>
 
-.workspace-heading h2,#resultview>h2{font-size:21px;line-height:1.4}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-trips">Komandiruotės</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-trips"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-trips">
+                    <div class="field"><label for="trips">Komandiruočių / mėn.</label><input id="trips" type="number" min="0" step="1" placeholder="0"></div>
+                  </div>
+                </div>
 
-/* FAQ aligned with the page grid and compact section rhythm. */
-#duk{padding-top:32px;padding-bottom:40px}
-#duk .faq{max-width:none;margin:0}
-#duk .faq h2{font-size:26px;margin-bottom:12px}
-#duk .faq details{padding:18px 0}
-#duk .faq summary{display:flex;align-items:center;justify-content:space-between;gap:20px;list-style:none;font-size:14px}
-#duk .faq summary::-webkit-details-marker{display:none}
-#duk .faq summary::after{content:"+";font-size:22px;font-weight:400;color:var(--accent);flex-shrink:0}
-#duk .faq details[open] summary::after{content:"−"}
-#duk .faq p{max-width:850px}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-foreign">Užsienio sandoriai / kitos valiutos / OSS / Intrastat</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-foreign"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-foreign">
+                    <div class="field"><label for="foreign">Sandorių šalys</label><select id="foreign"><option value="">Pasirinkti</option><option value="ES">ES</option><option value="Ne ES">Ne ES</option><option value="ES ir ne ES">ES ir ne ES</option><option value="Nėra">Tik kita valiuta</option></select></div>
+                    <div class="field"><label for="fx-purchases">Iš jų pirkimai ne eurais / mėn.</label><input id="fx-purchases" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="eu-sales">Pardavimai ES verslams</label><input id="eu-sales" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="oss">OSS / IOSS?</label><select id="oss"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
+                    <div class="field"><label for="intrastat">Intrastat ataskaita?</label><select id="intrastat"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option></select></div>
+                  </div>
+                </div>
 
-/* Visually separate the FAQ using the existing palette. */
-#duk{background:#fff;border-top:2px solid #b9dfdf;border-radius:0 0 16px 16px;padding:28px 28px 32px;margin-bottom:24px}
-@media(max-width:800px){#duk{padding:24px 16px 28px}}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-stock">Prekių / sandėlio apskaita (suminė arba kiekinė)</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-stock"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-stock">
+                    <div class="field"><label for="stock">Prekių apskaitos būdas</label><select id="stock"><option value="">Pasirinkti</option><option value="Suvestinė">Suminė apskaita (pagal bendrą vertę / suvestines)</option><option value="Reikalinga">Kiekinė apskaita (pagal kiekvienos prekės kiekį ir savikainą)</option></select></div>
+                  </div>
+                </div>
 
-/* Full-width white FAQ band; content stays aligned to the page grid. */
-#duk{position:relative;isolation:isolate;background:transparent;border:0;border-radius:0;padding:32px 0 40px;margin-bottom:24px}
-#duk::before{content:"";position:absolute;inset:0 calc((100% - 100vw)/2);background:#fff;z-index:-1;pointer-events:none}
-@media(max-width:800px){#duk{padding:28px 0 32px}}
+                <div class="branch">
+                  <div class="field toggle-field">
+                    <label for="has-extra">Papildomos paslaugos (personalas, išmokos, prieigos, ataskaitos)</label>
+                    <label class="toggle-switch"><input type="checkbox" id="has-extra"><span class="toggle-slider" aria-hidden="true"></span></label>
+                  </div>
+                  <div class="branch-children hidden" data-branch="has-extra">
+                    <div class="field"><label for="b-class">Išmokos fiz. asmenims (nuoma, autorinės, pajamos natūra) / mėn.</label><input id="b-class" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="hr-docs">Personalo dok. (priėmimas, atleidimas, atostogos) / mėn.</label><input id="hr-docs" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="access">Papildomos prieigos</label><input id="access" type="number" min="0" step="1" placeholder="0"></div>
+                    <div class="field"><label for="reports">Valdymo ataskaitos / mėn.</label><input id="reports" type="number" min="0" step="1" placeholder="0"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </fieldset>
+      </form>
+    </div>
 
-/* Align controls to the bottom of each grid row regardless of label wrapping. */
-.fields>.field{display:flex;flex-direction:column;align-self:stretch}
-.fields>.field>label{flex:1}
-.fields>.field>input,.fields>.field>select{flex-shrink:0}
-.fields>.field>.field{display:flex;flex-direction:column;flex:1}
-.fields>.field>.field>label{flex:1}
+    <div class="workspace-step-head" id="step2head">
+      <div class="workspace-step-title">
+        <span class="step-num">02</span>
+        <h2>Palyginkite buhalterius ir buhalterines įmones</h2>
+      </div>
+      <div class="results-toolbar">
+        <div class="results-filters">
+          <label>Rikiuoti
+            <select id="sort">
+              <option value="default">Pradinis sąrašas</option>
+              <option value="price-asc">Kaina: nuo mažiausios</option>
+              <option value="price-desc">Kaina: nuo didžiausios</option>
+              <option value="rating">Pagal reitingą</option>
+              <option value="clients">Pagal klientų skaičių</option>
+              <option value="name">Pagal pavadinimą</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
 
-.date-entry{position:relative;display:flex;align-items:center;margin-top:auto}
-.date-entry input{padding-right:42px!important}
-.date-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;color:#183456;border-radius:6px;display:grid;place-items:center}
-.date-toggle:hover{background:#e9f4f4}
-#lt-calendar{max-width:350px;padding:20px}
-.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
-.calendar-head button,.calendar-grid button,.calendar-close{border:0;background:#edf5f6;color:#183456;border-radius:7px;min-height:36px;padding:6px;cursor:pointer}
-.calendar-head select{padding:7px 3px;border:1px solid #dce5eb;border-radius:6px;background:white;color:#183456}
-.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
-.calendar-grid span{font-size:12px;padding:6px 0;color:#65758a}
-.calendar-grid button{background:transparent;font-size:14px}
-.calendar-grid button:hover{background:#dff2f1}
-.calendar-grid button[aria-pressed=true]{background:#183456;color:white}
-.calendar-grid.months{grid-template-columns:repeat(3,1fr)}
-.calendar-close{float:right;padding:6px 12px}
+    <div id="resultview" class="results-section">
+      <div class="results-toolbar">
+        <p id="profile" class="profile-summary"></p>
+        <span id="providers-count" class="badge"></span>
+      </div>
+      <div class="cards-grid" id="cards" aria-label="Buhalterių ir buhalterinių įmonių pasiūlymai"></div>
+      <div class="cards-more-bar" id="cards-more-bar" hidden>
+        <button type="button" class="btn light" id="toggle-all-providers">Rodyti visus buhalterius</button>
+      </div>
+    </div>
 
-/* One control system for base, expanded, historical and contract fields. */
-.field input,.field select{height:44px;min-height:44px;max-height:44px;padding:10px 12px;font-size:14px;line-height:22px;border-radius:10px;box-sizing:border-box}
-.field label,.branch>.field label{font-size:14px;line-height:1.45;margin-bottom:6px}
-.branch-children{align-items:stretch}
-.branch-children>.field,.fields>.field,.fields>.branch>.field{display:flex;flex-direction:column;align-self:stretch}
-.branch-children>.field>label,.fields>.field>label,.fields>.branch>.field>label{flex:1}
-.branch-children>.field>input,.branch-children>.field>select,.fields>.field>input,.fields>.field>select{flex:none}
-.branch>.field select{height:44px;min-height:44px;max-height:44px;font-size:14px;padding:10px 12px}
-.fields>.branch{padding:0;border:0}
-.fields>.branch>.field{display:flex}
-.field .date-entry{width:100%;flex-shrink:0}
-@media(max-width:800px){.field input,.field select,.branch>.field select{font-size:16px}}
+    <div id="contractview" class="contract-view hidden">
+      <div class="contract-navigation">
+        <button type="button" class="btn light" id="back">← Grįžti prie buhalterių sąrašo</button>
+        <span class="badge red">03 · Sutarties projekto peržiūra</span>
+      </div>
+      <h2>Sutarties peržiūra prieš pasirašant</h2>
+      <p class="lead" style="margin:8px 0 18px">Patikrinkite pasirinkto buhalterio sąlygas ir apskaičiuotą kainą. Įmonės ar individualios veiklos rekvizitus ir pasirašančio asmens duomenis suvesite kitame el. parašo žingsnyje.</p>
+      <div class="fields cols-3" style="margin-bottom:18px">
+        <div class="field">
+          <label for="startdate">Pageidaujama paslaugų pradžios data</label>
+          <input id="startdate" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}">
+          <div class="field-msg" id="startdate-msg"></div>
+        </div>
+      </div>
+      <div class="contractgrid">
+        <article class="document" id="document">
+          <div class="eyebrow">Sutarties projektas</div>
+          <h3 id="contract-doc-title">Buhalterinės apskaitos paslaugų sutartis</h3>
+          <div id="contracttext"></div>
+        </article>
+        <aside class="contract-sidebar">
+          <h3>Pasirinkimo santrauka</h3>
+          <div id="contract-side-info"></div>
+          <div class="notice-box">Platforma Storno nėra apskaitos paslaugų sutarties šalis. Sutartis sudaroma tiesiogiai tarp jūsų ir pasirinkto buhalterio.</div>
+          <button type="button" class="btn accent full" id="sign">Tęsti į pasirašymą el. parašu →</button>
+        </aside>
+      </div>
+      <div class="contract-bottom-navigation">
+        <button type="button" class="btn light" id="back-bottom">← Grįžti prie buhalterių sąrašo</button>
+      </div>
+    </div>
+  </section>
 
-/* Perjungikliai (toggles) 3-iai daliai vietoj išskleidžiamų sąrašų. */
-.toggle-field{align-items:center}
-.toggle-switch{position:relative;display:inline-block;width:46px;height:26px;cursor:pointer;flex-shrink:0;justify-self:end}
-.toggle-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.toggle-slider{position:absolute;inset:0;background:#d7dee5;border-radius:999px;transition:background .2s}
-.toggle-slider:before{content:"";position:absolute;height:20px;width:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.toggle-switch input:checked+.toggle-slider{background:#279da7}
-.toggle-switch input:checked+.toggle-slider:before{transform:translateX(20px)}
-.toggle-switch input:focus-visible+.toggle-slider{outline:3px solid #79c6ce;outline-offset:2px}
+  <section class="section" id="kaip">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Kaip veikia Storno</div>
+        <h2>Trys žingsniai iki tinkamiausio buhalterio.</h2>
+      </div>
+      <p>Vienas trumpas klausimynas, realios kainos iš karto ir nuotolinis pasirašymas el. parašu.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num red">01</span>
+        <h3>Įvedate savo veiklos apimtis</h3>
+        <p>Nurodote veiklos formą (IV, MB, UAB, IĮ ar VšĮ), PVM statusą ir įprastą dokumentų kiekį – be registracijos ir be skambučių.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">02</span>
+        <h3>Palyginate pasiūlymus</h3>
+        <p>Iš karto matote patvirtintų buhalterių ir buhalterinių įmonių mėnesio kainas, atsiliepimus ir kainos išklotinę.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">03</span>
+        <h3>Pasirašote sutartį internetu</h3>
+        <p>Peržiūrite paruoštą sutarties projektą ir pasirašote kvalifikuotu el. parašu. Buhalteris su jumis susisiekia pradėti darbą.</p>
+      </div>
+    </div>
 
-/* ===== 2UNO UNIFIED DESIGN SYSTEM (same block on every page, edit identically everywhere) ===== */
-.btn{border-radius:9px;padding:12px 18px;font-size:13px}
-.monogram{background:#eaf6f6;color:#279da7}
-.site-footer{max-width:1420px;margin:40px auto 0;padding:40px 30px 25px;border-top:1px solid var(--line)}
-.footer-top{display:flex;gap:60px;flex-wrap:wrap;justify-content:space-between}
-.footer-brand{max-width:260px}
-.f-logo{font-weight:700;letter-spacing:-1px;font-size:20px;color:var(--ink)}
-.footer-brand p{margin:10px 0 0;font-size:13px;color:var(--muted)}
-.footer-col{display:flex;flex-direction:column;gap:10px;font-size:13px}
-.footer-col h4{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:#8a99a9;margin:0 0 4px}
-.footer-col a,.footer-col span{color:var(--muted)}
-.footer-col a:hover{color:var(--ink)}
-.footer-bottom{margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-@media(max-width:800px){.site-footer{padding:30px 16px 20px}.footer-top{gap:28px}}
-</style>
-<link rel="stylesheet" href="assets/typography.css?v=76"><meta name="2uno-build" content="compact-motion-20261030"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://2uno.lt/#organization","name":"2UNO","legalName":"MB „Duvienas“","url":"https://2uno.lt/","taxID":"308188308","areaServed":"LT","description":"Buhalterinių paslaugų palyginimo ir apskaitos sutarties pasirašymo platforma Lietuvos verslui."},{"@type":"WebSite","@id":"https://2uno.lt/#website","url":"https://2uno.lt/","name":"2UNO","inLanguage":"lt","publisher":{"@id":"https://2uno.lt/#organization"}},{"@type":"FAQPage","@id":"https://2uno.lt/#faq","mainEntity":[{"@type":"Question","name":"Kaip sužinosiu paslaugų kainą?","acceptedAnswer":{"@type":"Answer","text":"Pagal jūsų nurodytas apimtis matysite orientacinę mėnesio kainą. Visi įkainiai ir įskaičiuotos paslaugos nurodomi sutartyje, o mokėtina suma priklauso nuo faktinio darbų kiekio."}},{"@type":"Question","name":"Kaip veiks sutarties pasirašymas?","acceptedAnswer":{"@type":"Answer","text":"Pasirinkę įmonę peržiūrėsite jos patvirtintą sutartį su galutine kaina. Pasirašymo integracija leis klientui ir įgaliotam tiekėjo atstovui pasirašyti kvalifikuotu elektroniniu parašu. Abiem šalims bus prieinamas pasirašytas dokumentas."}},{"@type":"Question","name":"Ar mano duomenys siunčiami įmonėms?","acceptedAnswer":{"@type":"Answer","text":"Taip, bet tik pasirinktai įmonei ir tik po pasirašymo. Duomenys saugomi šifruotai. Pasirašius sutartį, pasirinkta buhalterinė įmonė iš karto gauna pranešimą apie naują klientą, o pilną sutarties turinį ir jūsų duomenis pamato, kai patvirtina bendradarbiavimą."}}]}]}</script>
-</head><body>
-<header><a class="logo brand-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a><nav><a href="kaip-tai-veikia.html">Kaip veikia</a><a href="imones.html">Įmonės</a><a href="#duk">Klausimai</a><a class="partner-link" href="buhalteriams.html">Buhalteriams</a></nav><a class="navcta" href="#skaiciuokle">Rasti buhalterį</a><details class="nav-mobile"><summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary><div class="nav-mobile-panel" aria-label="Navigacija"><a href="kaip-tai-veikia.html">Kaip veikia</a><a href="imones.html">Įmonės</a><a href="#duk">Klausimai</a><a class="partner-link" href="buhalteriams.html">Buhalteriams</a></div></details></header>
-<main class="wrap"><section class="calculator-intro"><div class="eyebrow">Atrinkti buhalteriai jūsų verslui</div><h1>Raskite buhalterį, kuris tinka jūsų verslui.</h1><p>Aprašykite savo veiklą ir susipažinkite su atrinktomis buhalterinėmis įmonėmis: jų specializacija, stiprybėmis ir sąlygomis. Pasirinkę įmonę, sutartį pasirašysite čia pat.</p></section><section class="workspace" id="skaiciuokle"><div class="workspace-heading heading-form"><span>01</span><h2>Aprašykite savo verslą.</h2></div><div class="workspace-heading heading-offers"><span>02</span><h2>Susipažinkite su įmonėmis.</h2><div class="toolbar"><label style="font-size:13px">Rikiuoti <select id="sort"><option value="default">Pradinis sąrašas</option><option value="price-asc">Kaina: nuo mažiausios</option><option value="price-desc">Kaina: nuo didžiausios</option><option value="rating">Pagal reitingą</option><option value="clients">Pagal klientų pasirinkimus</option><option value="name">Pagal pavadinimą</option></select></label></div></div><div class="flowtop"><span id="s1" class="active">01 Jūsų verslas</span><span id="s2">02 Palyginimas</span><span id="s3">03 Sutartis</span></div><div id="formview" class="formgrid"><div class="formbody"><div class="eyebrow">Pradėkime nuo poreikių</div><h2>Aprašykite savo verslą.</h2><p style="color:var(--muted);font-size:14px">Nurodykite įprastas vieno mėnesio apimtis.</p><form id="business" action="#resultview">
-<fieldset class="question-section"><legend>1. Jūsų verslas</legend><div class="fields">
-<div class="field" ><label for="situation">Kokia jūsų situacija?</label><select id="situation"><option value="">Pasirinkti</option><option value="new">Nauja įmonė</option><option value="transfer">Keičiu buhalterį / apskaita sutvarkyta</option><option value="backlog">Keičiu buhalterį / apskaita nesutvarkyta</option><option value="self">Apskaita buvo vedama savarankiškai</option><option value="history">Reikia sutvarkyti tik ankstesnius laikotarpius</option></select></div>
-<div class="field" ><label for="type">Veiklos forma</label><select id="type"><option value="">Pasirinkti</option><option value="UAB">UAB</option><option value="MB">MB</option><option value="IĮ">IĮ</option><option value="Individuali veikla">Individuali veikla</option><option value="VšĮ">VšĮ</option></select></div>
-<div class="field" ><label for="vat">PVM statusas</label><select id="vat"><option value="">Pasirinkti</option><option value="Taip">PVM mokėtojas</option><option value="SVS">PVM mokėtojas, taikantis SVS Lietuvoje</option><option value="Ne">Ne PVM mokėtojas</option></select></div>
-<div class="field" ><label for="industry">Veiklos sritis</label><select id="industry"><option value="">Pasirinkti</option><option value="Paslaugos">Paslaugos</option><option value="Prekyba">Prekyba</option><option value="Elektroninė prekyba">Elektroninė prekyba</option><option value="Gamyba">Gamyba</option><option value="Statyba">Statyba</option><option value="Transportas">Transportas</option><option value="Kita">Kita</option></select></div>
-</div><div class="fields-note quote-note hidden" id="backlog-note"><p>Ankstesnių laikotarpių apskaitos sutvarkymas įvertinamas individualiai. Pasirinkta įmonė peržiūrės dokumentus ir pateiks atskirą pasiūlymą. Mėnesinės apskaitos pasiūlymas lieka nepakitęs.</p></div><div class="fields hidden" id="members-field"><div class="field" ><label for="members">MB narių skaičius</label><input id="members" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="branch"><div class="field" ><label for="member-payments">Ar numatote išmokas MB nariams?</label><select id="member-payments"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option><option value="unknown">Nežinau</option></select></div><div class="branch-children hidden" data-branch="member-payments"><div class="field" ><label for="paid-members">Išmokas gaunančių narių skaičius</label><input id="paid-members" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="member-payment-type">Kokios išmokos?</label><select id="member-payment-type"><option value="">Pasirinkti</option><option value="civil">Pagal civilines sutartis</option><option value="personal">Asmeniniams poreikiams</option><option value="profit">Paskirstytas pelnas</option><option value="mixed">Kelių rūšių</option><option value="unknown">Reikia patarimo</option></select></div></div></div></div>
-<div class="fields" id="service-start-fields"><div class="field"><label for="service-start">Nuo kada reikalingos buhalterinės paslaugos?</label><input id="service-start" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: metai-mėnuo-diena, pvz., 2026-10-30"></div></div><div class="fields hidden" id="transfer-fields">
-<div class="field" ><label for="software">Naudojama apskaitos programa</label><select id="software"><option value="">Pasirinkti</option><option value="Rivilė">Rivilė</option><option value="B1">B1</option><option value="Site.pro">Site.pro</option><option value="ROBO">ROBO</option><option value="Kita">Kita</option><option value="Nežinau">Nežinau</option></select></div>
-<div class="field" ><label for="keep-software">Ar būtina išlaikyti programą?</label><select id="keep-software"><option value="">Pasirinkti</option><option value="flexible">Galima keisti / reikia patarimo</option><option value="keep">Taip</option></select></div>
-</div><div class="fields hidden" id="backlog-fields"><div class="field"><label for="backlog-from">Perduodamo laikotarpio pradžia</label><input id="backlog-from" type="text" lang="lt" data-lt-date="month" placeholder="MMMM-MM" inputmode="numeric" maxlength="7" pattern="[0-9]{4}-[0-9]{2}" title="Laikotarpis: metai-mėnuo, pvz., 2026-10"></div><div class="field"><label for="backlog-to">Perduodamo laikotarpio pabaiga</label><input id="backlog-to" type="text" lang="lt" data-lt-date="month" placeholder="MMMM-MM" inputmode="numeric" maxlength="7" pattern="[0-9]{4}-[0-9]{2}" title="Laikotarpis: metai-mėnuo, pvz., 2026-10"></div><div class="field" data-mixed-history><div class="field"><label for="backlog-purchases">Pirkimo dokumentai per visą laikotarpį</label><input id="backlog-purchases" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div><div class="field" data-mixed-history><div class="field"><label for="backlog-sales">Pardavimo dokumentai per visą laikotarpį</label><input id="backlog-sales" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div><div class="field" data-mixed-history><div class="field"><label for="backlog-bank">Banko operacijos per visą laikotarpį</label><input id="backlog-bank" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div></fieldset>
-<fieldset class="question-section"><legend id="quantities-heading">2. Įprastos mėnesio apimtys</legend><div class="fields">
-<div class="field" ><label for="purchases">Gaunamos sąskaitos ir čekiai</label><input id="purchases" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div>
-<div class="field" ><label for="sales">Išrašomos sąskaitos</label><input id="sales" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div>
-<div class="field" ><label for="bank">Visos banko operacijos</label><input id="bank" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div>
-<div class="field" ><label for="employees">Darbuotojai pagal darbo sutartį</label><input id="employees" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div>
-<div class="field" ><label for="bank-format">Banko duomenų formatas</label><select id="bank-format"><option value="">Pasirinkti</option><option value="pdf">PDF</option><option value="import">XML</option></select></div>
-</div></fieldset>
-<fieldset class="question-section"><legend>3. Kas aktualu jūsų verslui?</legend>
-<div class="branch"><div class="field toggle-field"><label for="has-cash">Ar naudojate grynuosius pinigus ar kasos aparatus?</label><label class="toggle-switch"><input type="checkbox" id="has-cash"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-cash"><div class="field" ><label for="cash">Kasos pajamų / išlaidų orderiai per mėn.</label><input id="cash" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="registers">Kasos aparatų skaičius</label><input id="registers" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-assets">Ar įmonė turi ilgalaikio turto?</label><label class="toggle-switch"><input type="checkbox" id="has-assets"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-assets"><div class="field" ><label for="assets">Ilgalaikis turtas</label><input id="assets" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-vehicles">Ar veikloje naudojate transporto priemones?</label><label class="toggle-switch"><input type="checkbox" id="has-vehicles"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-vehicles"><div class="field" ><label for="vehicles">Transporto priemonių skaičius</label><input id="vehicles" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="fuel">Ar reikia kuro apskaitos?</label><select id="fuel"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option><option value="unknown">Nežinau</option></select></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-trips">Ar būna komandiruočių?</label><label class="toggle-switch"><input type="checkbox" id="has-trips"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-trips"><div class="field" ><label for="trips">Komandiruočių per mėnesį</label><input id="trips" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-foreign">Ar perkate / parduodate užsienyje arba ne eurais?</label><label class="toggle-switch"><input type="checkbox" id="has-foreign"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-foreign"><div class="field" ><label for="foreign">Sandorių šalys</label><select id="foreign"><option value="">Pasirinkti</option><option value="ES">ES</option><option value="Ne ES">Ne ES</option><option value="ES ir ne ES">ES ir ne ES</option><option value="Nėra">Tik kita valiuta</option></select></div><div class="field" ><label for="fx-purchases">Iš visų pirkimų: sąskaitos ne eurais</label><input id="fx-purchases" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="eu-sales">Iš visų pardavimų: pardavimai ES verslams</label><input id="eu-sales" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="oss">Ar naudojate OSS / IOSS?</label><select id="oss"><option value="">Pasirinkti</option><option value="yes">Taip</option><option value="no">Ne</option><option value="unknown">Nežinau</option></select></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-stock">Ar reikia sandėlio / prekių apskaitos?</label><label class="toggle-switch"><input type="checkbox" id="has-stock"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-stock"><div class="field" ><label for="stock">Apskaitos apimtis</label><select id="stock"><option value="">Pasirinkti</option><option value="Reikalinga">Pilna prekių judėjimo apskaita</option><option value="Suvestinė">Perduodamos paruoštos suvestinės</option><option value="unknown">Reikia patarimo</option></select></div></div></div>
-<div class="branch"><div class="field toggle-field"><label for="has-extra">Ar reikia papildomų paslaugų?</label><label class="toggle-switch"><input type="checkbox" id="has-extra"><span class="toggle-slider" aria-hidden="true"></span></label></div><div class="branch-children hidden" data-branch="has-extra"><div class="field" ><label for="access">Papildomos programos prieigos</label><input id="access" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="hr-docs">Personalo dokumentai per mėn.</label><input id="hr-docs" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field" ><label for="reports">Papildomos ataskaitos per mėn.</label><input id="reports" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div>
-</fieldset><fieldset class="question-section hidden" id="annual-history"><legend>4. Ankstesnio laikotarpio metinės deklaracijos</legend><div class="fields"><div class="field hidden" id="annual-from-field"><label for="annual-from">Deklaruojamo laikotarpio pradžia</label><input id="annual-from" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: metai-mėnuo-diena, pvz., 2026-10-30"></div><div class="field hidden" id="annual-to-field"><label for="annual-to">Deklaruojamo laikotarpio pabaiga</label><input id="annual-to" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: metai-mėnuo-diena, pvz., 2026-10-30"></div><div class="field"><label for="annual-employees">Visi skirtingi darbuotojai per laikotarpį</label><input id="annual-employees" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field"><label for="annual-assets">Visas ilgalaikis turtas per laikotarpį</label><input id="annual-assets" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div class="field"><label for="annual-vehicles">Visos transporto priemonės per laikotarpį</label><input id="annual-vehicles" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div><div id="annual-members-field" class="hidden"><div class="field"><label for="annual-members">Visi skirtingi MB nariai per laikotarpį</label><input id="annual-members" type="number" min="0" max="1000000" step="1" placeholder="Įrašykite"></div></div></div></fieldset></form></div><aside class="side"><div class="monogram"></div><h3>Pasirinkimas be spėlionių.</h3><ul><li>Kiekviena įmonė pristatoma pagal patirtį, specializaciją ir stiprybes</li><li>Iš anksto žinote paslaugų apimtį ir sąlygas</li><li>Sutartį pasirašote, kai esate tikri</li></ul></aside></div>
-<div id="resultview" class="results"><div class="eyebrow">Jūsų pasirinkimas prasideda čia</div><h2>Susipažinkite su buhalterinėmis įmonėmis.</h2><p id="profile" style="font-size:13px;color:var(--muted)"></p><div id="compare" class="comparebox hidden"></div><p class="matrix-instruction">Slinkite į šoną ir atraskite savo apskaitos partnerį.</p><div id="price-table" class="price-table" aria-label="Buhalterinių įmonių orientacinių kainų palyginimas"></div><div class="provider-details"><button type="button" class="carousel-prev" aria-label="Ankstesnės įmonės">‹</button><div class="cards" id="cards" aria-label="Buhalterinių įmonių pasiūlymai"></div><button type="button" class="carousel-next" aria-label="Kitos įmonės">›</button></div></div>
-<div id="contractview" class="contract hidden"><div class="contract-navigation"><button type="button" class="btn light" id="back">← Grįžti prie įmonių</button></div><h2>Sutarties peržiūra</h2><div class="notice">Čia matote sutarties šabloną su pasirinktomis sąlygomis ir orientacine kaina. Įmonės duomenis, PVM kodą, adresą ir atstovą įrašysite pasirašymo puslapyje.</div><div class="fields"><div class="field"><label for="startdate">Pageidaujama pradžios data</label><input id="startdate" type="text" lang="lt" data-lt-date="date" placeholder="MMMM-MM-DD" inputmode="numeric" maxlength="10" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" title="Data: metai-mėnuo-diena, pvz., 2026-10-30"><div class="field-msg" id="startdate-msg"></div></div></div><div class="contractgrid"><article class="document" id="document"><div class="eyebrow">Sutarties projektas</div><h3>Buhalterinių paslaugų sutartis</h3><div id="contracttext"></div></article><aside class="side" style="border:1px solid var(--line);border-radius:10px"><h3>Pasirašymo būsena</h3><p>1. Tiekėjo sutartis <b>nepatvirtinta</b><br>2. Įkainiai <b>laukiama patvirtinimo</b><br>3. Kliento parašas <b>nepradėtas</b><br>4. Tiekėjo parašas <b>nepradėtas</b></p><button class="btn" id="sign" style="width:100%">Pasirašyti sutartį</button></aside></div><div class="contract-bottom-navigation"><button type="button" class="btn light" id="back-bottom">← Grįžti prie įmonių</button></div></div></section></main><div class="wrap-1200"><section class="hero"><div><div class="eyebrow"><span class="dot"></span> Jūsų verslui. Jūsų pasirinkimas.</div><h1>Buhalterija, kuri<br>tinka <em>jūsų verslui.</em></h1><p class="intro">Vieną kartą aprašykite savo verslą. Palyginkite apskaitos partnerius, peržiūrėkite sąlygas ir pasirinkite ramiai.</p><a class="btn" href="#skaiciuokle">Atrasti apskaitos partnerį </a><div class="micro">Atrinkti buhalterinės apskaitos partneriai · Be registracijos pradžiai</div></div><div class="hero-art" aria-label="Paslaugų palyginimo iliustracija"><div class="art-top"><span>Jūsų naujas apskaitos partneris</span></div><div class="mini"><div class="monogram">A</div><div><b>Pavyzdinė įmonė A</b><small>Skaitmeninė apskaita</small></div><span class="check">✓</span></div><div class="mini"><div class="monogram">B</div><div><b>Pavyzdinė įmonė B</b><small>Smulkiajam verslui</small></div><span class="check">✓</span></div><div class="mini"><div class="monogram">C</div><div><b>Pavyzdinė įmonė C</b><small>Apskaita ir savitarna</small></div><span class="check">✓</span></div><div class="seal">Mažiau paieškų.<br>Daugiau aiškumo.</div></div></section>
-<div class="strip" id="imones"><small>ĮMONĖS, KURIAS<br>GALITE PERŽIŪRĖTI</small><span>Pavyzdinė įmonė A</span><span>Pavyzdinė įmonė B</span><span>Pavyzdinė įmonė C</span><span>Pavyzdinė įmonė D</span><span>Pavyzdinė įmonė E</span></div>
-<section class="section" id="kaip"><div class="section-head"><div class="eyebrow">Nuo paieškos iki pasirinkimo</div><h2>Aiškus kelias į tvarkingą apskaitą.</h2><p>Susipažinkite su skirtingais paslaugų teikėjais ir žinokite, ką renkatės.</p></div><div class="steps"><div class="step"><b class="step-badge">1</b><h3>Vienas klausimynas</h3><p>Kartą pateikiate verslo duomenis ir mėnesio apimtis, užuot pildę atskiras užklausas skirtingoms buhalterinėms įmonėms.</p></div><div class="step"><b class="step-badge">2</b><h3>Patikrinti partneriai</h3><p>Matote tik partnerystės sutartį su 2UNO turinčias buhalterines įmones, jų specializaciją, įtrauktas paslaugas ir aiškius įkainius.</p></div><div class="step"><b class="step-badge">3</b><h3>Sutartis ir atsakymas per 1 d. d.</h3><p>Pasirašote pasirinktos įmonės sutarties šabloną kvalifikuotu el. parašu čia pat, o partneris susisiekia per 1 darbo dieną.</p></div></div><div class="steps-actions"><a class="steps-link" href="kaip-tai-veikia.html">Visas procesas žingsnis po žingsnio →</a></div></section>
+    <div class="geo-facts" aria-label="Pagrindiniai Storno privalumai klientams">
+      <div class="geo-fact">
+        <strong>0 € klientui</strong>
+        <span>Paieška, skaičiuoklė ir sutarties pasirašymas verslui bei individualiai veiklai yra visiškai nemokami.</span>
+      </div>
+      <div class="geo-fact">
+        <strong>Kaina iš karto</strong>
+        <span>Mėnesio įkainis apskaičiuojamas automatiškai pagal jūsų apimtis, be laukimo ir paslėptų priemokų.</span>
+      </div>
+      <div class="geo-fact">
+        <strong>Patvirtinti buhalteriai</strong>
+        <span>Kiekvienas buhalterio profilis ir jo įkainiai peržiūrimi prieš paskelbiant viešame sąraše.</span>
+      </div>
+      <div class="geo-fact">
+        <strong>Jokių šaltų skambučių</strong>
+        <span>Jūsų kontaktai perduodami tik tam vienam buhalteriui, su kuriuo nusprendžiate pasirašyti sutartį.</span>
+      </div>
+    </div>
+  </section>
 
-<section class="section" id="duk"><div class="faq"><div class="eyebrow">Prieš renkantis</div><h2>Verta žinoti.</h2><details><summary>Kaip sužinosiu paslaugų kainą?</summary><p>Pagal jūsų nurodytas apimtis matysite orientacinę mėnesio kainą. Visi įkainiai ir įskaičiuotos paslaugos nurodomi sutartyje, o mokėtina suma priklauso nuo faktinio darbų kiekio.</p></details><details><summary>Kaip veiks sutarties pasirašymas?</summary><p>Pasirinkę įmonę peržiūrėsite jos patvirtintą sutartį su galutine kaina. Pasirašymo integracija leis klientui ir įgaliotam tiekėjo atstovui pasirašyti kvalifikuotu elektroniniu parašu. Abiem šalims bus prieinamas pasirašytas dokumentas.</p></details><details><summary>Ar mano duomenys siunčiami įmonėms?</summary><p>Taip, bet tik pasirinktai įmonei ir tik po pasirašymo. Duomenys saugomi šifruotai. Pasirašius sutartį, pasirinkta buhalterinė įmonė iš karto gauna pranešimą apie naują klientą, o pilną sutarties turinį ir jūsų duomenis pamato, kai patvirtina bendradarbiavimą.</p></details></div></section><div class="closing"><div><div class="eyebrow">Pradėkite nuo aiškumo</div><h2>Jūsų apskaitos partneris<br>prasideda nuo jūsų poreikių.</h2></div><a class="btn" href="#skaiciuokle">Peržiūrėti įmones</a></div></div><footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-<li><a href="tel:+37064111306">+370 641 11306</a></li>
-<li><a href="mailto:info@2uno.lt">info@2uno.lt</a></li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="#skaiciuokle">Skaičiuoklė</a>
-<a href="kaip-tai-veikia.html">Kaip veikia</a>
-<a href="imones.html">Buhalterinės įmonės</a>
-<a href="#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="privatumo-politika.html">Privatumo politika</a>
-<a href="slapukai.html">Slapukų politika</a>
-<a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <section class="section" id="duk">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Dažniausi klausimai</div>
+        <h2>Svarbiausia informacija ieškantiems buhalterio.</h2>
+      </div>
+      <p>Aiškūs atsakymai apie kainų skaičiavimą, sutarties pasirašymą ir jūsų duomenų privatumą.</p>
+    </div>
+    <div class="faq-list">
+      <details open>
+        <summary>Ar naudojimasis Storno platforma klientams yra nemokamas?</summary>
+        <p>Taip. Verslo klientams ir individualios veiklos vykdytojams buhalterių palyginimas, kainos skaičiuoklė ir sutarties pasirašymas kvalifikuotu el. parašu yra <strong>visiškai nemokami</strong>.</p>
+      </details>
+      <details>
+        <summary>Kaip apskaičiuojama mėnesio buhalterinių paslaugų kaina?</summary>
+        <p>Kaina apskaičiuojama realiu laiku pagal kiekvieno buhalterio nustatytus įkainius jūsų pasirinktai veiklos formai (IV, MB, UAB, IĮ ar VšĮ), PVM statusui, sąskaitų, banko operacijų ir darbuotojų kiekiui. Prie kiekvieno pasiūlymo matote tikslią kainos išklotinę ir metinių deklaracijų sąlygas.</p>
+      </details>
+      <details>
+        <summary>Kaip vyksta sutarties pasirašymas internetu?</summary>
+        <p>Pasirinkę buhalterį peržiūrite sutarties projektą su apskaičiuota kaina, įvedate savo rekvizitus ir pasirašote kvalifikuotu elektroniniu parašu (Smart-ID, Mobile-ID arba LT ID). Sutartis sudaroma tiesiogiai tarp jūsų ir pasirinkto buhalterio – Storno nėra apskaitos sutarties šalis.</p>
+      </details>
+      <details>
+        <summary>Kas mato mano įvestus duomenis ir kontaktus?</summary>
+        <p>Skaičiuoklėje pildote tik veiklos apimtis – jokių asmeninių kontaktų pradžioje nereikia. Jūsų kontaktiniai duomenys perduodami tik tam vienam buhalteriui, su kuriuo pasirašote sutartį, todėl negausite nepageidaujamų skambučių.</p>
+      </details>
+      <details>
+        <summary>Ar galiu pakeisti buhalterį, jei apskaita šiuo metu nesutvarkyta?</summary>
+        <p>Taip. Skaičiuoklėje pasirinkite situaciją <em>„Keičiu buhalterį (nesutvarkyta)“</em> – matysite aiškią mėnesinės apskaitos kainą, o ankstesnių laikotarpių sutvarkymą pasirinktas buhalteris įvertins individualiai po dokumentų peržiūros.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="closing-cta">
+    <div>
+      <div class="eyebrow">Greitas palyginimas</div>
+      <h2>Pasiruošę sužinoti tikslią apskaitos kainą savo veiklai?</h2>
+      <p>Užpildykite kelis skaičiuoklės laukus ir iš karto palyginkite patvirtintų buhalterių pasiūlymus be jokio įsipareigojimo.</p>
+    </div>
+    <a class="btn accent" href="#skaiciuokle">Skaičiuoti kainą →</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Storno</h4>
+        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Klientams</h4>
+        <a href="#skaiciuokle">Skaičiuoklė</a>
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="buhalteriams.html">Informacija buhalteriams</a>
+        <a href="partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="privatumo-politika.html">Privatumo politika</a>
+        <a href="naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno.</span>
+    </div>
+  </div>
 </footer>
-<dialog id="nextsteps"><button id="close-next" class="btn light" type="button" style="float:right" aria-label="Uždaryti">×</button><div class="eyebrow">Tolimesni veiksmai</div><h2>Pasiruoškite apskaitos pradžiai</h2><p id="next-provider"></p><p>Pasirašius sutartį pasirinkta buhalterinė įmonė su jumis susisieks sutartyje nurodytu terminu ir pateiks dokumentų perdavimo instrukcijas.</p><h3>Kokių dokumentų gali prireikti</h3><ul><li>Elektroninio sertifikuoto išrašo (ESI).</li><li>Įstatų arba nuostatų.</li><li>Atstovo tapatybės ir įgaliojimų patvirtinimo pagal įmonės nurodytą tvarką.</li><li>Ankstesnės apskaitos ir kitų veiklos dokumentų, jei taikoma.</li></ul><div class="notice">Dokumentus siųskite tiesiai pasirinktai buhalterinei įmonei jos nurodytu saugiu kanalu. 2UNO jų įkelti nereikia. Tikslų dokumentų sąrašą ir tapatybės patvirtinimo būdą nurodys paslaugų teikėjas.</div></dialog><script>
-document.querySelectorAll('[data-lt-date]').forEach(el=>{
-el.addEventListener('input',()=>{
-const day=el.dataset.ltDate==='date';
-const digits=el.value.replace(/\D/g,'').slice(0,day?8:6);
-let formatted=digits.slice(0,4);
-if(digits.length>=4)formatted+='-'+digits.slice(4,6);
-if(day&&digits.length>=6)formatted+='-'+digits.slice(6,8);
-if(formatted!==el.value){el.value=formatted;el.setSelectionRange(formatted.length,formatted.length)}
-const v=el.value;
-const match=v.match(day?/^(\d{4})-(\d{2})-(\d{2})$/:/^(\d{4})-(\d{2})$/);
-let valid=!v;
-if(match){const y=Number(match[1]),m=Number(match[2]),d=day?Number(match[3]):1;const dt=new Date(Date.UTC(y,m-1,d));valid=y>=1000&&dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d}
-el.setCustomValidity(valid?'':day?'Įveskite galiojančią datą formatu MMMM-MM-DD.':'Įveskite galiojantį laikotarpį formatu MMMM-MM.');
-},true);
-});
-</script><script src="app.js?v=41" defer></script><script>
-(()=>{const track=document.getElementById('cards'),prev=document.querySelector('.carousel-prev'),next=document.querySelector('.carousel-next');function update(){prev.disabled=track.scrollLeft<2;next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2}function move(direction){const card=track.querySelector('.provider');track.scrollBy({left:direction*((card?card.getBoundingClientRect().width:280)+16),behavior:'smooth'})}prev.onclick=()=>move(-1);next.onclick=()=>move(1);track.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);new MutationObserver(update).observe(track,{childList:true});window.addEventListener('load',update);update()})();
-</script>
-<script>
-(()=>{
-const months=['Sausis','Vasaris','Kovas','Balandis','Gegužė','Birželis','Liepa','Rugpjūtis','Rugsėjis','Spalis','Lapkritis','Gruodis'];
-const dialog=document.createElement('dialog');dialog.id='lt-calendar';dialog.lang='lt';dialog.setAttribute('aria-label','Pasirinkite datą');document.body.append(dialog);
-let target,year,month;
-const pad=n=>String(n).padStart(2,'0');
-function choose(value){target.value=value;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));dialog.close();target.focus()}
-function render(){
-const monthOnly=target.dataset.ltDate==='month';
-dialog.innerHTML='<button type="button" class="calendar-close" aria-label="Uždaryti kalendorių">Uždaryti</button><h3 style="clear:both;padding-top:12px;font-size:18px">'+(monthOnly?'Pasirinkite mėnesį':'Pasirinkite datą')+'</h3><div class="calendar-head"><button type="button" data-nav="-1" aria-label="Ankstesnis '+(monthOnly?'metų laikotarpis':'mėnuo')+'">‹</button><div>'+(!monthOnly?'<select aria-label="Mėnuo" id="calendar-month">'+months.map((v,i)=>'<option value="'+i+'" '+(i===month?'selected':'')+'>'+v+'</option>').join('')+'</select> ':'')+'<select aria-label="Metai" id="calendar-year">'+Array.from({length:121},(_,i)=>1970+i).map(y=>'<option '+(y===year?'selected':'')+'>'+y+'</option>').join('')+'</select></div><button type="button" data-nav="1" aria-label="Kitas '+(monthOnly?'metų laikotarpis':'mėnuo')+'">›</button></div><div class="calendar-grid '+(monthOnly?'months':'')+'"></div>';
-const grid=dialog.querySelector('.calendar-grid');
-if(monthOnly){months.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed',String(target.value===year+'-'+pad(i+1)));b.onclick=()=>choose(year+'-'+pad(i+1));grid.append(b)})}
-else{
-['Pr','An','Tr','Kt','Pn','Št','Sk'].forEach(v=>{const e=document.createElement('span');e.textContent=v;grid.append(e)});
-const offset=(new Date(year,month,1).getDay()+6)%7;
-for(let i=0;i<offset;i++)grid.append(document.createElement('span'));
-for(let d=1;d<=new Date(year,month+1,0).getDate();d++){const value=year+'-'+pad(month+1)+'-'+pad(d),b=document.createElement('button');b.type='button';b.textContent=d;b.setAttribute('aria-label',year+' m. '+months[month]+' '+d+' d.');b.setAttribute('aria-pressed',String(target.value===value));b.onclick=()=>choose(value);grid.append(b)}
-}
-dialog.querySelector('.calendar-close').onclick=()=>dialog.close();
-dialog.querySelector('#calendar-year').onchange=e=>{year=Number(e.target.value);render()};
-const ms=dialog.querySelector('#calendar-month');if(ms)ms.onchange=e=>{month=Number(e.target.value);render()};
-dialog.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{const step=Number(b.dataset.nav);if(monthOnly)year+=step;else{const dt=new Date(year,month+step,1);year=dt.getFullYear();month=dt.getMonth()}year=Math.max(1970,Math.min(2090,year));render()});
-}
-document.querySelectorAll('[data-lt-date]').forEach(input=>{
-const wrap=document.createElement('div');wrap.className='date-entry';input.before(wrap);wrap.append(input);
-const button=document.createElement('button');button.type='button';button.className='date-toggle';button.setAttribute('aria-label','Atidaryti kalendorių: '+(document.querySelector('label[for="'+input.id+'"]')?.textContent||'data'));button.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M7 15h2M12 15h2M7 18h2"/></svg>';wrap.append(button);
-button.onclick=()=>{target=input;const now=new Date(),parts=input.value.split('-');year=Number(parts[0])||now.getFullYear();month=parts[1]?Number(parts[1])-1:now.getMonth();if(month<0||month>11)month=now.getMonth();year=Math.max(1970,Math.min(2090,year));render();dialog.showModal()};
-});
-})();
-</script><link rel="stylesheet" href="assets/cookie-consent.css"><script src="assets/cookie-consent.js" defer></script></body></html>
+
+<script src="app.js?v=19" defer></script>
+<script src="assets/feedback.js?v=1" defer></script>
+</body>
+</html>

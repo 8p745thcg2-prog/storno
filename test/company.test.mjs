@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { lookupCompany } from '../functions/_lib/company.js';
 
-const shard = gzipSync('121215433\tKita, AB\tKur nors\t320\n121215434\tTelia Lietuva, AB\tLvivo g. 25, Vilnius\t320\n');
+const shard = '121215433\tKita, AB\tKur nors\t320\n121215434\tTelia Lietuva, AB\tLvivo g. 25, Vilnius\t320\n';
 let calls = [];
 const mock = (map) => async (url) => {
   const u = String(url); calls.push(u);
@@ -11,7 +11,7 @@ const mock = (map) => async (url) => {
 };
 
 // 1. Randama vietiniame žinyne – su adresu, be lėto API
-globalThis.fetch = mock([['/data/jar/12121.tsv.gz', () => new Response(shard)], ['/data/jar/meta.json', JSON.stringify({ forms: { 320: 'Akcinė bendrovė' } })]]);
+globalThis.fetch = mock([['/data/jar/1212.tsv', () => new Response(shard)], ['/data/jar/meta.json', JSON.stringify({ forms: { 320: 'Akcinė bendrovė' } })]]);
 let r = await lookupCompany('121215434');
 assert.equal(r.found, true); assert.equal(r.name, 'Telia Lietuva, AB'); assert.equal(r.address, 'Lvivo g. 25, Vilnius');
 assert.equal(r.legalFormShort, 'AB'); assert.equal(r.legalForm, 'Akcinė bendrovė');

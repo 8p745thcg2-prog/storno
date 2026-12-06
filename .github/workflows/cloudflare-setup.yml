@@ -1,0 +1,42 @@
+name: Cloudflare Setup & Preview Deploy
+
+on:
+  push:
+    branches:
+      - work-dev
+      - dev
+  workflow_dispatch:
+
+jobs:
+  setup-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Provision isolated Storno Cloudflare resources (dev & prod)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STORNO_TEST_PASSWORD: ${{ secrets.STORNO_TEST_PASSWORD }}
+        run: node scripts/setup-cloudflare.mjs
+
+      - name: Deploy preview to Cloudflare Pages (bound ONLY to storno-db-dev)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          BRANCH="${GITHUB_REF_NAME:-work-dev}"
+          if [ "$BRANCH" = "main" ]; then
+            echo "Refusing to deploy main from preview workflow"
+            exit 1
+          fi
+          npx --yes wrangler@3 pages deploy . --project-name=storno --branch="$BRANCH"

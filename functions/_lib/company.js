@@ -5,7 +5,7 @@
 
 const JAR = 'https://get.data.gov.lt/datasets/gov/rc/jar';
 // Registrų centro žinynas (žr. .github/workflows/jar-sync.yml); data šaka, data/jar/*.tsv.
-const REGISTER = 'https://raw.githubusercontent.com/8p745thcg2-prog/2uno/data/jar';
+const REGISTER = 'https://raw.githubusercontent.com/8p745thcg2-prog/storno/data/jar';
 const VIES = 'https://ec.europa.eu/taxation_customs/vies/rest-api/ms/LT/vat/';
 const TIMEOUT_MS = 6000;
 

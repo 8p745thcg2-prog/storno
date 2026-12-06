@@ -1,45 +1,63 @@
 (async () => {
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let providers = [];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let providers = null;
   try {
-    const res = await fetch('data/providers.json');
-    providers = await res.json();
-  } catch (e) {
-    document.getElementById('companies').innerHTML = '<p>Įmonių sąrašo nepavyko įkelti. Pabandykite perkrauti puslapį.</p>';
-    return;
+    const res = await fetch('/api/providers');
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.providers)) providers = data.providers;
+    }
+  } catch {}
+  if (providers === null) {
+    try {
+      const res2 = await fetch('data/providers.json');
+      providers = await res2.json();
+    } catch {
+      document.getElementById('companies').innerHTML = '<p>Buhalterių sąrašo nepavyko įkelti. Pabandykite perkrauti puslapį.</p>';
+      return;
+    }
   }
 
   const jump = document.getElementById('jumplist');
   const list = document.getElementById('companies');
 
-  jump.innerHTML = providers.map((p) => `<a href="#imone-${esc(p.slug)}">${esc(p.name)}</a>`).join('');
+  if (!providers.length) {
+    if (jump) jump.innerHTML = '';
+    list.innerHTML = '<div class="card"><h2>Netrukus čia pasirodys patvirtinti Storno buhalteriai</h2><p>Šiuo metu tvirtiname pirmuosius buhalterius ir buhalterines įmones. Esate buhalteris? Prisijunkite be mėnesinio abonemento.</p><a class="btn accent" href="buhalteriams.html" style="margin-top:12px">Registruotis buhalteriams →</a></div>';
+    return;
+  }
+
+  jump.innerHTML = providers.map((p) => `<a href="#buhalteris-${esc(p.slug)}">${esc(p.name)}</a>`).join('');
 
   list.innerHTML = providers.map((p) => {
-    const ratingStr = p.rating.toFixed(1).replace('.', ',');
-    const featuresHtml = p.features.map((f) => `<li>${esc(f)}</li>`).join('');
+    const ratingStr = Number(p.rating || 5).toFixed(1).replace('.', ',');
+    const featuresHtml = (p.features || []).map((f) => `<li>${esc(f)}</li>`).join('');
     const softwareStr = Array.isArray(p.software) && p.software.length ? p.software.join(', ') : '';
-    const pricingSummary = p.pricing
-      ? `Nuo ${p.pricing.base} € / mėn. · ${p.pricing.annual && p.pricing.annual.included ? 'metinės įskaičiuotos' : 'metinės skaičiuojamos atskirai'}`
-      : '';
-    const metaItems = [];
-    if (softwareStr) metaItems.push(`<span><small>Programos</small><b>${esc(softwareStr)}</b></span>`);
-    if (pricingSummary) metaItems.push(`<span><small>Kainodara</small><b>${esc(pricingSummary)}</b></span>`);
-    const metaHtml = metaItems.length ? `<div class="company-meta">${metaItems.join('')}</div>` : '';
-    return `<article class="company" id="imone-${esc(p.slug)}">
-<div class="company-head">
-<div class="company-id">
-<div class="monogram">${esc(p.mark)}</div>
-<div class="company-title">
-<div class="company-name-row"><h2>${esc(p.name)}</h2><span class="tag">${esc(p.tag)}</span></div>
-<div class="stats"><span><span class="star">★</span> <b>${ratingStr}</b> · ${p.reviews} atsiliepimai</span><span>Pasirinko <b>${p.clients}</b> klientai</span></div>
-</div>
-</div>
-</div>
-<p class="desc">${esc(p.desc)}</p>
-<ul class="features">${featuresHtml}</ul>
-${metaHtml}
-<div class="company-actions"><a class="btn" href="index.html#skaiciuokle">Gauti orientacinę kainą</a><a class="btn light" href="imone/${esc(p.slug)}">Plačiau apie šią įmonę →</a></div>
-</article>`;
+    const bf = (p.pricing && p.pricing.baseByForm) || {};
+    const pricingSummary = `IV nuo ${bf.iv_no_vat ?? 40} € · MB nuo ${bf.mb_no_vat ?? 90} € / mėn.`;
+    return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
+      <div class="providerhead">
+        <div class="monogram">${esc(p.mark)}</div>
+        <div>
+          <h2>${esc(p.name)}</h2>
+          <div class="provider-badges" style="margin-top:6px">
+            ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
+            <span class="tag">${esc(p.tag)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="review-stats"><span class="star" aria-hidden="true">★</span> <strong>${ratingStr}</strong> · ${p.reviews || 0} atsiliepimai · Pasirinko ${p.clients || 0} klientai</div>
+      <p>${esc(p.desc)}</p>
+      <ul class="pm-features" style="margin:0">${featuresHtml}</ul>
+      <div class="company-meta">
+        ${softwareStr ? `<div><small>Programos</small><b>${esc(softwareStr)}</b></div>` : ''}
+        <div><small>Orientacinė kainodara</small><b>${esc(pricingSummary)}</b></div>
+      </div>
+      <div class="company-actions">
+        <a class="btn" href="index.html#skaiciuokle">Skaičiuoti kainą</a>
+        <a class="btn light" href="imone/${esc(p.slug)}">Plačiau apie teikėją →</a>
+      </div>
+    </article>`;
   }).join('');
 
   const ld = document.createElement('script');
@@ -47,7 +65,7 @@ ${metaHtml}
   ld.textContent = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Buhalterinės įmonės 2uno platformoje',
+    name: 'Buhalteriai ir buhalterinės įmonės Storno platformoje',
     itemListElement: providers.map((p, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -56,7 +74,6 @@ ${metaHtml}
         name: p.name,
         description: p.desc,
         areaServed: 'LT',
-        aggregateRating: { '@type': 'AggregateRating', ratingValue: String(p.rating), reviewCount: String(p.reviews) },
       },
     })),
   });

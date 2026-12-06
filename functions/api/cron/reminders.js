@@ -5,7 +5,7 @@ import {
 } from '../../_lib/mail.js';
 
 const WINDOW_HOURS = 2;
-const DEFAULT_ADMIN = 'viktorija@2uno.lt';
+const DEFAULT_ADMIN = 'info@storno.lt';
 
 function parse(s) {
   try { return JSON.parse(s || '{}'); } catch { return {}; }

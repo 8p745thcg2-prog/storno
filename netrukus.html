@@ -2,146 +2,64 @@
 <html lang="lt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
-<meta name="theme-color" content="#f4f7fc">
-<title>2UNO | Netrukus</title>
-<meta name="description" content="2uno.lt – buhalterinių paslaugų palyginimas ir sutarties sudarymas internetu. Platforma kuriama – palikite el. paštą ir pranešime, kai pradės veikti.">
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<script src="assets/netrukus.js" defer></script>
-<style>
-:root{--ink:#0b2569;--muted:#607089;--line:#e1e8f2;--accent:#38b3b3;--lime:#d8f1f1}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#f5f8fc;color:var(--ink);overflow-x:hidden}
-button,input{font:inherit}
-.hidden{display:none!important}
-/* Fonas: išblurinta palyginimo lentelė */
-.backdrop{position:fixed;inset:0;padding:96px 24px 24px;filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;overflow:hidden}
-.backdrop table{width:min(1100px,100%);margin:0 auto;border-collapse:separate;border-spacing:0 12px}
-.backdrop td{background:#fff;padding:22px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
-.backdrop td:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px;font-weight:650}
-.backdrop td:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}
-.mark{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#eaf7f7;color:#1c7e83;margin-right:12px;font-weight:700}
-.price{font-size:20px;font-weight:700}
-.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#eaf7f7;color:#1c7e83;font-size:12px;font-weight:600}
-.btn-fake{display:inline-block;padding:10px 16px;border-radius:9px;background:var(--ink);color:#fff;font-size:13px}
-header{position:relative;z-index:2;height:64px;display:flex;align-items:center;padding:0 max(24px,calc((100vw - 1100px)/2));background:#fff;border-bottom:1px solid var(--line)}
-header img{height:42px;width:auto;object-fit:contain}
-/* Kortelė */
-main{position:relative;z-index:2;display:grid;place-items:center;padding:24px 16px 48px;min-height:calc(100vh - 64px)}
-.card{width:min(520px,100%);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px rgba(11,37,105,.12);padding:34px 32px}
-.card h1{font-size:var(--text-h2);margin:10px 0 12px}
-.lead{margin:0 0 22px}
-ul.points{margin:0 0 24px;padding:0;list-style:none}
-ul.points li{padding-left:26px;position:relative;margin:7px 0;font-size:14.5px;color:#42526b}
-ul.points li::before{content:"";position:absolute;left:4px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-label.field{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:7px}
-input[type=email]{width:100%;height:48px;padding:0 14px;border:1px solid #cfdbe9;background:#f9fafc;border-radius:10px;color:var(--ink);font-size:15px}
-input[type=email]:focus{outline:3px solid rgba(56,179,179,.35);outline-offset:2px;background:#fff}
-.consent{display:flex;gap:10px;align-items:flex-start;margin:14px 0 4px;font-size:13px;color:var(--muted)}
-.consent input{margin-top:3px;width:17px;height:17px;flex:none}
-.consent a{color:#1c7e83}
-.cf-turnstile{margin-top:14px;min-height:65px}
-button.primary{width:100%;height:50px;margin-top:12px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
-button.primary:hover{background:#14358a}
-button.primary:disabled{opacity:.6;cursor:default}
-.msg{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14px}
-.msg.ok{background:#eaf7f7;color:#1c7e83}
-.msg.err{background:#fdf0f0;color:#9b2c2c}
-.foot{margin-top:18px;font-size:12px;color:var(--muted)}
-.foot a{color:#1c7e83}
-@media (max-width:560px){.card{padding:26px 20px;border-radius:16px}.backdrop{padding-top:80px}}
-
-</style>
-<link rel="stylesheet" href="assets/typography.css?v=67">
-<link rel="canonical" href="https://2uno.lt/netrukus.html">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storno | Netrukus</title>
+<meta name="description" content="Storno (storno.lt) – buhalterinių paslaugų palyginimas ir sutarties sudarymas internetu. Palikite el. paštą ir pranešime apie naujoves.">
+<link rel="canonical" href="https://storno.lt/netrukus.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="lt_LT">
-<meta property="og:site_name" content="2UNO">
-<meta property="og:title" content="2uno.lt – Buhalterio paieška be skambučių ir derybų">
-<meta property="og:description" content="2uno.lt – buhalterinių paslaugų palyginimas ir sutarties sudarymas internetu.">
-<meta property="og:url" content="https://2uno.lt/netrukus.html">
+<meta property="og:site_name" content="Storno">
+<meta property="og:title" content="Storno – buhalterių palyginimas be skambučių ir derybų">
+<meta property="og:description" content="Storno – buhalterinių paslaugų palyginimo ir nuotolinio pasirašymo platforma Lietuvos verslui.">
+<meta property="og:url" content="https://storno.lt/netrukus.html">
+<link rel="stylesheet" href="assets/typography.css?v=1">
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true">
-  <table>
-    <tr><td><span class="mark">A</span>Apskaitos partneris A</td><td><span class="pill">Smulkiajam verslui</span></td><td>Rivilė, B1</td><td>Atsakymas per 1 d. d.</td><td class="price">95 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-    <tr><td><span class="mark">B</span>Apskaitos partneris B</td><td><span class="pill">E. prekybai</span></td><td>B1, Site.pro</td><td>Asmeninis buhalteris</td><td class="price">110 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-    <tr><td><span class="mark">C</span>Apskaitos partneris C</td><td><span class="pill">Naujoms įmonėms</span></td><td>Rivilė</td><td>Perėmimas nemokamai</td><td class="price">79 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-    <tr><td><span class="mark">D</span>Apskaitos partneris D</td><td><span class="pill">Paslaugų įmonėms</span></td><td>ROBO, B1</td><td>Konsultacijos įskaičiuotos</td><td class="price">125 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-    <tr><td><span class="mark">E</span>Apskaitos partneris E</td><td><span class="pill">MB ir IĮ</span></td><td>B1</td><td>Viskas vienoje sistemoje</td><td class="price">69 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-    <tr><td><span class="mark">F</span>Apskaitos partneris F</td><td><span class="pill">Gamybai</span></td><td>Rivilė, B1</td><td>Sandėlio apskaita</td><td class="price">140 € / mėn.</td><td><span class="btn-fake">Pasirinkti</span></td></tr>
-  </table>
-</div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+  </div>
+</header>
 
-<header><img src="assets/2uno-logo.png" alt="2UNO.lt"></header>
-
-<main>
-  <section class="card" id="signup">
-    <div class="eyebrow">Netrukus</div>
-    <h1>Buhalterio paieška be skambučių ir derybų</h1>
-    <p class="lead">Kuriame 2uno.lt – platformą, kurioje verslas palygins atrinktų buhalterinių įmonių pasiūlymus ir sudarys sutartį internetu.</p>
-    <ul class="points">
-      <li>Kainos pagal jūsų veiklą, ne „nuo“</li>
-      <li>Kelios patikrintos įmonės vienoje vietoje</li>
-      <li>Sutartis pasirašoma el. parašu per kelias minutes</li>
-    </ul>
-    <form id="wl-form" novalidate>
-      <label class="field" for="wl-email">Jūsų el. paštas</label>
-      <input id="wl-email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="vardas@imone.lt">
-      <label class="consent"><input id="wl-consent" type="checkbox" required><span>Sutinku gauti vieną pranešimą, kai 2uno.lt pradės veikti. Adresą naudosime tik tam. <a href="privatumo-politika.html">Privatumo politika</a></span></label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAF_LsLYphbN-n8UU" data-language="lt"></div>
-      <button class="primary" type="submit" id="wl-submit">Pranešti man, kai veiks</button>
-      <div id="wl-msg" class="msg hidden" role="status" aria-live="polite"></div>
+<main class="portal-main">
+  <div id="signup" class="card portal-login">
+    <div class="eyebrow">Storno naujienos</div>
+    <h1 style="margin-bottom:8px">Buhalterio paieška be skambučių ir derybų</h1>
+    <p class="lead" style="margin-bottom:18px">Palikite el. paštą ir pranešime apie Storno naujoves ir naujus buhalterius platformoje.</p>
+    <form id="wl-form">
+      <div class="field">
+        <label for="wl-email">El. paštas</label>
+        <input id="wl-email" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
+      </div>
+      <label class="checkbox-row" style="margin-top:12px">
+        <input id="wl-consent" type="checkbox" required>
+        <span>Sutinku gauti pranešimą apie Storno. <a href="privatumo-politika.html" style="text-decoration:underline">Privatumo politika</a></span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
+      <button type="submit" class="btn accent full" id="wl-btn">Praneškite man</button>
     </form>
-    <p class="foot">Esate buhalterinė įmonė? Rašykite <a href="mailto:info@2uno.lt">info@2uno.lt</a></p>
-  </section>
+    <div class="msg" id="wl-msg"></div>
+    <p class="field-hint" style="margin-top:16px">Esate buhalteris ar buhalterinė įmonė? <a href="buhalteriams.html" style="text-decoration:underline;font-weight:600">Registruokitės čia</a> arba rašykite <a href="mailto:info@storno.lt" style="text-decoration:underline">info@storno.lt</a>.</p>
+  </div>
 
-  <section class="card hidden" id="confirm">
-    <div class="eyebrow">El. pašto patvirtinimas</div>
-    <h1>Patvirtinkite el. paštą</h1>
-    <p class="lead">Paspauskite mygtuką ir pranešime, kai 2uno.lt pradės veikti.</p>
-    <button class="primary" type="button" id="cf-btn">Patvirtinti</button>
-    <div id="cf-msg" class="msg hidden" role="status" aria-live="polite"></div>
-  </section>
+  <div id="confirm" class="card portal-login" hidden>
+    <h1 style="margin-bottom:8px">Patvirtinkite el. paštą</h1>
+    <p class="lead" style="margin-bottom:16px">Paspauskite mygtuką žemiau, kad patvirtintumėte el. pašto adresą Storno pranešimams.</p>
+    <button type="button" class="btn accent full" id="cf-btn">Patvirtinti el. paštą</button>
+    <div class="msg" id="cf-msg"></div>
+  </div>
 </main>
+
 <footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-<li><a href="tel:+37064111306">+370 641 11306</a></li>
-<li><a href="mailto:info@2uno.lt">info@2uno.lt</a></li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="index.html#skaiciuokle">Skaičiuoklė</a>
-<a href="kaip-tai-veikia.html">Kaip veikia</a>
-<a href="imones.html">Buhalterinės įmonės</a>
-<a href="index.html#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="privatumo-politika.html">Privatumo politika</a>
-<a href="slapukai.html">Slapukų politika</a>
-<a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno · info@storno.lt · +370 641 11306</span>
+    </div>
+  </div>
 </footer>
-<link rel="stylesheet" href="assets/cookie-consent.css"><script src="assets/cookie-consent.js" defer></script></body>
+<script src="assets/netrukus.js" defer></script>
+</body>
 </html>

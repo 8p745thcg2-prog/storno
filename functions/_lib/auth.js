@@ -1,8 +1,9 @@
-// Partnerių prisijungimas vienkartiniu el. pašto kodu ir sesijos.
-import { sha256Hex, b64encode, safeEqual } from './crypto.js';
+// Buhalterių registracija ir prisijungimas vienkartiniu 6 skaitmenų kodu per Resend.
+// Sesijos veikia tik per Authorization: Bearer <token> (slapukai nenaudojami).
+import { sha256Hex, b64encode, safeEqual, randomId } from './crypto.js';
+import { defaultPricing } from './pricing.js';
 
-export const SESSION_COOKIE = '__Host-2uno_s';
-const SESSION_HOURS = 12;
+const SESSION_HOURS = 24 * 30; // buhalterio sesija – 30 dienų
 const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -14,11 +15,19 @@ export function normEmail(e) {
 }
 
 async function codeHash(env, email, code) {
-  return sha256Hex(enc.encode(`login:${email}:${code}:${env.MASTER_KEY || ''}`));
+  return sha256Hex(enc.encode(`storno-login:${email}:${code}:${env.MASTER_KEY || ''}`));
 }
 
 const nowIso = () => new Date().toISOString();
 const plus = (min) => new Date(Date.now() + min * 60e3).toISOString();
+
+// Nuskaito Bearer žetoną iš Authorization antraštės (slapukai nenaudojami).
+export function readBearerToken(request) {
+  const h = request.headers.get('Authorization') || '';
+  if (!h.startsWith('Bearer ')) return null;
+  const token = h.slice(7).trim();
+  return /^[A-Za-z0-9_-]{40,64}$/.test(token) ? token : null;
+}
 
 // Nesėkmingi bandymai per paskutines 24 val. (skaičiuojami iš nekeičiamo žurnalo),
 // neįskaitant tų, kurie buvo prieš administratorės atrakinimą.
@@ -31,16 +40,94 @@ export async function failsLastDay(env, actorType, actorId) {
   return (r && r.n) || 0;
 }
 
-// Administratorė atrakina partnerio darbuotojo prisijungimą.
+// Administratorė atrakina buhalterio paskyros prisijungimą.
 export async function unlockPartnerUser(env, userId, adminId) {
   await env.DB.batch([
     env.DB.prepare('UPDATE partner_users SET failed_logins = 0, locked_until = NULL WHERE id = ?').bind(userId),
     env.DB.prepare("INSERT INTO audit_log (actor_type, actor_id, action, object_type, object_id) VALUES ('admin', ?, 'login_unlocked', 'partner_user', ?)").bind(adminId, userId),
   ]);
 }
-export const DAY_LOCK_MSG = 'Per daug nesėkmingų bandymų. Pabandykite po 24 val. arba rašykite info@2uno.lt.';
 
-// Sukuria kodą. Grąžina { code } arba { error } (kodas grąžinamas tik tam, kad jį būtų galima išsiųsti).
+export const DAY_LOCK_MSG = 'Per daug nesėkmingų bandymų. Pabandykite po 24 val. arba rašykite info@storno.lt.';
+export const STORNO_TERMS_VERSION = '2026-12-02';
+
+// Savarankiška naujo buhalterio / buhalterinės įmonės registracija ir 6 skaitmenų kodo sukūrimas.
+export async function registerPartnerAccount(env, input) {
+  const email = normEmail(input && input.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Įveskite galiojantį el. pašto adresą', status: 400 };
+  const name = String((input && input.name) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+  if (!name) return { error: 'Įveskite buhalterio ar įmonės pavadinimą', status: 400 };
+
+  const existing = await env.DB.prepare('SELECT id, partner_id FROM partner_users WHERE email = ?').bind(email).first();
+  if (existing) {
+    // Jei paskyra jau egzistuoja, tiesiog siunčiame prisijungimo kodą tuo pačiu srautu.
+    const codeRes = await createLoginCode(env, email);
+    return { ...codeRes, existing: true, partnerId: existing.partner_id };
+  }
+
+  if (!input || input.termsAccepted !== true) {
+    return { error: 'Patvirtinkite, kad susipažinote ir sutinkate su Storno naudojimosi taisyklėmis bei Privatumo politika', status: 400 };
+  }
+
+  const legalForm = ['UAB', 'MB', 'Individuali veikla', 'IĮ', 'VšĮ'].includes(input && input.legalForm)
+    ? input.legalForm
+    : 'Individuali veikla';
+  const companyCode = String((input && input.companyCode) || '').replace(/[^\dA-Za-z-]/g, '').trim().slice(0, 20);
+  const phone = String((input && input.phone) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 30);
+  const representative = String((input && input.representative) || name).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+  const contractMode = input && input.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard';
+
+  const partnerId = randomId(12);
+  const userId = randomId(12);
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || partnerId.slice(0, 8);
+  const mark = name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+  const acceptedAt = nowIso();
+  const profile = {
+    slug: `${slug}-${partnerId.slice(0, 4).toLowerCase()}`,
+    mark,
+    tag: '',
+    desc: '',
+    summary: '',
+    features: [],
+    highlights: [],
+    software: [],
+    legalForms: [],
+    workStyle: {
+      focus: '',
+      documents: '',
+      communication: '',
+    },
+    termsAcceptedAt: acceptedAt,
+    termsVersion: STORNO_TERMS_VERSION,
+  };
+
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO partners
+        (id, name, legal_form, company_code, representative, position, basis, phone, notify_emails, profile, pricing, contract_mode, profile_status, active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 0)`
+    ).bind(
+      partnerId,
+      name,
+      legalForm,
+      companyCode || null,
+      representative,
+      null,
+      null,
+      phone || null,
+      JSON.stringify([email]),
+      JSON.stringify(profile),
+      '{}',
+      contractMode
+    ),
+    env.DB.prepare('INSERT INTO partner_users (id, partner_id, email) VALUES (?, ?, ?)').bind(userId, partnerId, email),
+  ]);
+
+  const codeRes = await createLoginCode(env, email);
+  return { ...codeRes, created: true, partnerId, userId, termsAcceptedAt: acceptedAt, termsVersion: STORNO_TERMS_VERSION };
+}
+
+// Sukuria 6 skaitmenų kodą. Grąžina { ok, code, userId } arba { ok: false, ... }.
 export async function createLoginCode(env, emailRaw) {
   const email = normEmail(emailRaw);
   const user = await env.DB.prepare('SELECT id, locked_until FROM partner_users WHERE email = ?').bind(email).first();
@@ -58,7 +145,7 @@ export async function createLoginCode(env, emailRaw) {
   return { ok: true, code, userId: user.id };
 }
 
-// Patikrina kodą ir sukuria sesiją. Grąžina { token, userId } arba { error }.
+// Patikrina 6 skaitmenų kodą ir sukuria Bearer sesiją. Grąžina { token, userId, partnerId } arba { error }.
 export async function verifyLoginCode(env, emailRaw, codeRaw) {
   const email = normEmail(emailRaw);
   const code = String(codeRaw || '').trim();
@@ -90,23 +177,10 @@ export async function verifyLoginCode(env, emailRaw, codeRaw) {
   return { token, userId: user.id, partnerId: user.partner_id };
 }
 
-export function sessionCookie(token, maxAgeSec = SESSION_HOURS * 3600) {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSec}`;
-}
-
-function readCookie(request, name) {
-  const h = request.headers.get('Cookie') || '';
-  for (const part of h.split(/;\s*/)) {
-    const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i) === name) return part.slice(i + 1);
-  }
-  return null;
-}
-
-// Grąžina { userId, partnerId, email, partnerName } arba null.
+// Grąžina { userId, partnerId, email, partnerName } arba null (tik per Authorization: Bearer).
 export async function getPartnerSession(request, env) {
-  const token = readCookie(request, SESSION_COOKIE);
-  if (!token || !/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null;
+  const token = readBearerToken(request);
+  if (!token) return null;
   const s = await env.DB.prepare(
     `SELECT u.id AS userId, u.partner_id AS partnerId, u.email, p.name AS partnerName
        FROM sessions s JOIN partner_users u ON u.id = s.user_id JOIN partners p ON p.id = u.partner_id
@@ -116,6 +190,6 @@ export async function getPartnerSession(request, env) {
 }
 
 export async function endSession(request, env) {
-  const token = readCookie(request, SESSION_COOKIE);
+  const token = readBearerToken(request);
   if (token) await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(await sha256Hex(enc.encode(token))).run();
 }

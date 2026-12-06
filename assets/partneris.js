@@ -1,95 +1,327 @@
+// Storno buhalterio paskyra – Bearer autentifikacija (be slapukų), 6 skaitmenų Resend kodas,
+// užklausos (50–200 € komisinis, 30 d. grąžinimas), profilis, skaičiuoklės kainodara ir sutarties pasirinkimas.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var emailForm = $('emailForm'), codeForm = $('codeForm');
-  var grid = $('grid');
+  var TOKEN_KEY = 'storno_partner_token';
   var currentEmail = '';
-  var current = null;
+  var currentReq = null;
+  var profileData = null;
 
-  function tsToken(form) { var i = form.querySelector('[name="cf-turnstile-response"]'); return i ? i.value : ''; }
-  function tsReset(form) { var w = form.querySelector('.cf-turnstile'); if (window.turnstile && w) try { window.turnstile.reset(w); } catch (e) {} }
-  function msg(el, kind, text) { el.className = 'msg ' + kind; el.textContent = text; }
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function tsToken(form) { var i = form && form.querySelector('[name="cf-turnstile-response"]'); return i ? i.value : ''; }
+  function tsReset(form) { var w = form && form.querySelector('.cf-turnstile'); if (window.turnstile && w) try { window.turnstile.reset(w); } catch (e) {} }
+  function msg(el, kind, text) { if (!el) return; el.className = 'msg ' + kind; el.textContent = text; }
+  function eur(n) { return n == null ? '–' : Number(n).toFixed(2).replace('.', ',') + ' €'; }
+  function calcCommission(fee) { var n = Number(fee); if (!isFinite(n) || n <= 0) return 50; return Math.round(Math.min(200, Math.max(50, n)) * 100) / 100; }
+  function when(iso) { return iso ? new Date(iso).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }) : '–'; }
+  function badgeClass(s) { return s === 'laukia_apmokejimo' ? 'wait' : (s === 'apmoketa' || s === 'pasirasyta') ? 'open' : s === 'grazinta' ? 'red' : 'off'; }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
   function api(path, opts) {
     opts = opts || {};
-    var init = { method: opts.method || 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin' };
-    if (opts.body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(opts.body); }
-    return fetch(path, init).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; }); });
+    var headers = { Accept: 'application/json' };
+    var tok = getToken();
+    if (tok) headers.Authorization = 'Bearer ' + tok;
+    var init = { method: opts.method || 'GET', headers: headers };
+    if (opts.body) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch(path, init).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; });
+    });
   }
-  function eur(n) { return n == null ? '–' : Number(n).toFixed(2).replace('.', ',') + ' €'; }
-  function when(iso) { return iso ? new Date(iso).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }) : '–'; }
-  function badgeClass(s) { return s === 'laukia_apmokejimo' ? 'wait' : (s === 'apmoketa' || s === 'pasirasyta') ? 'open' : 'off'; }
-  function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
 
-  // Telefone sąrašas ir detalė nerodomi vienu metu (žr. partneris.html @media(max-width:820px)) –
-  // pasirinkus klientą, sąrašas paslepiamas ir rodoma tik jo kortelė; „Atgal“ arba pakartotinis
-  // paspaudimas ant to paties kliento grąžina į sąrašą. Darbalaukyje ši klasė įtakos neturi (abu matomi greta).
+  var grid = $('grid');
   function showDetailPanel() { if (grid) grid.classList.add('show-detail'); }
   function showListPanel() { if (grid) grid.classList.remove('show-detail'); }
-  var backBtn = $('backToList');
-  if (backBtn) backBtn.addEventListener('click', showListPanel);
+  if ($('backToList')) $('backToList').addEventListener('click', showListPanel);
 
-  function showLogin() { $('loginView').hidden = false; $('appView').hidden = true; $('who').hidden = true; }
-  function showApp(me) { $('loginView').hidden = true; $('appView').hidden = false; $('who').hidden = false; $('whoName').textContent = me.partnerName + ' · ' + me.email; loadList(); openFromLink(); }
-  // Nuoroda iš el. laiško arba iš Paysera (success/failure_url): /partneris?u=<id>[&pay=ok|fail] atidaro konkrečią užklausą.
+  function showLogin() {
+    $('loginView').hidden = false;
+    $('appView').hidden = true;
+    $('who').hidden = true;
+  }
+
+  function showApp(me) {
+    $('loginView').hidden = true;
+    $('appView').hidden = false;
+    $('who').hidden = false;
+    $('whoName').textContent = me.partnerName + ' · ' + me.email;
+    switchTab('requests');
+    loadProfile();
+    openFromLink();
+  }
+
   function openFromLink() {
     var q = new URLSearchParams(location.search);
     var u = q.get('u'), pay = q.get('pay');
     if (u && /^[A-Za-z0-9_-]{8,64}$/.test(u)) {
-      current = u; loadList(); loadDetail(u, pay); showDetailPanel();
-      history.replaceState(null, '', '/partneris');
+      currentReq = u;
+      loadList();
+      loadDetail(u, pay);
+      showDetailPanel();
+      history.replaceState(null, '', '/partneris.html');
     }
   }
 
-  emailForm.addEventListener('submit', function (e) {
+  // ---------- Prisijungimas ir Registracija (6 skaitmenų kodas per Resend) ----------
+  function setAuthMode(mode) {
+    $('authTabLogin').classList.toggle('active', mode === 'login');
+    $('authTabReg').classList.toggle('active', mode === 'reg');
+    $('emailForm').hidden = mode !== 'login';
+    $('regForm').hidden = mode !== 'reg';
+    $('codeForm').hidden = true;
+    $('loginMsg').className = 'msg';
+  }
+  if ($('authTabLogin')) $('authTabLogin').addEventListener('click', function () { setAuthMode('login'); });
+  if ($('authTabReg')) $('authTabReg').addEventListener('click', function () { setAuthMode('reg'); });
+
+  // ---------- Laukų tikrinimas su klaidų rodymu ----------
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function clearErrors(form) {
+    form.querySelectorAll('.has-error').forEach(function (n) { n.classList.remove('has-error'); });
+    form.querySelectorAll('.field-error').forEach(function (n) { n.remove(); });
+  }
+  function fieldError(input, text) {
+    var wrap = input.closest('.field') || input.closest('.checkbox-row') || input.parentElement;
+    wrap.classList.add('has-error');
+    var s = document.createElement('span');
+    s.className = 'field-error';
+    s.textContent = text;
+    if (wrap.classList.contains('checkbox-row')) wrap.insertAdjacentElement('afterend', s); else wrap.appendChild(s);
+  }
+  document.addEventListener('input', function (e) {
+    var w = e.target && e.target.closest && e.target.closest('.has-error');
+    if (w) { w.classList.remove('has-error'); var er = w.querySelector('.field-error'); if (er) er.remove(); }
+  });
+  function hasPricingMissing(keys) { return (keys || []).some(function (k) { return String(k).indexOf('price:') === 0; }); }
+  // Jei trūksta kainodaros, aiškiai pasakome ir nuvedame į kainodaros skiltį.
+  function pricingMissingNotice(keys, el) {
+    if (!hasPricingMissing(keys) || !el) return;
+    var onlyPricing = keys.every(function (k) { return String(k).indexOf('price:') === 0; });
+    var tab = $('tab-pricing');
+    if (onlyPricing && tab) {
+      tab.click();
+      msg(el, 'bad', 'Profilio rekvizitai užpildyti, bet nesuvesta kainodara. Užpildykite pažymėtus kainodaros laukus ir vėl spauskite „Pateikti“.');
+      return;
+    }
+    msg(el, 'bad', el.textContent + ' Taip pat nesuvesta kainodara – ją reikia užpildyti skiltyje „Kainodara skaičiuoklėje“.');
+    if (tab) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn light sm'; b.style.marginLeft = '8px'; b.textContent = 'Eiti į kainodarą';
+      b.addEventListener('click', function () { tab.click(); });
+      el.appendChild(b);
+    }
+  }
+  function showMissingFields(keys) {
+    var pf = $('profileForm'), pr = $('pricingForm');
+    if (pf) clearErrors(pf);
+    if (pr) clearErrors(pr);
+    var first = null;
+    (keys || []).forEach(function (k) {
+      if (k.indexOf('price:') === 0) {
+        var pin = pr && pr.elements[k.slice(6)];
+        if (pin) { fieldError(pin, 'Nurodykite kainą.'); if (!first) first = pin; }
+        return;
+      }
+      if (k === 'contract_file') {
+        var ff = $('pdfFileInput');
+        if (ff) { fieldError(ff, 'Įkelkite savo sutarties PDF failą.'); if (!first) first = ff; }
+        return;
+      }
+      var el = pf && pf.elements[k];
+      if (el) { fieldError(el, 'Šis laukas privalomas.'); if (!first) first = el; }
+    });
+    if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  // rules: [[fieldName, message, optionalCustomTest]]
+  function validateForm(form, rules) {
+    clearErrors(form);
+    var first = null;
+    rules.forEach(function (r) {
+      var input = form.elements[r[0]];
+      if (!input) return;
+      var bad = input.type === 'checkbox' ? !input.checked : !String(input.value || '').trim();
+      var msgText = r[1];
+      if (!bad && input.type === 'email' && !EMAIL_RE.test(input.value.trim())) { bad = true; msgText = 'Neteisingas el. pašto formatas.'; }
+      if (!bad && r[2] && !r[2](input.value.trim())) { bad = true; msgText = r[3] || msgText; }
+      if (bad) { fieldError(input, msgText); if (!first) first = input; }
+    });
+    if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); first.focus(); }
+    return !first;
+  }
+  ['emailForm', 'regForm', 'profileForm'].forEach(function (id) {
+    var f = $(id);
+    if (!f) return;
+    function clearOne(e) {
+      var wrap = e.target && (e.target.closest('.field') || e.target.closest('.checkbox-row'));
+      if (!wrap) return;
+      wrap.classList.remove('has-error');
+      var n = wrap.classList.contains('checkbox-row') ? wrap.nextElementSibling : wrap.querySelector('.field-error');
+      if (n && n.classList.contains('field-error')) n.remove();
+    }
+    f.addEventListener('input', clearOne);
+    f.addEventListener('change', clearOne);
+  });
+  $('emailForm').addEventListener('submit', function (e) {
+    if (!validateForm($('emailForm'), [['email', 'Įrašykite el. pašto adresą.']])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
+  });
+  $('regForm').addEventListener('submit', function (e) {
+    if (!validateForm($('regForm'), [
+      ['name', 'Įrašykite pavadinimą arba vardą ir pavardę.'],
+      ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
+      ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
+      ['email', 'Įrašykite el. pašto adresą.'],
+      ['termsAccepted', 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.'],
+    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Užpildykite visus privalomus laukus.'); }
+  });
+  var PROFILE_BASE_RULES = [['name', 'Įrašykite pavadinimą arba vardą ir pavardę.']];
+  var PROFILE_SUBMIT_RULES = PROFILE_BASE_RULES.concat([
+    ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
+    ['address', 'Įrašykite buveinės / veiklos adresą (reikalinga sutarčiai).'],
+    ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
+    ['phone', 'Įrašykite telefono numerį.'],
+    ['position', 'Įrašykite pareigas.'],
+    ['basis', 'Įrašykite veikimo pagrindą.'],
+    ['tag', 'Įrašykite specializacijos žymą.'],
+    ['software', 'Nurodykite naudojamas apskaitos programas.'],
+    ['legalForms', 'Nurodykite aptarnaujamas veiklos formas.'],
+    ['desc', 'Parašykite trumpą aprašymą kortelei.'],
+    ['summary', 'Parašykite išsamų aprašymą profilyje.'],
+    ['features', 'Nurodykite pagrindines stiprybes.'],
+  ]);
+  if ($('profileForm')) {
+    $('profileForm').addEventListener('submit', function (e) {
+      if (!validateForm($('profileForm'), PROFILE_BASE_RULES)) { e.preventDefault(); e.stopImmediatePropagation(); msg($('profileMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
+    });
+  }
+  if ($('saveAndSubmitBtn')) {
+    $('saveAndSubmitBtn').addEventListener('click', function (e) {
+      if (!validateForm($('profileForm'), PROFILE_SUBMIT_RULES)) { e.stopImmediatePropagation(); msg($('profileMsg'), 'bad', 'Prieš pateikdami patvirtinimui užpildykite pažymėtus laukus.'); }
+    });
+  }
+
+  $('emailForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    currentEmail = emailForm.elements.email.value.trim();
+    currentEmail = $('emailForm').elements.email.value.trim();
     $('sendBtn').disabled = true;
-    api('/api/partner/login', { method: 'POST', body: { email: currentEmail, turnstile: tsToken(emailForm) } }).then(function (d) {
-      tsReset(emailForm);
+    api('/api/partner/login', { method: 'POST', body: { email: currentEmail, turnstile: tsToken($('emailForm')) } }).then(function (d) {
+      tsReset($('emailForm'));
       if (d._status !== 200) { msg($('loginMsg'), 'bad', d.error || 'Klaida'); return; }
-      msg($('loginMsg'), 'ok', d.message + (d.devCode ? ' (Testinė aplinka – kodas rodomas ir čia: ' + d.devCode + ')' : ''));
-      codeForm.hidden = false; codeForm.elements.code.focus();
+      msg($('loginMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
+      $('codeForm').hidden = false;
+      $('codeForm').elements.code.focus();
     }).finally(function () { $('sendBtn').disabled = false; });
   });
 
-  codeForm.addEventListener('submit', function (e) {
+  $('regForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = $('regForm');
+    currentEmail = f.elements.email.value.trim();
+    var cm = f.querySelector('input[name="contractMode"]:checked');
+    $('regBtn').disabled = true;
+    api('/api/partner/register', {
+      method: 'POST',
+      body: {
+        email: currentEmail,
+        name: f.elements.name.value.trim(),
+        legalForm: f.elements.legalForm.value,
+        companyCode: f.elements.companyCode.value.trim(),
+        phone: f.elements.phone.value.trim(),
+        representative: f.elements.representative.value.trim(),
+        contractMode: cm ? cm.value : 'standard',
+        termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
+        turnstile: tsToken(f),
+      },
+    }).then(function (d) {
+      tsReset(f);
+      if (d._status !== 200 && d._status !== 201) { msg($('loginMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+      msg($('loginMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
+      $('codeForm').hidden = false;
+      $('codeForm').elements.code.focus();
+    }).finally(function () { $('regBtn').disabled = false; });
+  });
+
+  $('codeForm').addEventListener('submit', function (e) {
     e.preventDefault();
     $('verifyBtn').disabled = true;
-    api('/api/partner/verify', { method: 'POST', body: { email: currentEmail, code: codeForm.elements.code.value.trim() } }).then(function (d) {
-      if (d._status !== 200) { msg($('loginMsg'), 'bad', d.error || 'Klaida'); return; }
+    api('/api/partner/verify', { method: 'POST', body: { email: currentEmail, code: $('codeForm').elements.code.value.trim() } }).then(function (d) {
+      if (d._status !== 200 || !d.token) { msg($('loginMsg'), 'bad', d.error || 'Neteisingas kodas'); return; }
+      setToken(d.token);
       init();
     }).finally(function () { $('verifyBtn').disabled = false; });
   });
 
-  $('logout').addEventListener('click', function () { api('/api/partner/logout', { method: 'POST' }).then(function () { location.reload(); }); });
+  $('logout').addEventListener('click', function () {
+    api('/api/partner/logout', { method: 'POST' }).finally(function () {
+      setToken('');
+      showLogin();
+    });
+  });
 
+  // Demo seed (tik testinėje aplinkoje)
   function seed(email, out) {
     return api('/api/demo/seed', { method: 'POST', body: { email: email } }).then(function (d) {
       if (out) msg(out, d._status === 201 ? 'ok' : 'bad', d._status === 201 ? 'Sukurta demo užklausa el. paštui ' + d.email + '. Dabar gaukite kodą ir prisijunkite.' : (d.error || 'Nepavyko'));
       return d;
     });
   }
-  $('seedBtn').addEventListener('click', function () {
-    var em = emailForm.elements.email.value.trim();
+  if ($('seedBtn')) $('seedBtn').addEventListener('click', function () {
+    var em = $('emailForm').elements.email.value.trim();
     if (!em) { msg($('seedMsg'), 'warn', 'Pirmiausia įrašykite el. paštą.'); return; }
     seed(em, $('seedMsg'));
   });
-  $('seedBtn2').addEventListener('click', function () { seed($('whoName').textContent.split(' · ')[1]).then(loadList); });
+  if ($('seedBtn2')) $('seedBtn2').addEventListener('click', function () {
+    seed($('whoName').textContent.split(' · ')[1]).then(loadList);
+  });
 
+  // ---------- Paskyros skirtukai ----------
+  var TABS = ['requests', 'profile', 'pricing', 'contract'];
+  function switchTab(name) {
+    TABS.forEach(function (t) {
+      var btn = $('tab-' + t);
+      var pane = $('pane-' + t);
+      if (btn) btn.classList.toggle('active', t === name);
+      if (pane) pane.hidden = t !== name;
+    });
+    if (name === 'requests') loadList();
+    if (name === 'profile' || name === 'pricing' || name === 'contract') {
+      if (!profileData) loadProfile();
+    }
+  }
+  TABS.forEach(function (t) {
+    var btn = $('tab-' + t);
+    if (btn) btn.addEventListener('click', function () { switchTab(t); });
+  });
+
+  // ---------- 1. Užklausos, komisiniai (50–200 €) ir 30 d. grąžinimas ----------
   function loadList() {
     api('/api/partner/requests').then(function (d) {
-      if (d._status === 401) return showLogin();
+      if (d._status === 401) { setToken(''); return showLogin(); }
       var list = $('list'); list.textContent = '';
-      if (!d.requests || !d.requests.length) { list.appendChild(el('p', { class: 'empty' }, 'Užklausų kol kas nėra.')); return; }
+      if (!d.requests || !d.requests.length) {
+        list.appendChild(el('div', { class: 'card' }, 'Klientų užklausų kol kas nėra. Užpildykite profilį, suveskite kainas ir pateikite profilį administratoriaus patvirtinimui – patvirtinus jūsų pasiūlymai bus matomi klientams Storno skaičiuoklėje.'));
+        return;
+      }
       d.requests.forEach(function (r) {
-        var b = el('button', { class: 'item' + (current === r.id ? ' active' : ''), type: 'button' });
-        b.appendChild(el('b', null, (r.summary.legalForm || '') + ' · ' + (r.summary.situation || 'Užklausa')));
-        b.appendChild(el('small', null, 'Gauta ' + when(r.createdAt) + ' · ' + eur(r.priceEur) + '/mėn.'));
+        var b = el('button', { class: 'list-item' + (currentReq === r.id ? ' active' : ''), type: 'button' });
+        b.appendChild(el('b', null, (r.summary.legalForm || 'Klientas') + ' · ' + (r.summary.situation || 'Užklausa')));
+        b.appendChild(el('small', null, when(r.createdAt) + ' · Kaina ' + eur(r.priceEur) + '/mėn. · Komisinis ' + eur(r.commissionEur)));
         b.appendChild(el('br'));
         b.appendChild(el('span', { class: 'badge ' + badgeClass(r.status) }, r.statusLabel));
         b.addEventListener('click', function () {
-          // Antras paspaudimas ant jau atidaryto (aktyvaus) kliento telefone – grąžina į sąrašą, nekraunant iš naujo.
-          if (current === r.id && grid && grid.classList.contains('show-detail')) { showListPanel(); return; }
-          current = r.id; loadList(); loadDetail(r.id); showDetailPanel();
+          if (currentReq === r.id && grid && grid.classList.contains('show-detail')) { showListPanel(); return; }
+          currentReq = r.id;
+          loadList();
+          loadDetail(r.id);
+          showDetailPanel();
         });
         list.appendChild(b);
       });
@@ -98,71 +330,697 @@
 
   function row(dl, k, v) { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v || '–')); }
 
-  // pendingPay: jei vartotojas grįžo iš Paysera (pay=ok), webhook dar gali būti nepasiekęs mūsų – patikriname du kartus su pauze.
   function loadDetail(id, pendingPay) {
     api('/api/partner/requests/' + encodeURIComponent(id)).then(function (r) {
       var box = $('detail'); box.textContent = '';
-      if (r._status !== 200) { box.appendChild(el('p', { class: 'empty' }, r.error || 'Klaida')); return; }
+      if (r._status !== 200) { box.appendChild(el('p', null, r.error || 'Klaida')); return; }
       box.appendChild(el('h2', null, r.summary.number || 'Užklausa'));
       box.appendChild(el('span', { class: 'badge ' + badgeClass(r.status) }, r.statusLabel));
-      var dl = el('dl'); box.appendChild(dl);
+      var dl = el('dl', { class: 'kv-list' }); box.appendChild(dl);
       row(dl, 'Veiklos forma', r.summary.legalForm);
-      row(dl, 'Darbuotojai', r.summary.employees);
-      row(dl, 'Sąskaitos', r.summary.invoices);
+      row(dl, 'Darbuotojai', String(r.summary.employees ?? '–'));
+      row(dl, 'Sąskaitos per mėn.', String(r.summary.invoices ?? '–'));
       row(dl, 'Situacija', r.summary.situation);
-      row(dl, 'Kaina', eur(r.priceEur) + ' per mėn. be PVM');
+      row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
+      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (1 mėn. suma, 50–200 € rėžis)');
+      row(dl, 'Sutarties tipas', r.contractMode === 'custom_pdf' ? 'Savo PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis');
       if (r.status === 'laukia_apmokejimo') row(dl, 'Atsakyti iki', when(r.deadlineAt));
+      if (r.refundDeadlineAt) row(dl, '30 d. grąžinimo garantija iki', when(r.refundDeadlineAt));
+      if (r.refundStatus && r.refundStatus !== 'none') row(dl, 'Grąžinimo būsena', r.refundStatusLabel + (r.refundReason ? ' (' + r.refundReason + ')' : ''));
 
       var out = el('div', { class: 'msg' });
       if (r.unlocked && r.client) {
-        if (pendingPay === 'ok') msg(out, 'ok', 'Mokėjimas gautas – sutartis atrakinta.');
-        box.appendChild(el('h3', null, 'Kliento duomenys'));
-        var c = el('dl'); box.appendChild(c);
-        row(c, 'Įmonė', r.client.name); row(c, 'Įmonės kodas', r.client.code); row(c, 'PVM kodas', r.client.vat);
-        row(c, 'Adresas', r.client.address); row(c, 'Atstovas', r.client.representative + ', ' + r.client.position);
-        row(c, 'El. paštas', r.client.email); row(c, 'Telefonas', r.client.phone);
-        var a = el('div', { class: 'actions' }); box.appendChild(a);
+        if (pendingPay === 'ok') msg(out, 'ok', 'Mokėjimas gautas – kliento duomenys ir sutartis atrakinti.');
+        box.appendChild(el('h3', { style: 'margin-top:16px' }, 'Kliento rekvizitai'));
+        var c = el('dl', { class: 'kv-list' }); box.appendChild(c);
+        row(c, 'Įmonė / asmuo', r.client.name);
+        row(c, 'Kodas / IV pažyma', r.client.code);
+        row(c, 'PVM kodas', r.client.vat);
+        row(c, 'Adresas', r.client.address);
+        row(c, 'Atstovas', r.client.representative + (r.client.position ? ', ' + r.client.position : ''));
+        row(c, 'El. paštas', r.client.email);
+        row(c, 'Telefonas', r.client.phone);
+
+        var acts = el('div', { class: 'actions-row' }); box.appendChild(acts);
         if (r.hasContract) {
-          var dlBtn = el('button', { type: 'button' }, 'Atsisiųsti sutartį (PDF)');
+          var dlBtn = el('button', { type: 'button', class: 'btn' }, 'Atsisiųsti pasirašytą sutartį (PDF)');
           dlBtn.addEventListener('click', function () {
             dlBtn.disabled = true;
             api('/api/partner/requests/' + encodeURIComponent(id) + '/download-link', { method: 'POST' }).then(function (d) {
-              if (d._status !== 200) { msg(out, 'bad', d.error || 'Klaida'); return; }
-              location.href = d.url;
+              if (d._status !== 200 || !d.url) { msg(out, 'bad', d.error || 'Klaida'); return; }
+              return fetch(d.url, { headers: { Authorization: 'Bearer ' + getToken() } }).then(function (resp) {
+                if (!resp.ok) { msg(out, 'bad', 'Nepavyko atsisiųsti sutarties'); return; }
+                return resp.blob().then(function (blob) {
+                  var url = URL.createObjectURL(blob);
+                  var a = document.createElement('a');
+                  a.href = url; a.download = 'storno-sutartis.pdf';
+                  document.body.appendChild(a); a.click(); a.remove();
+                  setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+                });
+              });
             }).finally(function () { dlBtn.disabled = false; });
           });
-          a.appendChild(dlBtn);
+          acts.appendChild(dlBtn);
+        }
+
+        if (r.canRequestRefund) {
+          var refWrap = el('div', { class: 'notice-box', style: 'margin-top:16px' });
+          refWrap.appendChild(el('strong', null, '30 dienų komisinio grąžinimo garantija'));
+          refWrap.appendChild(el('p', { style: 'margin:6px 0 10px' }, 'Jei klientas pasitraukė per 30 dienų, galite pateikti prašymą grąžinti komisinį (' + eur(r.commissionEur) + ').'));
+          var rf = el('form');
+          var ri = el('input', { name: 'reason', placeholder: 'Trumpai nurodykite priežastį (pvz., klientas nutraukė bendradarbiavimą)', required: 'required' });
+          rf.appendChild(ri);
+          var rb = el('button', { type: 'submit', class: 'btn light sm', style: 'margin-top:8px' }, 'Pateikti 30 d. grąžinimo prašymą');
+          rf.appendChild(rb);
+          rf.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            rb.disabled = true;
+            api('/api/partner/requests/' + encodeURIComponent(id) + '/refund-request', { method: 'POST', body: { reason: ri.value.trim() } }).then(function (d) {
+              if (d._status !== 200) { msg(out, 'bad', d.error || 'Klaida'); rb.disabled = false; return; }
+              msg(out, 'ok', '30 dienų grąžinimo prašymas išsiųstas Storno administratorei.');
+              loadList();
+              loadDetail(id);
+            });
+          });
+          refWrap.appendChild(rf);
+          box.appendChild(refWrap);
         }
       } else if (r.status === 'laukia_apmokejimo') {
         if (pendingPay === 'ok') {
-          msg(out, 'warn', 'Mokėjimą gavome iš Paysera – sutartis atsirakins per kelias sekundes. Jei neatsirakina, atnaujinkite puslapį.');
-          setTimeout(function () { if (current === id) loadDetail(id); }, 2500);
+          msg(out, 'warn', 'Mokėjimą gavome – sutartis atsirakins per kelias sekundes.');
+          setTimeout(function () { if (currentReq === id) loadDetail(id); }, 2500);
         } else if (pendingPay === 'fail') {
-          msg(out, 'bad', 'Mokėjimas nepavyko arba buvo atšauktas. Galite bandyti iš naujo.');
+          msg(out, 'bad', 'Mokėjimas nepavyko arba atšauktas. Galite bandyti iš naujo.');
         }
-        box.appendChild(el('div', { class: 'lock' }, 'Kliento pavadinimas, kontaktai ir pasirašyta sutartis atrakinami automatiškai iš karto po komisinio apmokėjimo (' + eur(r.commissionEur) + ', be PVM).'));
-        var acts = el('div', { class: 'actions' }); box.appendChild(acts);
-        var pay = el('button', { type: 'button' }, 'Apmokėti komisinį (' + eur(r.commissionEur) + ')');
-        pay.addEventListener('click', function () {
-          pay.disabled = true;
+        box.appendChild(el('div', { class: 'notice-box' }, 'Kliento rekvizitai, kontaktai ir pasirašyta sutartis atrakinami iš karto apmokėjus vienkartinį Storno komisinį (' + eur(r.commissionEur) + '). Taikoma 30 dienų grąžinimo garantija.'));
+        var pActs = el('div', { class: 'actions-row' }); box.appendChild(pActs);
+        var payBtn = el('button', { type: 'button', class: 'btn' }, 'Apmokėti komisinį (' + eur(r.commissionEur) + ')');
+        payBtn.addEventListener('click', function () {
+          payBtn.disabled = true;
           api('/api/partner/requests/' + encodeURIComponent(id) + '/pay', { method: 'POST' }).then(function (d) {
-            if (d._status !== 200 || !d.paymentUrl) { msg(out, 'bad', d.error || 'Nepavyko sukurti mokėjimo'); pay.disabled = false; return; }
+            if (d._status !== 200 || !d.paymentUrl) { msg(out, 'bad', d.error || 'Nepavyko sukurti mokėjimo'); payBtn.disabled = false; return; }
             location.href = d.paymentUrl;
           });
         });
-        var dec = el('button', { type: 'button', class: 'danger' }, 'Atsisakyti kliento');
-        dec.addEventListener('click', function () {
-          dec.disabled = true;
+        var decBtn = el('button', { type: 'button', class: 'btn danger' }, 'Atsisakyti kliento');
+        decBtn.addEventListener('click', function () {
+          decBtn.disabled = true;
           api('/api/partner/requests/' + encodeURIComponent(id) + '/decline', { method: 'POST' }).then(function () { loadList(); loadDetail(id); });
         });
-        acts.appendChild(pay); acts.appendChild(dec);
+        pActs.appendChild(payBtn);
+        pActs.appendChild(decBtn);
       }
       box.appendChild(out);
     });
   }
 
+  // ---------- 2. Profilis, 3. Kainodara skaičiuoklėje, 4. Sutarties nustatymai ----------
+  function profileBadgeClass(status) {
+    if (status === 'published') return 'open';
+    if (status === 'pending_review') return 'wait';
+    if (status === 'rejected') return 'red';
+    return 'off';
+  }
+
+  function renderProfileStatusBanner(p) {
+    var banner = $('profileStatusBanner');
+    var badgeEl = $('profileStatusBadge');
+    var textEl = $('profileStatusText');
+    var submitBtn = $('submitReviewBtn');
+    var saveSubBtn = $('saveAndSubmitBtn');
+    if (!banner || !badgeEl || !textEl) return;
+    var st = p.profileStatus || (p.active ? 'published' : 'draft');
+    banner.hidden = false;
+    badgeEl.className = 'badge ' + profileBadgeClass(st);
+    badgeEl.textContent = p.profileStatusLabel || st;
+    if (st === 'published') {
+      textEl.textContent = 'Jūsų profilis patvirtintas administratoriaus ir viešai rodomas Storno sąraše bei skaičiuoklėje.';
+      if (submitBtn) submitBtn.hidden = true;
+      if (saveSubBtn) saveSubBtn.hidden = true;
+    } else if (st === 'pending_review') {
+      textEl.textContent = 'Profilis pateiktas administratoriaus patvirtinimui (pending_review). Kol vyksta peržiūra, profilis viešame sąraše ir skaičiuoklėje nerodomas.';
+      if (submitBtn) submitBtn.hidden = true;
+      if (saveSubBtn) saveSubBtn.hidden = true;
+    } else if (st === 'rejected') {
+      textEl.textContent = 'Profilis grąžintas pataisymams ir šiuo metu nerodomas viešai.' + (p.reviewNote ? ' Pastaba: ' + p.reviewNote : '');
+      if (submitBtn) submitBtn.hidden = false;
+      if (saveSubBtn) saveSubBtn.hidden = false;
+    } else {
+      textEl.textContent = 'Profilis yra juodraščio būsenoje (nerodomas viešai). Užpildykite rekvizitus, suveskite kainas skaičiuoklėje ir pateikite patvirtinimui.';
+      if (submitBtn) submitBtn.hidden = false;
+      if (saveSubBtn) saveSubBtn.hidden = false;
+    }
+  }
+
+  function loadProfile() {
+    api('/api/partner/profile').then(function (p) {
+      if (p._status === 401) { setToken(''); return showLogin(); }
+      if (p._status !== 200) return;
+      profileData = p;
+      renderProfileStatusBanner(p);
+      populateProfileForm(p);
+      populatePricingForm(p);
+      populateContractForm(p);
+    });
+  }
+
+  if ($('submitReviewBtn')) {
+    $('submitReviewBtn').addEventListener('click', function () {
+      // Pateikiame šiuo metu formose įvestus duomenis (ne tik anksčiau išsaugotus).
+      if ($('profileForm')) {
+        if (!validateForm($('profileForm'), PROFILE_SUBMIT_RULES)) { msg($('reviewActionMsg'), 'bad', 'Prieš pateikdami patvirtinimui užpildykite pažymėtus laukus.'); return; }
+        saveProfileData(true);
+        return;
+      }
+      var btn = $('submitReviewBtn');
+      btn.disabled = true;
+      api('/api/partner/profile', { method: 'POST', body: { submitForReview: true } }).then(function (d) {
+        if (d._status !== 200) { showMissingFields(d.missingFields); msg($('reviewActionMsg'), 'bad', d.error || 'Nepavyko pateikti patvirtinimui'); pricingMissingNotice(d.missingFields, $('reviewActionMsg')); return; }
+        msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
+        loadProfile();
+      }).finally(function () { btn.disabled = false; });
+    });
+  }
+
+  function populateProfileForm(p) {
+    var f = $('profileForm');
+    if (!f) return;
+    var prof = p.profile || {};
+    f.elements.name.value = p.name || '';
+    f.elements.legalForm.value = p.legalForm || 'Individuali veikla';
+    f.elements.companyCode.value = p.companyCode || '';
+    f.elements.vatCode.value = p.vatCode || '';
+    f.elements.address.value = p.address || '';
+    f.elements.representative.value = p.representative || '';
+    f.elements.position.value = p.position || '';
+    f.elements.basis.value = p.basis || '';
+    f.elements.phone.value = p.phone || '';
+    f.elements.notifyEmails.value = (p.notifyEmails || []).join(', ');
+    f.elements.tag.value = prof.tag || '';
+    f.elements.desc.value = prof.desc || '';
+    f.elements.summary.value = prof.summary || '';
+    f.elements.features.value = (prof.features || []).join('\n');
+    f.elements.software.value = (prof.software || []).join(', ');
+    f.elements.legalForms.value = (prof.legalForms || []).join(', ');
+  }
+
+  function getPricingModel() {
+    var f = $('pricingForm');
+    if (!f) return 'package';
+    var checked = f.querySelector('input[name="model"]:checked');
+    return checked && checked.value === 'itemized' ? 'itemized' : 'package';
+  }
+
+  function getPricingBaseMode() {
+    var f = $('pricingForm');
+    if (!f) return 'by_form';
+    var checked = f.querySelector('input[name="baseMode"]:checked');
+    return checked && checked.value === 'uniform' ? 'uniform' : 'by_form';
+  }
+
+  function getPricingVatMode() {
+    var f = $('pricingForm');
+    if (!f) return 'fixed';
+    var checked = f.querySelector('input[name="vatMode"]:checked');
+    if (checked && (checked.value === 'percent' || checked.value === 'by_form')) return checked.value;
+    return 'fixed';
+  }
+
+  function getPricingIncludedMode() {
+    var f = $('pricingForm');
+    if (!f) return 'split';
+    var checked = f.querySelector('input[name="includedMode"]:checked');
+    return checked && checked.value === 'combined' ? 'combined' : 'split';
+  }
+
+  function syncPricingVisibility() {
+    var f = $('pricingForm');
+    if (!f) return;
+    var model = getPricingModel();
+    var isItemized = model === 'itemized';
+    var baseMode = getPricingBaseMode();
+    var isUniform = baseMode === 'uniform';
+    var vatMode = getPricingVatMode();
+    var incMode = getPricingIncludedMode();
+    var isCombined = !isItemized && incMode === 'combined';
+    if ($('baseHeading')) {
+      $('baseHeading').textContent = isItemized
+        ? '2. Bazinė mėnesio dalis (ne PVM mokėtojui, prie kurios pridedamos operacijos)'
+        : '2. Bazinė mėnesio kaina (ne PVM mokėtojui)';
+    }
+    if ($('uniformBaseRow')) $('uniformBaseRow').hidden = !isUniform;
+    if ($('byFormBaseRow')) $('byFormBaseRow').hidden = isUniform;
+    if ($('vatFixedRow')) $('vatFixedRow').hidden = vatMode !== 'fixed';
+    if ($('vatPercentRow')) $('vatPercentRow').hidden = vatMode !== 'percent';
+    if ($('vatByFormRow')) $('vatByFormRow').hidden = vatMode !== 'by_form';
+    if ($('includedBlock')) $('includedBlock').hidden = isItemized;
+    if ($('incSplitRow')) $('incSplitRow').hidden = isCombined;
+    if ($('incCombinedRow')) $('incCombinedRow').hidden = !isCombined;
+    if ($('opsSplitRow')) $('opsSplitRow').hidden = isCombined;
+    if ($('opsCombinedRow')) $('opsCombinedRow').hidden = !isCombined;
+    if ($('opsHeading')) {
+      $('opsHeading').textContent = isItemized
+        ? '3. Kiekvienos operacijos įkainiai (pridedami prie bazinės kainos)'
+        : (isCombined
+            ? '3. Papildomų operacijų įkainiai (viršijus bendrą operacijų limitą)'
+            : '3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)');
+    }
+    var annInc = f.elements.ann_included && f.elements.ann_included.checked;
+    if ($('annualRatesRow')) $('annualRatesRow').hidden = annInc;
+  }
+
+  var OPTIONAL_RATE_KEYS = [
+    'svs', 'cash', 'register', 'asset', 'vehicle', 'trip', 'fx',
+    'euReport', 'oss', 'intrastat', 'stockSummary', 'stock',
+    'bankPayment', 'bClass', 'access', 'hr', 'report'
+  ];
+
+  var ONE_OFF_KEYS = ['hireFire', 'interimReport', 'extraDeclaration', 'docPrep'];
+
+  function syncOptionalRateStates() {
+    var f = $('pricingForm');
+    if (!f) return;
+    var activeInDetails = 0;
+    var totalInDetails = 0;
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      var el = f.elements['rt_' + k];
+      if (!el) return;
+      var row = el.closest('.rate-row');
+      var badge = row ? row.querySelector('.rate-state') : null;
+      var raw = String(el.value || '').trim();
+      var isEmpty = raw === '';
+      var isZero = !isEmpty && Number(raw) === 0;
+      if (el.closest('#extraRatesDetails')) {
+        totalInDetails += 1;
+        if (!isEmpty) activeInDetails += 1;
+      }
+      if (row) {
+        row.classList.toggle('is-off', isEmpty);
+        row.classList.toggle('is-included', isZero);
+      }
+      if (badge) {
+        if (isEmpty) {
+          badge.textContent = 'Neteikiu';
+          badge.className = 'rate-state is-off';
+        } else if (isZero) {
+          badge.textContent = 'Įskaičiuota';
+          badge.className = 'rate-state is-included';
+        } else {
+          badge.textContent = '';
+          badge.className = 'rate-state';
+        }
+      }
+    });
+    if ($('extraRatesCount')) {
+      $('extraRatesCount').textContent = '(teikiate ' + activeInDetails + ' iš ' + (totalInDetails || 16) + ' · tuščia = neteikiu)';
+    }
+
+    var oneOffCount = 0;
+    ONE_OFF_KEYS.forEach(function (k) {
+      var el = f.elements['oo_' + k];
+      if (!el) return;
+      var row = el.closest('.rate-row');
+      var badge = row ? row.querySelector('.rate-state') : null;
+      var raw = String(el.value || '').trim();
+      var isEmpty = raw === '';
+      var isZero = !isEmpty && Number(raw) === 0;
+      if (!isEmpty) oneOffCount += 1;
+      if (row) {
+        row.classList.toggle('is-off', isEmpty);
+        row.classList.toggle('is-included', isZero);
+      }
+      if (badge) {
+        if (isEmpty) {
+          badge.textContent = 'Nenurodyta';
+          badge.className = 'rate-state is-off';
+        } else if (isZero) {
+          badge.textContent = 'Įskaičiuota';
+          badge.className = 'rate-state is-included';
+        } else {
+          badge.textContent = '';
+          badge.className = 'rate-state';
+        }
+      }
+    });
+    if ($('oneOffRatesCount')) {
+      $('oneOffRatesCount').textContent = '(nurodyta ' + oneOffCount + ' iš ' + ONE_OFF_KEYS.length + ' · tuščia = nenurodyta)';
+    }
+  }
+
+  function populatePricingForm(p) {
+    var f = $('pricingForm');
+    if (!f) return;
+    var pr = p.pricing || {};
+    var bf = pr.baseByForm || {};
+    var inc = pr.included || {};
+    var rt = pr.rates || {};
+    var ann = pr.annual || {};
+    var model = pr.model === 'itemized' ? 'itemized' : 'package';
+    var includedMode = pr.includedMode === 'combined' ? 'combined' : 'split';
+    var baseMode = pr.baseMode === 'uniform' ? 'uniform' : 'by_form';
+    var vatMode = (pr.vatMode === 'percent' || pr.vatMode === 'by_form') ? pr.vatMode : (pr.customVatByForm ? 'by_form' : 'fixed');
+    var vatAddon = pr.vatAddon != null ? pr.vatAddon : Math.max(0, (bf.mb_vat ?? 115) - (bf.mb_no_vat ?? 90));
+    var vatPercent = pr.vatPercent != null ? pr.vatPercent : 20;
+
+    f.querySelectorAll('input[name="model"]').forEach(function (r) { r.checked = r.value === model; });
+    f.querySelectorAll('input[name="includedMode"]').forEach(function (r) { r.checked = r.value === includedMode; });
+    f.querySelectorAll('input[name="baseMode"]').forEach(function (r) { r.checked = r.value === baseMode; });
+    f.querySelectorAll('input[name="vatMode"]').forEach(function (r) { r.checked = r.value === vatMode; });
+    if (f.elements.uniform_base) f.elements.uniform_base.value = bf.mb_no_vat ?? pr.base ?? 90;
+    if (f.elements.vat_addon) f.elements.vat_addon.value = vatAddon;
+    if (f.elements.vat_percent) f.elements.vat_percent.value = vatPercent;
+    if (f.elements.minimum) f.elements.minimum.value = pr.minimum ?? 40;
+    Object.keys(bf).forEach(function (k) { if (f.elements['bf_' + k]) f.elements['bf_' + k].value = bf[k]; });
+    var legacyInvInc = inc.invoices != null ? Number(inc.invoices) : 20;
+    if (f.elements.inc_purchases) f.elements.inc_purchases.value = inc.purchases != null ? inc.purchases : Math.ceil(legacyInvInc / 2);
+    if (f.elements.inc_sales) f.elements.inc_sales.value = inc.sales != null ? inc.sales : Math.floor(legacyInvInc / 2);
+    if (f.elements.inc_bank) f.elements.inc_bank.value = inc.bank ?? 0;
+    if (f.elements.inc_totalOps) f.elements.inc_totalOps.value = inc.totalOps ?? 50;
+    if (f.elements.inc_employees) f.elements.inc_employees.value = inc.employees ?? 0;
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
+      if (f.elements['rt_' + k] && rt[k] != null) f.elements['rt_' + k].value = rt[k];
+    });
+    if (f.elements.rt_purchaseInvoice && rt.purchaseInvoice == null) f.elements.rt_purchaseInvoice.value = rt.invoice ?? 1.5;
+    if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
+    if (f.elements.rt_extraOp && rt.extraOp == null) f.elements.rt_extraOp.value = 0.7;
+    if (f.elements.rt_hourly && rt.hourly == null) f.elements.rt_hourly.value = 60;
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      if (!f.elements['rt_' + k]) return;
+      var v = rt[k];
+      f.elements['rt_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+    });
+    f.elements.ann_included.checked = !!ann.included;
+    if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
+    ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
+    var oo = pr.oneOff || {};
+    ONE_OFF_KEYS.forEach(function (k) {
+      if (!f.elements['oo_' + k]) return;
+      var v = oo[k];
+      f.elements['oo_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+    });
+    if (!p.pricingEntered) {
+      // Naujas profilis: kainodaros laukai paliekami tušti, buhalteris įveda savo kainas.
+      f.querySelectorAll('input[type="number"]').forEach(function (n) { n.value = ''; });
+    }
+    syncPricingVisibility();
+    syncOptionalRateStates();
+    updatePricingPreview();
+  }
+
+  function readPricingFromForm() {
+    var f = $('pricingForm');
+    var model = getPricingModel();
+    var includedMode = getPricingIncludedMode();
+    var baseMode = getPricingBaseMode();
+    var vatMode = getPricingVatMode();
+    var forms = ['iv', 'mb', 'uab', 'ii', 'vsi'];
+    var baseByForm = {};
+    var vatAddon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
+    var vatPercent = Math.max(0, Math.min(200, Number(f.elements.vat_percent && f.elements.vat_percent.value || 0)));
+    var minimum = Math.max(0, Number(f.elements.minimum && f.elements.minimum.value || 0));
+    var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
+
+    forms.forEach(function (k) {
+      var nv = baseMode === 'uniform'
+        ? uBase
+        : Math.max(0, Number(f.elements['bf_' + k + '_no_vat'] && f.elements['bf_' + k + '_no_vat'].value || 0));
+      baseByForm[k + '_no_vat'] = nv;
+      if (vatMode === 'by_form') {
+        baseByForm[k + '_vat'] = Math.max(0, Number(f.elements['bf_' + k + '_vat'] && f.elements['bf_' + k + '_vat'].value || nv));
+      } else if (vatMode === 'percent') {
+        baseByForm[k + '_vat'] = Math.round(nv * (1 + vatPercent / 100) * 100) / 100;
+      } else {
+        baseByForm[k + '_vat'] = Math.round((nv + vatAddon) * 100) / 100;
+      }
+    });
+
+    var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
+    var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
+    var incTotalOps = model === 'itemized' ? 0 : Number(f.elements.inc_totalOps && f.elements.inc_totalOps.value || 0);
+    var included = model === 'itemized'
+      ? { purchases: 0, sales: 0, invoices: 0, bank: 0, totalOps: 0, employees: 0 }
+      : {
+          purchases: incPurchases,
+          sales: incSales,
+          invoices: incPurchases + incSales,
+          bank: Number(f.elements.inc_bank.value || 0),
+          totalOps: incTotalOps,
+          employees: Number(f.elements.inc_employees.value || 0),
+        };
+    var rates = {};
+    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
+      rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
+    });
+    OPTIONAL_RATE_KEYS.forEach(function (k) {
+      var el = f.elements['rt_' + k];
+      var raw = el ? String(el.value || '').trim() : '';
+      rates[k] = raw === '' ? null : Math.max(0, Number(raw));
+    });
+    rates.invoice = rates.purchaseInvoice;
+    var annual = {
+      included: f.elements.ann_included.checked,
+      ivBase: Number(f.elements.ann_iv_base && f.elements.ann_iv_base.value || 0),
+      base: Number(f.elements.ann_base.value || 0),
+      member: Number(f.elements.ann_member.value || 0),
+      employee: Number(f.elements.ann_employee.value || 0),
+      asset: Number(f.elements.ann_asset.value || 0),
+      vehicle: Number(f.elements.ann_vehicle.value || 0),
+    };
+    var oneOff = {};
+    ONE_OFF_KEYS.forEach(function (k) {
+      var el = f.elements['oo_' + k];
+      var raw = el ? String(el.value || '').trim() : '';
+      oneOff[k] = raw === '' ? null : Math.max(0, Number(raw));
+    });
+    return {
+      model: model,
+      includedMode: includedMode,
+      baseMode: baseMode,
+      vatMode: vatMode,
+      vatAddon: vatAddon,
+      vatPercent: vatPercent,
+      customVatByForm: vatMode === 'by_form',
+      base: baseByForm.mb_no_vat || 90,
+      minimum: minimum,
+      baseByForm: baseByForm,
+      included: included,
+      rates: rates,
+      annual: annual,
+      oneOff: oneOff,
+    };
+  }
+
+  function updatePricingPreview() {
+    var box = $('pricingPreviewBar');
+    if (!box || !$('pricingForm')) return;
+    var pr = readPricingFromForm();
+    var bf = pr.baseByForm;
+    var vatTag = pr.vatMode === 'percent' ? 'su PVM, +' + pr.vatPercent + ' %' : 'su PVM';
+    var samples = pr.baseMode === 'uniform' && pr.vatMode !== 'by_form'
+      ? [
+          { label: 'Visoms formoms (be PVM)', fee: bf.mb_no_vat },
+          { label: 'Visoms formoms (' + vatTag + ')', fee: bf.mb_vat },
+        ]
+      : [
+          { label: 'IV (be PVM)', fee: bf.iv_no_vat },
+          { label: 'IV (' + vatTag + ')', fee: bf.iv_vat },
+          { label: 'MB (be PVM)', fee: bf.mb_no_vat },
+          { label: 'MB (' + vatTag + ')', fee: bf.mb_vat },
+        ];
+    box.innerHTML = samples.map(function (s) {
+      var floorFee = Math.max(s.fee, pr.minimum || 0);
+      var minComm = calcCommission(floorFee);
+      var commText = minComm >= 200
+        ? 'Komisinis: 200,00 € (maks.)'
+        : 'Komisinis: nuo ' + eur(minComm) + ' (iki 200 €)';
+      return '<div class="pricing-preview-item"><span>' + s.label + '</span><strong>nuo ' + eur(floorFee) + ' / mėn.</strong><small>' + commText + '</small></div>';
+    }).join('');
+  }
+
+  if ($('pricingForm')) {
+    $('pricingForm').addEventListener('change', function (e) {
+      var f = $('pricingForm');
+      var t = e.target;
+      if (t && t.name === 'vatMode' && t.value === 'by_form') {
+        // Iš anksto užpildome PVM laukus pagal esamą bazinę kainą ir priemoką, kad būtų patogu pakoreguoti
+        var baseMode = getPricingBaseMode();
+        var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
+        var addon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) {
+          var nv = baseMode === 'uniform'
+            ? uBase
+            : Math.max(0, Number(f.elements['bf_' + k + '_no_vat'] && f.elements['bf_' + k + '_no_vat'].value || 0));
+          if (f.elements['bf_' + k + '_vat']) f.elements['bf_' + k + '_vat'].value = Math.round((nv + addon) * 100) / 100;
+        });
+      }
+      syncPricingVisibility();
+      syncOptionalRateStates();
+      updatePricingPreview();
+    });
+    $('pricingForm').addEventListener('input', function () {
+      syncOptionalRateStates();
+      updatePricingPreview();
+    });
+    $('pricingForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = $('savePricingBtn'); btn.disabled = true;
+      api('/api/partner/profile', { method: 'POST', body: { pricing: readPricingFromForm() } }).then(function (d) {
+        if (d._status !== 200) { msg($('pricingMsg'), 'bad', d.error || 'Nepavyko išsaugoti'); return; }
+        var extra = d.profileStatus === 'pending_review'
+          ? ' Profilis pateiktas administratoriaus patvirtinimui (pending_review) ir viešai bus matomas tik po patvirtinimo.'
+          : ' Nauji įkainiai taikomi Storno skaičiuoklėje.';
+        msg($('pricingMsg'), 'ok', 'Skaičiuoklės kainodara išsaugota.' + extra);
+        loadProfile();
+      }).finally(function () { btn.disabled = false; });
+    });
+  }
+
+  function saveProfileData(submitForReview) {
+    var f = $('profileForm');
+    if (!f) return;
+    var btn = submitForReview ? $('saveAndSubmitBtn') : $('saveProfileBtn');
+    if (btn) btn.disabled = true;
+    api('/api/partner/profile', {
+      method: 'POST',
+      body: {
+        name: f.elements.name.value.trim(),
+        legalForm: f.elements.legalForm.value,
+        companyCode: f.elements.companyCode.value.trim(),
+        vatCode: f.elements.vatCode.value.trim(),
+        address: f.elements.address.value.trim(),
+        representative: f.elements.representative.value.trim(),
+        position: f.elements.position.value.trim(),
+        basis: f.elements.basis.value.trim(),
+        phone: f.elements.phone.value.trim(),
+        notifyEmails: f.elements.notifyEmails.value,
+        submitForReview: !!submitForReview,
+        pricing: submitForReview && $('pricingForm') ? readPricingFromForm() : undefined,
+        profile: {
+          tag: f.elements.tag.value.trim(),
+          desc: f.elements.desc.value.trim(),
+          summary: f.elements.summary.value.trim(),
+          features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
+          software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+          legalForms: f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+        },
+      },
+    }).then(function (d) {
+      if (d._status !== 200) {
+        showMissingFields(d.missingFields);
+        var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
+        msg($('profileMsg'), 'bad', (d.error || 'Klaida') + fErr);
+        if (submitForReview) msg($('reviewActionMsg'), 'bad', (d.error || 'Klaida') + fErr);
+        if (submitForReview) { pricingMissingNotice(d.missingFields, $('profileMsg')); if ($('reviewActionMsg') && $('reviewActionMsg').textContent) pricingMissingNotice(d.missingFields, $('reviewActionMsg')); }
+        return;
+      }
+      msg($('profileMsg'), 'ok', submitForReview
+        ? 'Profilis išsaugotas ir pateiktas Storno administratoriaus patvirtinimui (pending_review).'
+        : 'Profilis ir rekvizitai išsaugoti.');
+      if (submitForReview) msg($('reviewActionMsg'), 'ok', 'Profilis pateiktas Storno administratoriaus patvirtinimui (pending_review).');
+      loadProfile();
+    }).finally(function () { if (btn) btn.disabled = false; });
+  }
+
+  if ($('profileForm')) {
+    $('profileForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveProfileData(false);
+    });
+  }
+  if ($('saveAndSubmitBtn')) {
+    $('saveAndSubmitBtn').addEventListener('click', function () {
+      saveProfileData(true);
+    });
+  }
+
+  function populateContractForm(p) {
+    var mode = p.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard';
+    var radios = document.querySelectorAll('#contractModeForm input[name="contractMode"]');
+    radios.forEach(function (r) { r.checked = r.value === mode; });
+    syncContractPanels(mode);
+    var statusEl = $('uploadedPdfStatus');
+    if (statusEl) {
+      if (p.templateName) {
+        statusEl.innerHTML = 'Įkeltas PDF: <strong>' + p.templateName + '</strong> (SHA-256: <code>' + String(p.templateSha256 || '').slice(0, 16) + '…</code>) · <a href="/api/providers/' + encodeURIComponent(p.id) + '/contract-template" target="_blank" rel="noopener" style="text-decoration:underline">Peržiūrėti PDF</a>';
+        $('deletePdfBtn').hidden = false;
+      } else {
+        statusEl.textContent = 'PDF failas dar neįkeltas.';
+        $('deletePdfBtn').hidden = true;
+      }
+    }
+  }
+
+  function syncContractPanels(mode) {
+    if ($('standardPreviewBox')) $('standardPreviewBox').hidden = mode !== 'standard';
+    if ($('customPdfBox')) $('customPdfBox').hidden = mode !== 'custom_pdf';
+  }
+
+  document.querySelectorAll('#contractModeForm input[name="contractMode"]').forEach(function (r) {
+    r.addEventListener('change', function () { syncContractPanels(r.value); });
+  });
+
+  if ($('contractModeForm')) {
+    $('contractModeForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var checked = $('contractModeForm').querySelector('input[name="contractMode"]:checked');
+      var mode = checked ? checked.value : 'standard';
+      $('saveContractModeBtn').disabled = true;
+      api('/api/partner/profile', { method: 'POST', body: { contractMode: mode } }).then(function (d) {
+        if (d._status !== 200) { msg($('contractMsg'), 'bad', d.error || 'Klaida'); return; }
+        msg($('contractMsg'), 'ok', mode === 'standard'
+          ? 'Pasirinkta Storno standartinė sutartis. Klientui užsakius, visi duomenys ir kaina bus įrašyti automatiškai.'
+          : 'Pasirinktas jūsų sąlygų PDF režimas. Prie įkelto PDF sistema automatiškai pridės Storno užsakymo priedą.');
+        loadProfile();
+      }).finally(function () { $('saveContractModeBtn').disabled = false; });
+    });
+  }
+
+  if ($('uploadPdfBtn')) {
+    $('uploadPdfBtn').addEventListener('click', function () {
+      var input = $('pdfFileInput');
+      var file = input && input.files && input.files[0];
+      if (!file) { msg($('contractMsg'), 'warn', 'Pasirinkite PDF failą iš kompiuterio.'); return; }
+      if (file.size > 5 * 1024 * 1024) { msg($('contractMsg'), 'bad', 'Failas negali viršyti 5 MB.'); return; }
+      $('uploadPdfBtn').disabled = true;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var b64 = String(reader.result || '').split(',')[1] || '';
+        api('/api/partner/contract-template', {
+          method: 'POST',
+          body: { filename: file.name, contentBase64: b64 },
+        }).then(function (d) {
+          if (d._status !== 201) { msg($('contractMsg'), 'bad', d.error || 'Nepavyko įkelti PDF'); return; }
+          msg($('contractMsg'), 'ok', 'PDF failas „' + d.templateName + '“ įkeltas ir aktyvuotas. Prie jo bus automatiškai pridedamas Storno užsakymo priedas.');
+          input.value = '';
+          loadProfile();
+        }).finally(function () { $('uploadPdfBtn').disabled = false; });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if ($('deletePdfBtn')) {
+    $('deletePdfBtn').addEventListener('click', function () {
+      $('deletePdfBtn').disabled = true;
+      api('/api/partner/contract-template', { method: 'DELETE' }).then(function (d) {
+        if (d._status !== 200) { msg($('contractMsg'), 'bad', d.error || 'Klaida'); return; }
+        msg($('contractMsg'), 'ok', 'Įkeltas PDF pašalintas. Grąžinta Storno standartinė sutartis.');
+        loadProfile();
+      }).finally(function () { $('deletePdfBtn').disabled = false; });
+    });
+  }
+
   function init() {
-    api('/api/partner/me').then(function (me) { if (me._status === 200) showApp(me); else showLogin(); });
+    fetch('/api/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.env === 'test') {
+        document.querySelectorAll('.testbox').forEach(function (el) { el.hidden = false; });
+      }
+    }).catch(function () {});
+    if (!getToken()) return showLogin();
+    api('/api/partner/me').then(function (me) {
+      if (me._status === 200) showApp(me);
+      else { setToken(''); showLogin(); }
+    });
   }
   init();
 })();

@@ -2,162 +2,181 @@
 <html lang="lt">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Administravimas | 2UNO</title>
-<style>
-:root{--ink:#0b2569;--brand:#0b2569;--teal:#38b3b3;--muted:#607089;--paper:#f5f8fc;--line:#e1e8f2;--err:#b42318;--ok:#0f6b46}
-[hidden]{display:none!important}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}
-header{background:#fff;border-bottom:1px solid var(--line);height:64px;padding:0 24px;display:flex;align-items:center;gap:16px}
-header img{height:52px;width:auto}header .who{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:12px;align-items:center}
-main{max-width:1050px;margin:28px auto 60px;padding:0 18px}
-h1{margin:0 0 8px}p.lead{margin:0 0 22px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px}
-.login{max-width:440px;margin:40px auto}
-label{display:block;font-size:13px;font-weight:600;margin-top:14px}
-input{width:100%;margin-top:6px;border:1px solid #cfdbe9;border-radius:8px;padding:11px 12px;font:inherit;color:var(--ink)}
-input.code{font-size:24px;letter-spacing:8px;text-align:center}
-button{border:0;background:var(--brand);color:#fff;border-radius:9px;padding:11px 18px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-button:hover{background:#14358a}
-button.light{background:#edf3fa;color:var(--ink);border:1px solid #d4e0ef}button.light:hover{background:#e1ebf7}button.danger{background:#fff;color:var(--err);border:1px solid #f1c3c0}
-button:disabled{opacity:.6;cursor:wait}.full{width:100%;margin-top:16px}
-.msg{font-size:13px;padding:10px 13px;border-radius:8px;margin-top:12px;display:none;line-height:1.5}
-.msg.ok{display:block;background:#e9f8f1;color:var(--ok)}.msg.warn{display:block;background:#fff6e0;color:#7a5200}.msg.bad{display:block;background:#fdecec;color:var(--err)}
-.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
-.list{display:flex;flex-direction:column;gap:10px}
-.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;color:var(--ink);font-weight:400}
-.item.active{border-color:var(--teal);box-shadow:0 0 0 2px #b6e6e6}
-.item b{display:block;font-size:14px;margin-bottom:4px}.item small{color:var(--muted)}
-.badge{display:inline-block;font-size:11px;border-radius:20px;padding:4px 9px;margin-top:8px;background:#eef2f8;color:#3b4b66}
-.badge.wait{background:#fff4d6;color:#7a5200}.badge.open{background:#e3f6ee;color:var(--ok)}.badge.off{background:#f1f1f1;color:#777}
-dl{display:grid;grid-template-columns:190px 1fr;gap:9px 14px;font-size:14px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
-.lock{background:#f6f8fc;border:1px dashed #b9c8de;border-radius:10px;padding:16px;font-size:14px;color:#3b4b66;line-height:1.6}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.empty{color:var(--muted);font-size:14px}.testbox{margin-top:18px;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:14px}
-@media(max-width:820px){.grid{grid-template-columns:1fr}dl{grid-template-columns:1fr}}
-.tabs{display:flex;gap:8px;margin:0 0 18px}.tabs button{background:#fff;color:var(--ink);border:1px solid var(--line)}.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f6f8fc;color:var(--muted);font-weight:600}
-tr.row{cursor:pointer}tr.row:hover td{background:#f4fbfb}tr.row.active td{background:#eaf7f7}
-.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}select{border:1px solid #cfdbe9;border-radius:8px;padding:9px;font:inherit;color:var(--ink);background:#fff}
-.secret{font-family:var(--font-mono,monospace);font-size:20px;letter-spacing:2px;background:#f6f8fc;border:1px dashed #b9c8de;border-radius:10px;padding:14px;text-align:center;word-break:break-all;margin:12px 0}
-ol.steps{padding-left:20px;line-height:1.7;font-size:14px}.warnl{color:var(--err);font-weight:600}
-.check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px}.check input{width:auto;margin:0}
-.log{font-size:12px;color:var(--muted);line-height:1.7}
-
-</style>
-<link rel="stylesheet" href="assets/typography.css?v=67">
+<title>Administratoriaus skydelis | Storno</title>
+<meta name="description" content="Storno administratoriaus skydelis: buhalterių paskyros, kainodara, sutarčių tipai, klientų užklausos, 50–200 € komisiniai ir 30 dienų grąžinimai.">
+<link rel="stylesheet" href="assets/typography.css?v=1">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-<meta name="description" content="2UNO administravimo sritis.">
 </head>
 <body>
-<header><img src="assets/2uno-logo.png" alt="2uno.lt"><div class="who" id="who" hidden><span id="whoName"></span><button class="light" id="logout">Atsijungti</button></div></header>
-<main>
-  <section id="loginView" class="login card" hidden>
-    <h1>Administravimas</h1>
-    <p class="lead">1 žingsnis – kodas el. paštu, 2 žingsnis – kodas iš autentifikavimo programėlės telefone.</p>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <div class="header-who" id="who" hidden>
+      <span id="whoName"></span>
+      <button type="button" class="btn light sm" id="logout">Atsijungti</button>
+    </div>
+  </div>
+</header>
+
+<main class="portal-main">
+  <section id="loginView" class="card portal-login" hidden>
+    <div class="eyebrow">Storno savininkės prieiga</div>
+    <h1 style="margin-bottom:8px">Administratoriaus skydelis</h1>
+    <p class="lead" style="margin-bottom:18px">1 žingsnis – 6 skaitmenų kodas el. paštu, 2 žingsnis – TOTP kodas iš autentifikavimo programėlės.</p>
     <form id="emailForm">
-      <label>El. paštas<input name="email" type="email" autocomplete="email" required></label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAF_LsLYphbN-n8UU" data-language="lt" style="margin-top:14px"></div>
-      <button class="full" id="sendBtn">Gauti kodą</button>
+      <div class="field"><label>Administratoriaus el. paštas<input name="email" type="email" autocomplete="email" placeholder="info@storno.lt" required></label></div>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
+      <button type="submit" class="btn full" id="sendBtn">Gauti 6 skaitmenų kodą</button>
     </form>
-    <form id="codeForm" hidden>
-      <label>Kodas iš el. laiško<input class="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
-      <button class="full" id="verifyBtn">Toliau</button>
+    <form id="codeForm" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle)">
+      <div class="field"><label>Kodas iš el. laiško<input class="code-input" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label></div>
+      <button type="submit" class="btn accent full" id="verifyBtn" style="margin-top:12px">Toliau</button>
     </form>
     <div class="msg" id="loginMsg"></div>
   </section>
 
-  <section id="setupView" class="login card" hidden>
-    <h1>Telefono programėlės nustatymas</h1>
-    <p class="lead">Tai daroma tik vieną kartą. Vėliau prisijungiant reikės kodo iš šios programėlės.</p>
-    <ol class="steps">
-      <li>Telefone atsisiųskite <b>Google Authenticator</b> arba <b>Microsoft Authenticator</b>.</li>
-      <li>Programėlėje spauskite „+“ → <b>„Įvesti sąrankos raktą“</b> (angl. <i>Enter a setup key</i>).</li>
-      <li>Paskyros pavadinimas: <b>2uno.lt</b>. Raktas – žemiau esantis tekstas, tipas – <b>pagal laiką</b>.</li>
+  <section id="setupView" class="card portal-login" hidden>
+    <div class="eyebrow">2FA nustatymas</div>
+    <h1 style="margin-bottom:8px">Autentifikavimo programėlė</h1>
+    <p class="lead" style="margin-bottom:14px">Vienkartinis nustatymas Storno administratoriaus paskyrai.</p>
+    <ol style="padding-left:20px;font-size:14px;color:var(--text-secondary);line-height:1.7">
+      <li>Telefone atidarykite <b>Google Authenticator</b> arba <b>Microsoft Authenticator</b>.</li>
+      <li>Spauskite „+“ → <b>Įvesti sąrankos raktą</b>.</li>
+      <li>Paskyros pavadinimas: <b>storno.lt</b>. Raktas žemiau, tipas – <b>pagal laiką</b>.</li>
     </ol>
-    <div class="secret" id="secret">…</div>
-    <p style="font-size:13px;color:var(--muted)">Jei šį puslapį atidarėte telefone: <a id="otpLink" href="#">atidaryti programėlėje</a>.</p>
-    <p class="warnl" style="font-size:13px">Šio rakto niekam nesiųskite ir neišsaugokite kompiuteryje.</p>
-    <form id="setupForm">
-      <label>6 skaitmenų kodas iš programėlės<input class="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
-      <button class="full">Patvirtinti</button>
+    <div class="secret-box" id="secret">…</div>
+    <p class="field-hint">Atidarius telefone: <a id="otpLink" href="#" style="text-decoration:underline">atidaryti programėlėje</a>.</p>
+    <form id="setupForm" style="margin-top:14px">
+      <div class="field"><label>6 skaitmenų kodas iš programėlės<input class="code-input" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label></div>
+      <button type="submit" class="btn accent full" style="margin-top:12px">Patvirtinti</button>
     </form>
     <div class="msg" id="setupMsg"></div>
   </section>
 
-  <section id="totpView" class="login card" hidden>
-    <h1>2 žingsnis</h1>
-    <p class="lead">Įveskite kodą iš autentifikavimo programėlės telefone.</p>
+  <section id="totpView" class="card portal-login" hidden>
+    <div class="eyebrow">2 žingsnis</div>
+    <h1 style="margin-bottom:8px">Autentifikavimo kodas</h1>
+    <p class="lead" style="margin-bottom:14px">Įveskite 6 skaitmenų kodą iš autentifikavimo programėlės.</p>
     <form id="totpForm">
-      <label>6 skaitmenų kodas<input class="code" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
-      <button class="full">Prisijungti</button>
+      <div class="field"><label>6 skaitmenų kodas<input class="code-input" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label></div>
+      <button type="submit" class="btn accent full" style="margin-top:12px">Prisijungti</button>
     </form>
     <div class="msg" id="totpMsg"></div>
   </section>
 
   <section id="appView" hidden>
-    <div class="tabs"><button id="tabReq" class="on" type="button">Užklausos</button><button id="tabPart" type="button">Buhalterinės įmonės</button></div>
+    <div class="eyebrow">Storno valdymas</div>
+    <h1 style="margin-bottom:18px">Administratoriaus skydelis</h1>
 
-    <div id="reqPane">
-      <div class="toolbar">
+    <div class="kpi-grid">
+      <div class="kpi-card"><span>Paskelbti buhalteriai</span><strong id="kpiPartners">–</strong><small id="kpiPartnersSub">–</small></div>
+      <div class="kpi-card"><span>Sutartys (užrak. / atrak.)</span><strong id="kpiRequests">–</strong><small id="kpiRequestsSub">–</small></div>
+      <div class="kpi-card"><span>Apmokėti komisiniai (50–200 €)</span><strong id="kpiCommPaid">–</strong><small id="kpiCommSub">–</small></div>
+      <div class="kpi-card"><span>30 d. grąžinimo prašymai</span><strong id="kpiRefunds">–</strong><small id="kpiRefundsSub">–</small></div>
+    </div>
+
+    <div class="tabs-bar">
+      <button id="tab-req" class="tab-btn active" type="button">Užklausos ir sutartys</button>
+      <button id="tab-part" class="tab-btn" type="button">Buhalterių profilių tvirtinimas</button>
+      <button id="tab-comm" class="tab-btn" type="button">Komisiniai (50–200 €), atrakinimas ir grąžinimai</button>
+    </div>
+
+    <div id="pane-req">
+      <div class="toolbar-inline">
         <select id="fStatus"><option value="">Visos būsenos</option></select>
-        <select id="fPartner"><option value="">Visos įmonės</option></select>
+        <select id="fPartner"><option value="">Visi buhalteriai</option></select>
+        <select id="fRefund">
+          <option value="">Visi grąžinimai</option>
+          <option value="requested">Prašoma grąžinimo (30 d.)</option>
+          <option value="approved">Grąžinta</option>
+          <option value="rejected">Atmesta</option>
+        </select>
       </div>
-      <div class="grid">
-        <div><table><thead><tr><th>Nr.</th><th>Įmonė</th><th>Būsena</th><th>Terminas</th></tr></thead><tbody id="reqRows"></tbody></table></div>
-        <div class="card" id="reqDetail"><p class="empty">Pasirinkite užklausą. Kliento duomenys rodomi tik atidarius, o peržiūra įrašoma į žurnalą.</p></div>
+      <div class="split-grid">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Nr.</th><th>Buhalteris</th><th>Sutartis</th><th>Kaina → Komisinis</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. grąž.</th></tr></thead>
+            <tbody id="reqRows"></tbody>
+          </table>
+        </div>
+        <div class="card" id="reqDetail"><p>Pasirinkite užklausą kairėje. Kliento duomenų peržiūra įrašoma į audito žurnalą.</p></div>
       </div>
     </div>
 
-    <div id="partPane" hidden>
-      <div class="toolbar"><button id="newPartner" type="button">+ Nauja įmonė</button></div>
-      <div class="grid">
-        <div><table><thead><tr><th>Įmonė</th><th>Rodoma</th><th>Laukia</th><th>Apmokėta</th><th>Vėlavo per 30 d.</th></tr></thead><tbody id="partRows"></tbody></table></div>
-        <div class="card" id="partDetail"><p class="empty">Pasirinkite įmonę arba sukurkite naują.</p></div>
+    <div id="pane-part" hidden>
+      <div class="toolbar-inline">
+        <select id="fProfileStatus">
+          <option value="">Visos profilių būsenos</option>
+          <option value="pending_review">Laukia patvirtinimo (pending_review)</option>
+          <option value="published">Patvirtinti ir paskelbti (published)</option>
+          <option value="draft">Juodraštis (draft)</option>
+          <option value="rejected">Grąžinti pataisymams (rejected)</option>
+        </select>
+        <button id="newPartner" class="btn sm" type="button">+ Naujas buhalteris / įmonė</button>
+      </div>
+      <div class="split-grid">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Buhalteris / įmonė</th><th>Sutartis</th><th>IV / MB bazė</th><th>Profilio būsena</th><th>Lauk. / Apm.</th><th>Vėl. 30d.</th></tr></thead>
+            <tbody id="partRows"></tbody>
+          </table>
+        </div>
+        <div class="card" id="partDetail"><p>Pasirinkite buhalterį kairėje profilio tvirtinimui (pending_review → published) arba sukurkite naują paskyrą.</p></div>
+      </div>
+    </div>
+
+    <div id="pane-comm" hidden>
+      <div class="msg" id="commMsg" style="margin-bottom:14px"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Sutarties Nr.</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis (50–200 €)</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
+          <tbody id="commRows"></tbody>
+        </table>
       </div>
     </div>
   </section>
 </main>
+
 <footer class="site-footer">
-<div class="footer-top">
-<div class="footer-col footer-entity">
-<h4>MB „Duvienas“</h4>
-<p>Buhalterinių paslaugų palyginimo ir sutarties pasirašymo platforma verslui.</p>
-<ul class="footer-meta">
-<li>Įmonės kodas: 308188308</li>
-<li><a href="tel:+37064111306">+370 641 11306</a></li>
-<li><a href="mailto:info@2uno.lt">info@2uno.lt</a></li>
-</ul>
-</div>
-<div class="footer-col">
-<h4>Platforma</h4>
-<a href="index.html#skaiciuokle">Skaičiuoklė</a>
-<a href="kaip-tai-veikia.html">Kaip veikia</a>
-<a href="imones.html">Buhalterinės įmonės</a>
-<a href="index.html#duk">Dažniausi klausimai</a>
-</div>
-<div class="footer-col">
-<h4>Partneriams</h4>
-<a href="buhalteriams.html">Buhalterinėms įmonėms</a>
-<a href="partnerio-paskyra.html">Partnerio paskyra</a>
-</div>
-<div class="footer-col">
-<h4>Teisinė informacija</h4>
-<a href="privatumo-politika.html">Privatumo politika</a>
-<a href="slapukai.html">Slapukų politika</a>
-<a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
-</div>
-</div>
-<div class="footer-bottom">
-<a class="footer-logo" href="index.html" aria-label="2UNO pradžia"><img src="assets/2uno-logo.png" alt="2UNO.lt"></a>
-<div class="footer-bottom-meta">
-<div class="footer-social" aria-label="Socialiniai tinklai"><!-- Vieta socialinių tinklų nuorodoms --></div>
-<span>© 2026 MB „Duvienas“ · 2UNO. Visos teisės saugomos.</span>
-</div>
-</div>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Storno</h4>
+        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Klientams</h4>
+        <a href="index.html#skaiciuokle">Skaičiuoklė</a>
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="index.html#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="buhalteriams.html">Informacija buhalteriams</a>
+        <a href="partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="privatumo-politika.html">Privatumo politika</a>
+        <a href="naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno.</span>
+    </div>
+  </div>
 </footer>
-<script src="assets/admin.js"></script>
-<link rel="stylesheet" href="assets/cookie-consent.css"><script src="assets/cookie-consent.js" defer></script></body>
+
+<script src="assets/admin.js?v=2" defer></script>
+</body>
 </html>

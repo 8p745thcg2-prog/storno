@@ -1,5 +1,6 @@
 // Mažas PDF generatorius be išorinių bibliotekų: A4, Liberation Serif su lietuviškomis
-// raidėmis (įterptas šriftas, Identity-H), automatinis eilučių laužymas ir puslapiavimas.
+// raidėmis (įterptas šriftas, Identity-H), automatinis eilučių laužymas, puslapiavimas
+// ir papildomų PDF priedų įterpimas (/EmbeddedFiles) Storno užsakymo priedui.
 import { FONT_META, FONT_B64 } from './fonts-data.js';
 
 const A4 = { w: 595.28, h: 841.89 };
@@ -69,11 +70,19 @@ export class PdfDoc {
     this.title = title;
     this.footer = footer;
     this.pages = [];
+    this.attachments = [];
     this.newPage();
   }
 
   get contentWidth() {
     return A4.w - 2 * this.margin;
+  }
+
+  // Prideda įterptąjį failą (pvz., buhalterio įkeltų sąlygų PDF) į PDF 1.7 /EmbeddedFiles.
+  attachFile({ filename, bytes, description = 'Buhalterio sąlygų PDF' }) {
+    if (!bytes || !bytes.length) return;
+    const safeName = String(filename || 'salygos.pdf').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 120) || 'salygos.pdf';
+    this.attachments.push({ filename: safeName, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), description });
   }
 
   newPage() {
@@ -129,6 +138,8 @@ export class PdfDoc {
       const isLast = i === lines.length - 1;
       if (align === 'center') {
         this.drawText(line, this.margin + (this.contentWidth - font.width(line, size)) / 2, baseline, font, size);
+      } else if (align === 'right') {
+        this.drawText(line, this.margin + this.contentWidth - font.width(line, size), baseline, font, size);
       } else if (align === 'justify' && !isLast && line.includes(' ')) {
         this.justified(line, x0, baseline, font, size, width);
       } else {
@@ -169,8 +180,38 @@ export class PdfDoc {
     }
   }
 
-  line(x1, y1, x2, y2, width = 0.6) {
-    this.page.ops.push(`${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+  // Tvarkinga dviejų stulpelių lentelė priedams ir įkainiams (su plonomis horizontaliomis linijomis).
+  table(rows, { size = 9.5, split = 0.66, gap = 14, lineHeight = 1.38, padY = 4 } = {}) {
+    const leftW = this.contentWidth * split - gap / 2;
+    const rightW = this.contentWidth * (1 - split) - gap / 2;
+    const lh = size * lineHeight;
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const row = rows[rIdx];
+      const font = row.bold ? this.fonts.bold : this.fonts.regular;
+      const left = this.wrap(row.cells[0] || '', font, size, leftW);
+      const right = this.wrap(row.cells[1] || '', font, size, rightW);
+      const n = Math.max(left.length, right.length);
+      const rowH = n * lh + padY * 2;
+      this.ensure(rowH + 4);
+      if (rIdx === 0) this.line(this.margin, this.y, this.margin + this.contentWidth, this.y, 0.7, 0.25);
+      this.y -= padY;
+      for (let i = 0; i < n; i++) {
+        this.y -= lh;
+        const baseline = this.y + (lh - size) / 2;
+        if (left[i]) this.drawText(left[i], this.margin + 2, baseline, font, size);
+        if (right[i]) {
+          const rx = this.margin + this.contentWidth - font.width(right[i], size) - 2;
+          this.drawText(right[i], rx, baseline, font, size);
+        }
+      }
+      this.y -= padY;
+      this.line(this.margin, this.y, this.margin + this.contentWidth, this.y, row.bold ? 0.7 : 0.35, row.bold ? 0.3 : 0.75);
+    }
+    this.y -= 8;
+  }
+
+  line(x1, y1, x2, y2, width = 0.6, gray = 0) {
+    this.page.ops.push(`${gray} G ${width} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S 0 G`);
   }
 
   space(h) {
@@ -237,10 +278,30 @@ export class PdfDoc {
         add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << ${fontRes} >> >> /Contents ${cId} 0 R >>`)
       );
     }
+
+    let namesEntry = '';
+    if (this.attachments.length) {
+      const pairList = [];
+      for (const att of this.attachments) {
+        const zipped = await deflate(att.bytes);
+        const efStreamId = add({
+          dict: `<< /Type /EmbeddedFile /Subtype /application#2Fpdf /Length ${zipped.length} /Filter /FlateDecode /Params << /Size ${att.bytes.length} >> >>`,
+          stream: zipped,
+        });
+        const fileSpecId = add(
+          `<< /Type /Filespec /F ${pdfString(att.filename)} /UF ${pdfString(att.filename)} /Desc ${pdfString(att.description)} /EF << /F ${efStreamId} 0 R /UF ${efStreamId} 0 R >> >>`
+        );
+        pairList.push(`${pdfString(att.filename)} ${fileSpecId} 0 R`);
+      }
+      const embeddedTreeId = add(`<< /Names [${pairList.join(' ')}] >>`);
+      const namesDictId = add(`<< /EmbeddedFiles ${embeddedTreeId} 0 R >>`);
+      namesEntry = ` /Names ${namesDictId} 0 R`;
+    }
+
     objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((i) => `${i} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+    objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R${namesEntry} >>`;
     const d = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-    const infoId = add(`<< /Title ${pdfString(this.title)} /Producer (2uno.lt) /CreationDate (D:${d}Z) >>`);
+    const infoId = add(`<< /Title ${pdfString(this.title)} /Producer (storno.lt) /CreationDate (D:${d}Z) >>`);
 
     const chunks = [];
     let offset = 0;

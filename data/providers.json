@@ -1,182 +1,729 @@
 [
   {
-    "slug": "a",
-    "mark": "A",
-    "name": "Pavyzdinė įmonė A",
+    "id": "storno-cat-1",
+    "slug": "tiksli-apskaita",
+    "mark": "T",
+    "name": "UAB „Tiksli apskaita“",
+    "legalForm": "UAB",
     "tag": "Skaitmeninė apskaita",
-    "desc": "Pavyzdinis pasiūlymas verslui, norinčiam apskaitą tvarkyti nuotoliniu būdu.",
-    "summary": "Skaitmenizuota buhalterinė apskaita augančioms paslaugų, IT ir konsultacijų įmonėms, kurios vertina greitą komunikaciją ir popierinių dokumentų nebuvimą. Visi pirkimo, pardavimo ir banko duomenys apdorojami nuotoliniu būdu per vieną sistemą.",
+    "contractMode": "standard",
+    "desc": "Nuotolinė apskaita paslaugų, IT ir konsultacijų verslui su aiškia kintamųjų kainodara.",
+    "summary": "Visiškai skaitmenizuota buhalterinė apskaita MB, UAB ir individualiai veiklai. Dokumentai perduodami vienoje sistemoje, o visi įkainiai iš anksto matomi Storno skaičiuoklėje.",
     "features": [
-      "Asmeninis buhalteris ir atsakymas per 1 darbo dieną",
-      "Dokumentai pateikiami vienoje sistemoje",
-      "Automatinis banko išrašų importas ir skaitmeninis archyvas"
+      "Asmeninis buhalteris ir atsakymas per 1 d. d.",
+      "Automatinis banko XML importas",
+      "Storno standartinė sutartis be paslėptų sąlygų"
     ],
     "highlights": [
-      "Metinės finansinės ataskaitos ir deklaracijos įskaičiuotos į mėnesio planą"
+      "Metinės deklaracijos įskaičiuotos nuolatiniams klientams"
     ],
-    "software": ["Rivilė", "B1"],
-    "legalForms": ["UAB", "MB", "IĮ"],
+    "software": [
+      "Rivilė",
+      "B1"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "UAB",
+      "IĮ"
+    ],
     "workStyle": {
-      "focus": "Paslaugų, IT, agentūrų ir nuotoliniu būdu dirbantis verslas",
-      "documents": "Skaitmeninis pateikimas per savitarną arba el. paštu, palaikomas banko importas ir PDF išrašai",
-      "communication": "Priskirtas asmeninis buhalteris, atsakymai darbo dienomis per 1 d. d."
+      "focus": "Paslaugų, IT, agentūrų ir nuotolinis verslas",
+      "documents": "Skaitmeninis pateikimas per savitarną arba el. paštu",
+      "communication": "Priskirtas asmeninis buhalteris darbo dienomis"
     },
     "pricing": {
       "model": "package",
-      "base": 85,
-      "included": { "invoices": 20, "bank": 20, "employees": 1 },
-      "invoiceRate": 1.2,
-      "bankImportRate": 0.3,
-      "bankPdfRate": 0.65,
-      "employeeRate": 18,
-      "annual": { "included": true, "base": 0, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "base": 90,
+      "minimum": 40,
+      "baseByForm": {
+        "iv_no_vat": 40,
+        "iv_vat": 65,
+        "mb_no_vat": 90,
+        "mb_vat": 120,
+        "uab_no_vat": 110,
+        "uab_vat": 140,
+        "ii_no_vat": 75,
+        "ii_vat": 100,
+        "vsi_no_vat": 80,
+        "vsi_vat": 105
+      },
+      "included": {
+        "invoices": 20,
+        "bank": 20,
+        "employees": 1
+      },
+      "rates": {
+        "invoice": 1.2,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 18,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
     "reviews": 48,
     "clients": 126
   },
   {
-    "slug": "b",
-    "mark": "B",
-    "name": "Pavyzdinė įmonė B",
-    "tag": "Smulkiajam verslui",
-    "desc": "Pavyzdinis apskaitos paslaugų pasiūlymas mažoms įmonėms.",
-    "summary": "Praktiškas ir lankstus sprendimas neseniai įsteigtoms mažosioms bendrijoms, mažoms UAB bei verslams su kintančiu dokumentų srautu. Mokate nedidelį bazinį mokestį ir tik už faktiškai per mėnesį atliktas operacijas.",
+    "id": "storno-cat-2",
+    "slug": "ruta-buhalterija",
+    "mark": "R",
+    "name": "Rūta Kazlauskienė (IV)",
+    "legalForm": "Individuali veikla",
+    "tag": "IV ir naujoms MB",
+    "contractMode": "standard",
+    "desc": "Savarankiška buhalterė individualiai veiklai ir jaunoms mažosioms bendrijoms.",
+    "summary": "Tiesioginis darbas be tarpininkų su patyrusia nepriklausoma buhaltere. Specializacija – individuali veikla pagal pažymą, PVM registracija ir naujai steigiamos MB.",
     "features": [
-      "Specializacija naujose MB ir mažose UAB",
-      "Pagalba perimant apskaitą iš ankstesnio tiekėjo",
-      "Lanksti kainodara – mokate tik už faktines mėnesio operacijas"
+      "Tiesioginis ryšys su pačia buhaltere",
+      "Palankūs įkainiai individualiai veiklai nuo 38 €",
+      "Pagalba pradedant veiklą ir registruojant PVM"
     ],
     "highlights": [
-      "Aiškus pirmųjų veiklos mėnesių nustatymas ir PVM registracijos konsultacija"
+      "Lankstus apmokėjimas pagal realias mėnesio apimtis"
     ],
-    "software": ["B1", "Site.pro"],
-    "legalForms": ["MB", "UAB", "Individuali veikla"],
+    "software": [
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "IĮ"
+    ],
     "workStyle": {
-      "focus": "Naujai steigiamos MB, mažos UAB ir smulkios paslaugų įmonės",
-      "documents": "Paprastas dokumentų perdavimas el. būdu, pagalba susitvarkant pirminius likučius",
-      "communication": "Tiesioginis ryšys el. paštu ir telefonu su jūsų įmonę prižiūrinčiu buhalteriu"
+      "focus": "Laisvai samdomi specialistai, IV ir naujos MB",
+      "documents": "Dokumentų perdavimas el. paštu arba per debesų aplanką",
+      "communication": "Greiti atsakymai telefonu ir el. paštu darbo dienomis"
     },
     "pricing": {
       "model": "itemized",
-      "base": 65,
-      "included": { "invoices": 0, "bank": 0, "employees": 0 },
-      "invoiceRate": 1.3,
-      "bankImportRate": 0.3,
-      "bankPdfRate": 0.65,
-      "employeeRate": 19,
-      "annual": { "included": false, "base": 100, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "base": 85,
+      "minimum": 38,
+      "baseByForm": {
+        "iv_no_vat": 38,
+        "iv_vat": 62,
+        "mb_no_vat": 85,
+        "mb_vat": 115,
+        "uab_no_vat": 105,
+        "uab_vat": 135,
+        "ii_no_vat": 70,
+        "ii_vat": 95,
+        "vsi_no_vat": 75,
+        "vsi_vat": 100
+      },
+      "included": {
+        "invoices": 0,
+        "bank": 0,
+        "employees": 0
+      },
+      "rates": {
+        "invoice": 1.15,
+        "bankImport": 0.25,
+        "bankPdf": 0.6,
+        "employee": 17,
+        "paidMember": 7,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.4,
+        "euReport": 8,
+        "oss": null,
+        "stock": null,
+        "stockSummary": 9,
+        "access": 5,
+        "hr": 9,
+        "report": 18,
+        "intrastat": null,
+        "bankPayment": 2,
+        "bClass": 4
+      },
+      "annual": {
+        "included": false,
+        "base": 90,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
-    "rating": 4.8,
-    "reviews": 36,
-    "clients": 98
+    "rating": 4.9,
+    "reviews": 34,
+    "clients": 74
   },
   {
-    "slug": "c",
-    "mark": "C",
-    "name": "Pavyzdinė įmonė C",
+    "id": "storno-cat-3",
+    "slug": "baltijos-balansas",
+    "mark": "B",
+    "name": "MB „Baltijos balansas“",
+    "legalForm": "MB",
     "tag": "Prekybai ir e. prekybai",
-    "desc": "Pavyzdinis pasiūlymas prekybos ir elektroninės prekybos veiklai.",
-    "summary": "Specializuota apskaita didmeninės, mažmeninės ir elektroninės prekybos įmonėms, dirbančioms su sandėliu, mokėjimų tarpininkais ir tarptautiniais pardavimais. Planas pritaikytas didesniam pirminių dokumentų kiekiui.",
+    "contractMode": "custom_pdf",
+    "templateName": "baltijos-balansas-salygos.pdf",
+    "desc": "Specializuota apskaita e. parduotuvėms, sandėlio ir tarptautinių sandorių verslui.",
+    "summary": "Patyrusi apskaitos komanda, dirbanti su e. prekyba, mokėjimų surinkėjais, sandėlio apskaita, ES pardavimais ir OSS / IOSS deklaracijomis.",
     "features": [
-      "E. parduotuvių ir prekybos apskaitos patirtis",
-      "Mokėjimų ir sandėlio duomenų suderinimas",
-      "Darbas su ES pardavimais, OSS / IOSS ir keliomis valiutomis"
+      "E. prekybos, sandėlio ir OSS/IOSS patirtis",
+      "Į bazę įskaičiuota 35 sąskaitos per mėn.",
+      "Mokėjimų surinkėjų ir valiutų suderinimas"
     ],
     "highlights": [
-      "Į mėnesio planą įskaičiuota didesnė sąskaitų apimtis (iki 40 vnt.)"
+      "Individualios sąlygos (PDF) su Storno užsakymo priedu"
     ],
-    "software": ["Rivilė", "ROBO"],
-    "legalForms": ["UAB", "MB"],
+    "software": [
+      "Rivilė",
+      "ROBO",
+      "B1"
+    ],
+    "legalForms": [
+      "MB",
+      "UAB",
+      "Individuali veikla"
+    ],
     "workStyle": {
-      "focus": "E. parduotuvės, didmeninė ir mažmeninė prekyba, tarptautiniai pardavimai",
-      "documents": "Prekybos platformų, mokėjimo surinkėjų ir sandėlio ataskaitų importas",
-      "communication": "Reguliarus likučių bei mokėjimų sutikrinimas ir operatyvūs atsakymai darbo dienomis"
+      "focus": "E. parduotuvės, didmeninė ir mažmeninė prekyba",
+      "documents": "Prekybos platformų ir sandėlio ataskaitų importas",
+      "communication": "Reguliarus likučių sutikrinimas ir greitas ryšys"
     },
     "pricing": {
       "model": "package",
-      "base": 110,
-      "included": { "invoices": 40, "bank": 20, "employees": 1 },
-      "invoiceRate": 1.4,
-      "bankImportRate": 0.3,
-      "bankPdfRate": 0.65,
-      "employeeRate": 20,
-      "annual": { "included": false, "base": 120, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "base": 95,
+      "minimum": 45,
+      "baseByForm": {
+        "iv_no_vat": 45,
+        "iv_vat": 70,
+        "mb_no_vat": 95,
+        "mb_vat": 125,
+        "uab_no_vat": 115,
+        "uab_vat": 145,
+        "ii_no_vat": 80,
+        "ii_vat": 105,
+        "vsi_no_vat": 85,
+        "vsi_vat": 110
+      },
+      "included": {
+        "invoices": 35,
+        "bank": 25,
+        "employees": 1
+      },
+      "rates": {
+        "invoice": 1.35,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 19,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 20,
+        "stock": 20,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": 18,
+        "bankPayment": 1.5,
+        "bClass": 5
+      },
+      "annual": {
+        "included": false,
+        "base": 120,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
-    "rating": 4.7,
-    "reviews": 29,
-    "clients": 87
+    "rating": 4.8,
+    "reviews": 41,
+    "clients": 109
   },
   {
-    "slug": "d",
+    "id": "storno-cat-4",
+    "slug": "debetas-pro",
     "mark": "D",
-    "name": "Pavyzdinė įmonė D",
-    "tag": "Apskaita ir konsultacijos",
-    "desc": "Pavyzdinis pasiūlymas įmonėms, kurioms aktualios ir konsultacijos.",
-    "summary": "Buhalterinės apskaitos priežiūra kartu su nuolatinėmis mokesčių bei veiklos planavimo konsultacijomis. Tinka vadovams, norintiems iš anksto žinoti mokestines prievoles ir pasitarti prieš priimant finansinius sprendimus.",
+    "name": "UAB „Debetas Pro“",
+    "legalForm": "UAB",
+    "tag": "Apskaita ir mokesčiai",
+    "contractMode": "standard",
+    "desc": "Buhalterinė apskaita su mokesčių planavimu ir išankstiniais terminų priminimais.",
+    "summary": "Apskaitos paslaugos kartu su nuolatinėmis mokesčių konsultacijomis augančioms UAB, MB ir paslaugų bendrovėms.",
     "features": [
-      "Mėnesinė konsultacija su buhalteriu",
-      "Mokestinių terminų priminimai iš anksto",
-      "Pagalba planuojant mokesčius ir veiklos kaštus"
+      "Mėnesinė mokesčių konsultacija įskaičiuota",
+      "Metinės deklaracijos be atskiro mokesčio",
+      "Dirba su Rivilė, B1 ir Site.pro"
     ],
     "highlights": [
-      "Metinės deklaracijos įskaičiuotos į mėnesinę kainą be atskiro metinio mokesčio"
+      "Išankstiniai priminimai apie mokestines prievoles"
     ],
-    "software": ["Rivilė", "B1", "Site.pro"],
-    "legalForms": ["UAB", "MB", "IĮ"],
+    "software": [
+      "Rivilė",
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "IĮ",
+      "Individuali veikla"
+    ],
     "workStyle": {
-      "focus": "Augančios paslaugų, gamybos ir B2B įmonės, vertinančios aktyvų patarimą",
-      "documents": "Lankstus dokumentų teikimas ir pritaikymas prie jūsų turimos apskaitos programos",
-      "communication": "Suplanuota mėnesinė konsultacija bei išankstiniai priminimai apie mokesčių terminus"
+      "focus": "Augančios paslaugų, B2B ir konsultacijų įmonės",
+      "documents": "Lankstus dokumentų teikimas pagal jūsų programą",
+      "communication": "Suplanuota mėnesinė konsultacija su buhalteriu"
     },
     "pricing": {
-      "model": "itemized",
-      "base": 80,
-      "included": { "invoices": 0, "bank": 0, "employees": 0 },
-      "invoiceRate": 1.5,
-      "bankImportRate": 0.3,
-      "bankPdfRate": 0.65,
-      "employeeRate": 21,
-      "annual": { "included": true, "base": 0, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "model": "package",
+      "base": 92,
+      "minimum": 42,
+      "baseByForm": {
+        "iv_no_vat": 42,
+        "iv_vat": 68,
+        "mb_no_vat": 92,
+        "mb_vat": 122,
+        "uab_no_vat": 112,
+        "uab_vat": 142,
+        "ii_no_vat": 78,
+        "ii_vat": 102,
+        "vsi_no_vat": 82,
+        "vsi_vat": 108
+      },
+      "included": {
+        "invoices": 20,
+        "bank": 20,
+        "employees": 1
+      },
+      "rates": {
+        "invoice": 1.3,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 19,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 18,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
     "rating": 4.9,
-    "reviews": 24,
-    "clients": 64
+    "reviews": 29,
+    "clients": 83
   },
   {
-    "slug": "e",
-    "mark": "E",
-    "name": "Pavyzdinė įmonė E",
-    "tag": "Apskaita ir finansai",
-    "desc": "Pavyzdinis pasiūlymas apskaitai ir finansinių rezultatų stebėjimui.",
-    "summary": "Apskaita orientuota į aiškų verslo rezultatų matomumą kiekvieną mėnesį: šalia standartinių deklaracijų paruošiamos suprantamos pelno, sąnaudų ir pinigų srautų suvestinės vadovybei.",
+    "id": "storno-cat-5",
+    "slug": "tomas-finansu-apskaita",
+    "mark": "F",
+    "name": "Tomas Petrauskas (IV)",
+    "legalForm": "Individuali veikla",
+    "tag": "Laisvai samdomiems ir IT",
+    "contractMode": "standard",
+    "desc": "Greita skaitmeninė apskaita programuotojams, kūrėjams ir mažoms MB.",
+    "summary": "Savarankiškas buhalteris, dirbantis su IV pažymomis, PVM/SVS sandoriais su užsienio užsakovais ir mažosiomis bendrijomis be popierizmo.",
     "features": [
-      "Aiškios mėnesinės pelno ir pinigų srautų ataskaitos",
-      "Rezultatų aptarimas su finansų specialistu",
-      "Struktūrizuota mėnesio uždarymo ir vadovybės atskaitomybė"
+      "Patirtis su ES / JAV paslaugų eksportu",
+      "Aiškios kainos IV (nuo 35 €) ir MB (nuo 85 €)",
+      "Greitas sutarties pasirašymas per Storno"
     ],
     "highlights": [
-      "Mėnesio plane įskaičiuota 30 sąskaitų, 20 banko operacijų ir 1 darbuotojas"
+      "Minimali biurokratija ir aiškus mėnesio kalendorius"
     ],
-    "software": ["B1"],
-    "legalForms": ["UAB", "MB"],
+    "software": [
+      "B1",
+      "Site.pro"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB"
+    ],
     "workStyle": {
-      "focus": "Komandos turinčios ir pelningumą aktyviai stebinčios UAB bei MB",
-      "documents": "Centralizuotas dokumentų surinkimas ir periodinis mėnesio uždarymas",
-      "communication": "Periodinės finansinių rodiklių apžvalgos su apskaitos ir finansų specialistu"
+      "focus": "IT specialistai, dizaineriai, rinkodaros ir konsultacijų veikla",
+      "documents": "100 % nuotolinis dokumentų perdavimas",
+      "communication": "Operatyvus bendravimas el. paštu ir vaizdo skambučiais"
+    },
+    "pricing": {
+      "model": "package",
+      "base": 85,
+      "minimum": 35,
+      "baseByForm": {
+        "iv_no_vat": 35,
+        "iv_vat": 60,
+        "mb_no_vat": 85,
+        "mb_vat": 115,
+        "uab_no_vat": 105,
+        "uab_vat": 135,
+        "ii_no_vat": 72,
+        "ii_vat": 98,
+        "vsi_no_vat": 78,
+        "vsi_vat": 102
+      },
+      "included": {
+        "invoices": 15,
+        "bank": 20,
+        "employees": 0
+      },
+      "rates": {
+        "invoice": 1.2,
+        "bankImport": 0.25,
+        "bankPdf": 0.6,
+        "employee": 18,
+        "paidMember": 7,
+        "svs": 8,
+        "cash": 0.9,
+        "register": null,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.2,
+        "euReport": 6,
+        "oss": null,
+        "stock": null,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 18,
+        "intrastat": null,
+        "bankPayment": 2,
+        "bClass": 4
+      },
+      "annual": {
+        "included": false,
+        "base": 80,
+        "member": 7,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 14
+      }
+    },
+    "rating": 4.8,
+    "reviews": 22,
+    "clients": 58
+  },
+  {
+    "id": "storno-cat-6",
+    "slug": "skaidrus-srautas",
+    "mark": "S",
+    "name": "UAB „Skaidrus srautas“",
+    "legalForm": "UAB",
+    "tag": "Apskaita ir finansai",
+    "contractMode": "custom_pdf",
+    "templateName": "skaidrus-srautas-sutartis.pdf",
+    "desc": "Buhalterinė apskaita su mėnesinėmis pelno ir pinigų srautų suvestinėmis vadovams.",
+    "summary": "Komandoms ir augančioms UAB bei MB, kurioms svarbu ne tik deklaracijos, bet ir reguliari finansinių rodiklių analizė.",
+    "features": [
+      "Mėnesinės P&L ir pinigų srautų ataskaitos",
+      "Įskaičiuota 30 sąskaitų ir 1 darbuotojas",
+      "Finansų specialisto įžvalgos vadovybei"
+    ],
+    "highlights": [
+      "Savo paslaugų sąlygos (PDF) + Storno užsakymo priedas"
+    ],
+    "software": [
+      "B1",
+      "Rivilė"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "VšĮ"
+    ],
+    "workStyle": {
+      "focus": "Komandas turinčios UAB, MB ir augančios paslaugų įmonės",
+      "documents": "Centralizuotas dokumentų surinkimas ir mėnesio uždarymas",
+      "communication": "Periodinės finansinių rezultatų apžvalgos"
     },
     "pricing": {
       "model": "package",
       "base": 100,
-      "included": { "invoices": 30, "bank": 20, "employees": 1 },
-      "invoiceRate": 1.6,
-      "bankImportRate": 0.3,
-      "bankPdfRate": 0.65,
-      "employeeRate": 22,
-      "annual": { "included": false, "base": 150, "member": 8, "employee": 4, "asset": 2, "vehicle": 15 }
+      "minimum": 48,
+      "baseByForm": {
+        "iv_no_vat": 48,
+        "iv_vat": 72,
+        "mb_no_vat": 98,
+        "mb_vat": 128,
+        "uab_no_vat": 120,
+        "uab_vat": 150,
+        "ii_no_vat": 85,
+        "ii_vat": 110,
+        "vsi_no_vat": 90,
+        "vsi_vat": 115
+      },
+      "included": {
+        "invoices": 30,
+        "bank": 25,
+        "employees": 1
+      },
+      "rates": {
+        "invoice": 1.4,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 20,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 25,
+        "stock": 25,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 15,
+        "intrastat": 20,
+        "bankPayment": 2,
+        "bClass": 6
+      },
+      "annual": {
+        "included": false,
+        "base": 140,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
     },
-    "rating": 4.8,
+    "rating": 4.9,
     "reviews": 31,
     "clients": 105
+  },
+  {
+    "id": "storno-cat-7",
+    "slug": "lina-apskaitos-studija",
+    "mark": "L",
+    "name": "MB „Linos apskaitos studija“",
+    "legalForm": "MB",
+    "tag": "Smulkiajam verslui",
+    "contractMode": "standard",
+    "desc": "Šilta, suprantama buhalterija mažoms įmonėms, VšĮ ir individualiai veiklai.",
+    "summary": "Aiškus bendravimas be sudėtingo žargono. Padedame perimti apskaitą iš ankstesnio buhalterio ir susitvarkyti kasdienius dokumentų procesus.",
+    "features": [
+      "Sklandus apskaitos perėmimas iš kito buhalterio",
+      "Aptarnauja IV, MB, UAB, IĮ ir VšĮ",
+      "Storno standartinė sutartis – greita pradžia"
+    ],
+    "highlights": [
+      "Aiškūs priminimai prieš kiekvieną deklaracijų datą"
+    ],
+    "software": [
+      "Site.pro",
+      "B1"
+    ],
+    "legalForms": [
+      "Individuali veikla",
+      "MB",
+      "UAB",
+      "IĮ",
+      "VšĮ"
+    ],
+    "workStyle": {
+      "focus": "Smulkusis paslaugų, grožio, mokymų ir VšĮ sektorius",
+      "documents": "Paprastas dokumentų įkėlimas internetu",
+      "communication": "Tiesioginis ryšys telefonu ir el. paštu"
+    },
+    "pricing": {
+      "model": "package",
+      "base": 88,
+      "minimum": 40,
+      "baseByForm": {
+        "iv_no_vat": 40,
+        "iv_vat": 64,
+        "mb_no_vat": 88,
+        "mb_vat": 118,
+        "uab_no_vat": 108,
+        "uab_vat": 138,
+        "ii_no_vat": 74,
+        "ii_vat": 99,
+        "vsi_no_vat": 78,
+        "vsi_vat": 104
+      },
+      "included": {
+        "invoices": 15,
+        "bank": 20,
+        "employees": 1
+      },
+      "rates": {
+        "invoice": 1.25,
+        "bankImport": 0.3,
+        "bankPdf": 0.6,
+        "employee": 18,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.75,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 5,
+        "trip": 6,
+        "fx": 1.5,
+        "euReport": 8,
+        "oss": 24,
+        "stock": 24,
+        "stockSummary": 10,
+        "access": 5,
+        "hr": 10,
+        "report": 20,
+        "intrastat": null,
+        "bankPayment": 1.5,
+        "bClass": 5
+      },
+      "annual": {
+        "included": true,
+        "base": 0,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 15
+      }
+    },
+    "rating": 4.8,
+    "reviews": 27,
+    "clients": 79
+  },
+  {
+    "id": "storno-cat-8",
+    "slug": "nord-buhalterija",
+    "mark": "N",
+    "name": "UAB „Nord buhalterija“",
+    "legalForm": "UAB",
+    "tag": "Transportui ir statybai",
+    "contractMode": "standard",
+    "desc": "Apskaita transporto, statybos ir gamybos įmonėms su kuro bei komandiruočių apskaita.",
+    "summary": "Specializuota apskaitos įmonė, turinti ilgametę patirtį su transporto priemonėmis, kuro normomis, dienpinigiais, komandiruotėmis ir objektų apskaita.",
+    "features": [
+      "Kuro, transporto ir komandiruočių apskaita",
+      "Darbas su didesniu darbuotojų skaičiumi",
+      "Skaidri Storno kintamųjų kainodara"
+    ],
+    "highlights": [
+      "Patirtis su statybos, logistikos ir gamybos UAB"
+    ],
+    "software": [
+      "Rivilė",
+      "ROBO"
+    ],
+    "legalForms": [
+      "UAB",
+      "MB",
+      "IĮ"
+    ],
+    "workStyle": {
+      "focus": "Logistika, statyba, gamyba ir komandinis verslas",
+      "documents": "Struktūrizuotas dokumentų perdavimas kartą per savaitę arba mėnesį",
+      "communication": "Priskirtas vyresnysis buhalteris"
+    },
+    "pricing": {
+      "model": "itemized",
+      "base": 95,
+      "minimum": 45,
+      "baseByForm": {
+        "iv_no_vat": 45,
+        "iv_vat": 70,
+        "mb_no_vat": 95,
+        "mb_vat": 125,
+        "uab_no_vat": 115,
+        "uab_vat": 145,
+        "ii_no_vat": 82,
+        "ii_vat": 108,
+        "vsi_no_vat": 85,
+        "vsi_vat": 112
+      },
+      "included": {
+        "invoices": 0,
+        "bank": 0,
+        "employees": 0
+      },
+      "rates": {
+        "invoice": 1.3,
+        "bankImport": 0.3,
+        "bankPdf": 0.65,
+        "employee": 17,
+        "paidMember": 8,
+        "svs": 10,
+        "cash": 0.8,
+        "register": 5,
+        "asset": 1,
+        "vehicle": 4,
+        "trip": 5,
+        "fx": 1.4,
+        "euReport": 8,
+        "oss": 24,
+        "stock": 22,
+        "stockSummary": 9,
+        "access": 5,
+        "hr": 9,
+        "report": 20,
+        "intrastat": 15,
+        "bankPayment": 2,
+        "bClass": 5
+      },
+      "annual": {
+        "included": false,
+        "base": 110,
+        "member": 8,
+        "employee": 4,
+        "asset": 2,
+        "vehicle": 12
+      }
+    },
+    "rating": 4.7,
+    "reviews": 33,
+    "clients": 91
   }
 ]

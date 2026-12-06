@@ -1,6 +1,6 @@
 // Signa Platform (MitSoft) el. parašo integracija.
 // Aplinkos paslaptys (Cloudflare Pages secrets – reikia nustatyti ATSKIRAI "dev" (Preview) ir
-// "2uno.lt" (Production) aplinkoms, kad veiktų abiejose):
+// "storno.lt" (Production) aplinkoms, kad veiktų abiejose):
 //   SIGNA_CID              – kliento ID, suteiktas MitSoft (pvz. "v5Zs49a6QEIFqeqYoJyK").
 //   SIGNA_BASE_URL         – REST kvietimai eina per fiksuoto IP proxy (Google Cloud VM,
 //                            34.66.99.68), kuris turi fiksuotą išeinančią IP, todėl

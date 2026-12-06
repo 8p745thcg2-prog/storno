@@ -1,5 +1,5 @@
-// Suplanuota užduotis (Cloudflare Worker su cron): kas valandą paprašo 2uno svetainės išsiųsti termino priminimus.
-// Kintamieji: TARGET_URL (pvz. https://dev.2uno.pages.dev), slaptas CRON_SECRET (tas pats kaip svetainėje).
+// Suplanuota užduotis (Cloudflare Worker su cron): kas valandą paprašo Storno svetainės išsiųsti termino priminimus.
+// Kintamieji: TARGET_URL (pvz. https://storno.lt), slaptas CRON_SECRET (tas pats kaip svetainėje).
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(run(env));

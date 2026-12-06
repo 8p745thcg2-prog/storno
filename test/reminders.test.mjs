@@ -65,7 +65,7 @@ assert.doesNotMatch(toPartner.map((m) => m.text).join(), /k@k\.lt|Klientas“/);
 // Priminimas – tik artėjančiai užklausai
 const rem = toPartner.find((m) => /Primename/.test(m.subject));
 assert.match(rem.subject, /2UNO-soon00001/);
-assert.match(rem.html, /partneris\?u=soon00001/);
+assert.match(rem.html, /partneris\.html\?u=soon00001/);
 assert.equal(sent.length, 4);
 
 r = await (await call('slaptas')).json();

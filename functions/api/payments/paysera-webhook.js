@@ -1,15 +1,13 @@
 import { json, audit } from '../../_lib/http.js';
 import { getOrder, verifyWebhookSignature } from '../../_lib/paysera.js';
 import { sendMail, partnerRecipients, paymentPaidMail } from '../../_lib/mail.js';
+import { refundDeadlineIso } from '../../_lib/pricing.js';
 
 // POST /api/payments/paysera-webhook – Paysera callback_url.
-// Saugumas: webhook'as tik SAKO, kad kažkas įvyko; tikras patvirtinimas – GET užsakymo būsena su mūsų
-// OAuth raktu (žemiau), tad net ir be galutinai patikrintos parašo schemos, pinigų įskaitymas lieka saugus.
+// Tikras patvirtinimas – GET užsakymo būsena su OAuth raktu.
 function extractOrderId(body) {
   const order = body && body.order;
   if (!order) return null;
-  // Realus Paysera webhook turinys naudoja 'paysera_order_id' (patikrinta tikru webhook'u 2026-11-22),
-  // ne 'order_id'/'id', kaip klaidingai nurodyta dokumentacijoje ir Orders API atsakyme.
   return order.paysera_order_id || order.order_id || order.id || null;
 }
 
@@ -33,9 +31,9 @@ export async function onRequestPost({ request, env }) {
   ).bind(orderId, 'paysera').first();
   if (!pay) {
     await audit(env, { actorType: 'system', action: 'webhook_no_payment_row', objectType: 'order', objectId: orderId, request }).catch(() => {});
-    return json({ ok: true }); // nežinomas užsakymas
+    return json({ ok: true });
   }
-  if (pay.status === 'apmoketa') return json({ ok: true }); // idempotentiškumas (pakartotiniai webhook'ai)
+  if (pay.status === 'apmoketa') return json({ ok: true });
 
   let order;
   try {
@@ -46,15 +44,16 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: false }, 502);
   }
 
-  // Paysera API laukų pavadinimai yra snake_case (patikrinta tikru atsakymu, ne dokumentacija).
   const amountPaid = Number(order.amount_paid ?? order.amountPaid ?? 0);
 
   if (order.status === 'paid' && amountPaid >= pay.amount_cents) {
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    const refundDeadline = refundDeadlineIso(nowDate);
     await env.DB.prepare("UPDATE payments SET status = 'apmoketa', paid_at = ? WHERE id = ?").bind(now, pay.id).run();
     const claim = await env.DB.prepare(
-      "UPDATE requests SET status = 'apmoketa', updated_at = ? WHERE id = ? AND status = 'laukia_apmokejimo'"
-    ).bind(now, pay.request_id).run();
+      "UPDATE requests SET status = 'apmoketa', refund_deadline_at = ?, updated_at = ? WHERE id = ? AND status = 'laukia_apmokejimo'"
+    ).bind(refundDeadline, now, pay.request_id).run();
     await audit(env, { actorType: 'system', action: 'payment_paid', objectType: 'request', objectId: pay.request_id });
 
     if (claim.meta && claim.meta.changes) {
@@ -72,7 +71,6 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("UPDATE payments SET status = 'nepavyko' WHERE id = ?").bind(pay.id).run();
     await audit(env, { actorType: 'system', action: `payment_failed:${order.status}`, objectType: 'request', objectId: pay.request_id });
   }
-  // order.status === 'pending_payment' – laukiame, nieko nedarome.
 
   return json({ ok: true });
 }
