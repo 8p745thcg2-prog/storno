@@ -1,5 +1,5 @@
 import { renderStandardContract, renderCustomOrderAppendix, validateClient, DEMO_PARTNER } from '../_lib/contract-template.js';
-import { calculateCommissionEur } from '../_lib/pricing.js';
+import { calculateCommissionEur, calculateQuote, sanitizePricing } from '../_lib/pricing.js';
 import { encryptField, sha256Hex, randomId, b64encode } from '../_lib/crypto.js';
 import { json, notFound, isProduction, readJson, sameOrigin, audit } from '../_lib/http.js';
 import { verifyTurnstile, TURNSTILE_ERROR } from '../_lib/turnstile.js';
@@ -33,10 +33,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!ok || Object.keys(errors).length) return json({ error: 'Patikrinkite laukus', fields: errors }, 422);
   if (client.vat && !/^LT/i.test(client.vat)) client.vat = 'LT' + client.vat;
 
-  const price = Math.round(Number(body.priceEur) * 100) / 100;
+  // Kliento naršyklėje parodyta kaina. Tikriems buhalteriams ji žemiau perskaičiuojama serveryje
+  // pagal buhalterio tarifus iš D1 ir turi sutapti su parodyta kaina.
+  let price = Math.round(Number(body.priceEur) * 100) / 100;
   if (!(price > 0 && price < 100000)) return json({ error: 'Neteisinga kaina' }, 400);
-  const annualEur = Math.max(0, Math.round(Number(body.annualEur || 0) * 100) / 100);
-  const commissionEur = calculateCommissionEur(price);
+  let annualEur = Math.max(0, Math.round(Number(body.annualEur || 0) * 100) / 100);
+  let commissionEur = calculateCommissionEur(price);
 
   const s = body.summary || {};
   const summary = {
@@ -66,6 +68,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return json({ error: 'Pasirinktas buhalterio profilis dar laukia administratoriaus patvirtinimo' }, 403);
     }
   }
+  // Veikiančioje svetainėje sutartis sudaroma tik su tikru, administratorės patvirtintu buhalteriu.
+  // Demonstracinis partneris leidžiamas tik testinėje aplinkoje.
+  if (!partnerRow && isProduction(env)) {
+    return json({ error: 'Pasirinkite patvirtintą Storno buhalterį' }, 400);
+  }
   if (!partnerRow) {
     await env.DB.prepare(
       "INSERT OR IGNORE INTO partners (id, name, legal_form, company_code, notify_emails, contract_mode, active, profile_status) VALUES (?, ?, 'UAB', '300000000', '[]', 'standard', 1, 'published')"
@@ -79,6 +86,40 @@ export async function onRequestPost({ request, env, waitUntil }) {
     : (body.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard');
   const notifyList = (() => { try { return JSON.parse(partnerRow.notify_emails || '[]'); } catch { return []; } })();
   const partnerPricing = (() => { try { return JSON.parse(partnerRow.pricing || '{}'); } catch { return {}; } })();
+
+  // Tikram buhalteriui kaina, metinis mokestis, komisinis, valandinis įkainis ir vienkartinės
+  // paslaugos imami iš jo tarifų D1 bazėje, o ne iš naršyklės.
+  if (partnerId !== DEMO_PARTNER_ID) {
+    const qi = body.quoteInput;
+    if (!qi || typeof qi !== 'object' || Array.isArray(qi)) {
+      return json({ error: 'Atnaujinkite puslapį ir apskaičiuokite kainą iš naujo' }, 409);
+    }
+    const q = calculateQuote(partnerPricing, {
+      legalForm: clean(qi.legalForm, 30),
+      vat: clean(qi.vat, 20),
+      bankFormat: clean(qi.bankFormat, 10),
+      purchases: qi.purchases, sales: qi.sales, bank: qi.bank, employees: qi.employees,
+      members: qi.members, paidMember: qi.paidMember,
+      cash: qi.cash, register: qi.register, asset: qi.asset, assets: qi.assets,
+      vehicle: qi.vehicle, vehicles: qi.vehicles, trip: qi.trip, fx: qi.fx,
+      euReport: qi.euReport, oss: qi.oss, intrastat: qi.intrastat,
+      stock: qi.stock, stockSummary: qi.stockSummary, bankPayment: qi.bankPayment,
+      bClass: qi.bClass, access: qi.access, hr: qi.hr, report: qi.report,
+    });
+    if (!q.eligible) {
+      return json({ error: `Pasirinktas buhalteris neteikia šių paslaugų: ${q.missingServices.join(', ')}` }, 422);
+    }
+    if (!(q.monthly > 0 && q.monthly < 100000)) return json({ error: 'Neteisinga kaina' }, 400);
+    if (Math.abs(q.monthly - price) > 0.01 || Math.abs(q.annual - annualEur) > 0.01) {
+      return json({ error: 'Buhalterio kainos pasikeitė. Atnaujinkite puslapį ir peržiūrėkite naują kainą.' }, 409);
+    }
+    price = q.monthly;
+    annualEur = q.annual;
+    commissionEur = q.commissionEur;
+    const pr = sanitizePricing(partnerPricing);
+    summary.hourlyRate = pr.rates.hourly > 0 ? pr.rates.hourly : undefined;
+    summary.oneOff = pr.oneOff;
+  }
 
   const partnerData = {
     name: partnerRow.name || summary.providerName || DEMO_PARTNER.name,
