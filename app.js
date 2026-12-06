@@ -44,8 +44,10 @@
   function normalizeProvider(p, idx) {
     const pr = p.pricing || {};
     const rates = pr.rates || {};
-    const inc = pr.included || { invoices: 0, bank: 0, employees: 0 };
-    const ann = pr.annual || { included: false, base: 100, member: 8, employee: 4, asset: 2, vehicle: 15 };
+    // Numatytosios reikšmės sutampa su functions/_lib/pricing.js (STORNO_CALCULATOR_VARIABLES),
+    // kad klientas ekrane matytų tą pačią kainą, kurią serveris įrašys į sutartį.
+    const inc = pr.included || {};
+    const ann = pr.annual || { included: false };
     const optRate = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
     return {
       ...p,
@@ -67,12 +69,12 @@
           uab_no_vat: 110, uab_vat: 135, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
         },
         included: {
-          purchases: pr.model === 'itemized' ? 0 : Number(inc.purchases ?? (inc.invoices != null ? Math.ceil(Number(inc.invoices) / 2) : 0)),
-          sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 0)),
-          invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
-          bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 0),
+          purchases: pr.model === 'itemized' ? 0 : Number(inc.purchases ?? (inc.invoices != null ? Math.ceil(Number(inc.invoices) / 2) : 10)),
+          sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 10)),
+          invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 20),
+          bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 20),
           totalOps: pr.model === 'itemized' ? 0 : Number(inc.totalOps ?? 50),
-          employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 0),
+          employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 1),
         },
         rates: {
           purchaseInvoice: Number(rates.purchaseInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.5),
@@ -787,8 +789,8 @@
           <h4>Baziniai tarifai pagal veiklos formą</h4>
           <dl class="pm-rates">
             <div><dt>IV be PVM / su PVM</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
-            <div><dt>MB be PVM / su PVM</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 120} €</dd></div>
-            <div><dt>UAB be PVM / su PVM</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 140} €</dd></div>
+            <div><dt>MB be PVM / su PVM</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 115} €</dd></div>
+            <div><dt>UAB be PVM / su PVM</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 135} €</dd></div>
             <div><dt>IĮ be PVM / su PVM</dt><dd>${bf.ii_no_vat ?? 75} € / ${bf.ii_vat ?? 100} €</dd></div>
           </dl>
         </div>
@@ -995,6 +997,12 @@
       }
       $('startdate').classList.remove('invalid');
       $('startdate-msg').textContent = '';
+      // Sutartis pasirašoma tik užpildžius visus skaičiuoklės laukus, kad kaina ir apimtis būtų teisingos.
+      const issues = quoteIssues();
+      if (issues.length) {
+        $('startdate-msg').textContent = `Grįžkite į skaičiuoklę ir užpildykite trūkstamus laukus. ${issues.slice(0, 2).join(' ')}`;
+        return;
+      }
       updateContract();
       const p = providers[selected];
       const q = quote(selected);
@@ -1007,6 +1015,19 @@
         hasTemplatePdf: !!p.hasTemplatePdf,
         priceEur: estimate(selected),
         annualEur: q.annual,
+        // Kliento įvesti duomenys, pagal kuriuos serveris pats perskaičiuoja kainą (functions/_lib/pricing.js).
+        quoteInput: (() => {
+          const d = quoteData();
+          return {
+            ...d,
+            legalForm: $('type').value,
+            vat: $('vat').value,
+            bankFormat: $('bank-format').value,
+            members: $('type').value === 'MB' ? amount('members') : 0,
+            assets: d.asset,
+            vehicles: yes('has-vehicles') ? amount('vehicles') : 0,
+          };
+        })(),
         contractHtml: $('contracttext').innerHTML,
         summary: {
           legalForm: $('type').value,

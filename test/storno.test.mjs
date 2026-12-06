@@ -434,6 +434,27 @@ assert.equal(prof.pricing.baseByForm.iv_no_vat, 39);
 provs = await (await getProviders({ env })).json();
 assert.ok(provs.providers.some((p) => p.id === partnerId && p.contractMode === 'custom_pdf'));
 
+// Kaina iš naršyklės nepriimama aklai: serveris perskaičiuoja pagal buhalterio tarifus
+const signBase = {
+  partnerId,
+  providerName: 'Ona Buhalterė (IV)',
+  contractMode: 'custom_pdf',
+  summary: { legalForm: 'Individuali veikla', vat: 'Taip', employees: 0, purchases: 5, sales: 3, bank: 10, invoices: 8, startDate: '2026-12-01' },
+  client: sampleClient,
+  signature: { fullName: 'Jonas Klientas', consent: true },
+};
+const goodQuoteInput = { legalForm: 'Individuali veikla', vat: 'Taip', bankFormat: 'import', purchases: 5, sales: 3, bank: 10, employees: 0 };
+const noInputRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 64, annualEur: 45 } }) });
+assert.equal(noInputRes.status, 409);
+const tamperedRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 1, annualEur: 45, quoteInput: goodQuoteInput } }) });
+assert.equal(tamperedRes.status, 409);
+const badFormRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 64, annualEur: 45, quoteInput: { ...goodQuoteInput, legalForm: '' } } }) });
+assert.equal(badFormRes.status, 422);
+const badQtyRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 64, annualEur: 45, quoteInput: { ...goodQuoteInput, purchases: 2.5 } } }) });
+assert.equal(badQtyRes.status, 422);
+const missingServiceRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 64, annualEur: 45, quoteInput: { ...goodQuoteInput, oss: 1 } } }) });
+assert.equal(missingServiceRes.status, 422);
+
 // Klientas pasirašo sutartį su patvirtintu buhalteriu -> Užsakymo priedas + tiesiogiai prijungtas 2 psl. PDF + 64 € komisinis
 const signRes = await createRequest({
   env,
@@ -444,6 +465,8 @@ const signRes = await createRequest({
       providerName: 'Ona Buhalterė (IV)',
       contractMode: 'custom_pdf',
       priceEur: 64,
+      annualEur: 45,
+      quoteInput: { legalForm: 'Individuali veikla', vat: 'Taip', bankFormat: 'import', purchases: 5, sales: 3, bank: 10, employees: 0 },
       summary: { legalForm: 'Individuali veikla', vat: 'Taip', employees: 0, purchases: 5, sales: 3, bank: 10, bankPayments: 4, invoices: 8, startDate: '2026-12-01' },
       client: sampleClient,
       signature: { fullName: 'Jonas Klientas', consent: true },
