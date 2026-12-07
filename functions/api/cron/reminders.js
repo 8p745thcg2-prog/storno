@@ -3,6 +3,9 @@ import { json, audit, isProduction } from '../../_lib/http.js';
 import {
   sendMail, reminderMail, partnerRecipients, expiredClientMail, expiredPartnerMail, expiredAdminMail,
 } from '../../_lib/mail.js';
+import { signaEnabled } from '../../_lib/signa.js';
+import { completeIfSignedSigna } from '../../_lib/signa-check.js';
+import { recordPartnerStrikeAndAutoHide } from '../../_lib/request-flow.js';
 
 const WINDOW_HOURS = 2;
 const DEFAULT_ADMIN = 'info@storno.lt';
@@ -11,7 +14,41 @@ function parse(s) {
   try { return JSON.parse(s || '{}'); } catch { return {}; }
 }
 
-// Pasibaigus terminui: užklausa uždaroma, informuojami klientas, įmonė ir administratorė (sutarties 6.2 p.).
+// Jei Signa callback'as nepasiekė serverio, cron saugiai pakartotinai patikrina laukiančias užklausas
+// (prieš jas atšaukiant po 24 val.): jei parsisiųstas PDF jau turi parašą, užklausa užbaigiama.
+async function reconcileSigna(env, origin, now) {
+  if (!signaEnabled(env)) return { signaChecked: 0, signaRecovered: 0 };
+  const twoMinAgo = new Date(now.getTime() - 2 * 60e3).toISOString();
+  const { results = [] } = await env.DB.prepare(
+    `SELECT c.id AS contract_id, r.id AS request_id
+       FROM requests r
+       JOIN contracts c ON c.request_id = r.id
+      WHERE r.status = 'laukia_kliento_paraso'
+        AND c.signing_provider = 'signa'
+        AND r.created_at <= ?
+      ORDER BY r.created_at ASC
+      LIMIT 25`
+  ).bind(twoMinAgo).all();
+  let signaRecovered = 0;
+  for (const row of results) {
+    try {
+      const res = await completeIfSignedSigna(env, {
+        contractId: row.contract_id,
+        requestId: row.request_id,
+        docExtUid: row.contract_id,
+        origin,
+        fromCron: true,
+      });
+      if (res && res.signed) signaRecovered++;
+    } catch (e) {
+      console.error('Signa cron tikrinimo klaida', row.request_id, e && e.message);
+    }
+  }
+  return { signaChecked: results.length, signaRecovered };
+}
+
+// Pasibaigus terminui: užklausa uždaroma, informuojami klientas, įmonė ir administratorė;
+// pasiekus 3 nepasirašytas sutartis per 30 d., buhalterio profilis automatiškai paslepiamas.
 async function expire(env, origin, now) {
   const { results = [] } = await env.DB.prepare(
     `SELECT r.id, r.partner_id, r.summary, r.client_enc, p.name AS partner_name FROM requests r
@@ -32,9 +69,7 @@ async function expire(env, origin, now) {
     const partnerName = r.partner_name || summary.providerName || 'Pasirinkta įmonė';
     let client = {};
     try { client = JSON.parse(await decryptField(env, r.client_enc, `request:${r.id}`)); } catch { client = {}; }
-    const late = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM requests WHERE partner_id = ? AND status = 'pasibaige_terminas' AND updated_at > ?"
-    ).bind(r.partner_id, new Date(now.getTime() - 30 * 864e5).toISOString()).first();
+    const strike = await recordPartnerStrikeAndAutoHide(env, { partnerId: r.partner_id, now, origin });
 
     const admin = env.ADMIN_EMAIL || DEFAULT_ADMIN;
     // Testinėje aplinkoje klientų adresai išgalvoti, todėl jiems skirtas laiškas siunčiamas administratorei.
@@ -44,7 +79,7 @@ async function expire(env, origin, now) {
     const jobs = [
       ['client', clientTo, clientMail],
       ['partner', await partnerRecipients(env, r.partner_id), expiredPartnerMail({ origin, requestId: r.id, number })],
-      ['admin', admin, expiredAdminMail({ partnerName, number, lateCount30d: (late && late.n) || 1 })],
+      ['admin', admin, expiredAdminMail({ origin, partnerName, number, lateCount30d: strike.missedCount30d || 1, autoHidden: strike.autoHidden })],
     ];
     for (const [who, to, mail] of jobs) {
       const res = await sendMail(env, { to, idempotencyKey: `expired-${who}-${r.id}`, ...mail });
@@ -156,8 +191,9 @@ export async function onRequestPost({ request, env }) {
   if (!env.CRON_SECRET || !safeEqual(key, env.CRON_SECRET)) return json({ error: 'Draudžiama' }, 403);
   const now = new Date();
   const origin = new URL(request.url).origin;
+  const signa = await reconcileSigna(env, origin, now);
   const expired = await expire(env, origin, now);
   const r = await remind(env, origin, now);
   const contractsDeleted = await cleanup(env, now);
-  return json({ ok: true, expired, ...r, contractsDeleted });
+  return json({ ok: true, expired, ...r, contractsDeleted, ...signa });
 }

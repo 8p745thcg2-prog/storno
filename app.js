@@ -780,7 +780,7 @@
         <div class="pm-spec-item">
           <h4>Darbo tvarka</h4>
           <p class="pm-footnote">${esc((p.workStyle && p.workStyle.documents) || 'Elektroninis dokumentų pateikimas.')}</p>
-          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 1 darbo dieną.')}</p>
+          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 3 darbo dienas.')}</p>
         </div>
       </div>
       ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}

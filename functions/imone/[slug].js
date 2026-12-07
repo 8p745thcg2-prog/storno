@@ -237,7 +237,7 @@ async function findPublishedDbProvider(env, slug) {
             summary: prof.summary || prof.desc || '',
             features: Array.isArray(prof.features) && prof.features.length
               ? prof.features
-              : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 1 d. d.'],
+              : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 3 d. d.'],
             highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
             software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
             legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],

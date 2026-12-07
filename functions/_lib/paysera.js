@@ -28,23 +28,25 @@ async function call(env, method, path, body) {
   return d;
 }
 
-// Sukuria užsakymą. amountCents – sveikasis skaičius (centais).
+// Sukuria užsakymą. amountCents – sveikasis skaičius (centais, pvz. 5000 = 50,00 €).
 export async function createOrder(env, { reference, amountCents, currency = 'EUR', successUrl, failureUrl, callbackUrl }) {
+  const amount = Math.round(Number(amountCents));
   return call(env, 'POST', '/merchant-order/integration/v1/orders', {
     project_id: env.PAYSERA_PROJECT_ID,
-    purchase: { reference, amount: String(amountCents), currency },
+    purchase: { reference, amount, currency },
     redirect_urls: { success_url: successUrl, failure_url: failureUrl, callback_url: callbackUrl },
   });
 }
 
-// Sukuria mokėjimo nuorodą konkrečiam užsakymui. Grąžina { id, payment_URL, ... }.
+// Sukuria mokėjimo nuorodą konkrečiam užsakymui. Grąžina { link_id, payment_URL, ... }.
 export async function createPaymentLink(env, { orderId, amountCents, name, language = 'lt', lifetime }) {
+  const amount = Math.round(Number(amountCents));
   return call(env, 'POST', '/checkout-payment-link/integration/v1/payment-links', {
     order_id: orderId,
     name,
     experience: { language },
-    purchase: { amount: String(amountCents) },
-    ...(lifetime != null ? { lifetime } : {}),
+    purchase: { amount },
+    ...(lifetime != null ? { lifetime: Math.round(Number(lifetime)) } : {}),
   });
 }
 

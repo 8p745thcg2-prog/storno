@@ -1,10 +1,11 @@
-// Atsakymo termino skaičiavimas pagal partnerystės sutartį:
-//  2.5 p. – darbo diena: pirmadienis–penktadienis, išskyrus LR švenčių dienas; terminai – Lietuvos laiku.
-//  6.1 p. – 1 darbo dienos terminas baigiasi kitos darbo dienos 17.00 val.; pranešimas, gautas po 17.00 val.
-//           arba ne darbo dieną, laikomas gautu artimiausią darbo dieną 9.00 val.
+// Atsakymo ir atrakinimo termino skaičiavimas:
+//  – darbo diena: pirmadienis–penktadienis, išskyrus LR švenčių dienas; terminai – Lietuvos laiku.
+//  – 3 darbo dienų terminas baigiasi 3-iosios kitos darbo dienos 17.00 val.; pranešimas, gautas po 17.00 val.
+//    arba ne darbo dieną, laikomas gautu artimiausią darbo dieną 9.00 val.
 
 const TZ = 'Europe/Vilnius';
 const END_HOUR = 17;
+export const RESPONSE_BUSINESS_DAYS = 3;
 
 // Fiksuotos LR švenčių dienos (Darbo kodekso 123 str.), MM-DD.
 const FIXED = ['01-01', '02-16', '03-11', '05-01', '06-24', '07-06', '08-15', '11-01', '11-02', '12-24', '12-25', '12-26'];
@@ -65,10 +66,11 @@ function fromVilnius({ y, m, d }, hour) {
 }
 
 // Grąžina termino pabaigą (ISO, UTC) pranešimui, gautam momentu `received`.
-export function responseDeadline(received = new Date()) {
+export function responseDeadline(received = new Date(), businessDays = RESPONSE_BUSINESS_DAYS) {
   const p = vilniusParts(received);
   let day = { y: p.y, m: p.m, d: p.d };
   // Gautas po 17.00 val. arba ne darbo dieną – laikomas gautu artimiausią darbo dieną 9.00 val.
   if (!isBusinessDay(day) || p.hour >= END_HOUR) day = nextBusinessDay(day);
-  return fromVilnius(nextBusinessDay(day), END_HOUR).toISOString();
+  for (let i = 0; i < businessDays; i++) day = nextBusinessDay(day);
+  return fromVilnius(day, END_HOUR).toISOString();
 }
