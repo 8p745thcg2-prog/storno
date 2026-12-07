@@ -158,15 +158,81 @@ export function expiredPartnerMail({ origin, requestId, number }) {
   };
 }
 
-// Administratorei: kuris buhalteris neatsakė ir kiek kartų per 30 d.
-export function expiredAdminMail({ partnerName, number, lateCount30d }) {
+// Administratorei: kuris buhalteris neatsakė ir kiek kartų per 30 d. (bei ar profilis automatiškai paslėptas).
+export function expiredAdminMail({ origin = 'https://storno.lt', partnerName, number, lateCount30d, autoHidden = false }) {
   const lines = [
     `${partnerName} laiku neatsakė į užklausą Nr. ${number}.`,
     'Klientui išsiųstas pasiūlymas pasirinkti kitą buhalterį.',
-    `Šio teikėjo praleisti terminai per 30 dienų: ${lateCount30d}.`,
+    `Šio teikėjo nepasirašytų / praleistų užklausų skaičius per 30 dienų: ${lateCount30d}.`,
   ];
-  if (lateCount30d >= 3) lines.push('Rekomenduojama peržiūrėti paskyros aktyvumą Storno administratoriaus skydelyje.');
-  return { subject: `Praleistas terminas: ${partnerName} (${number})`, ...layout({ title: 'Buhalteris neatsakė laiku', lines }) };
+  if (autoHidden) {
+    lines.push('Pasiekus 3 nepasirašytų sutarčių ribą, šio buhalterio profilis buvo AUTOMATIŠKAI PASLĖPTAS iš viešo Storno sąrašo ir skaičiuoklės.');
+  } else if (lateCount30d >= 3) {
+    lines.push('Rekomenduojama peržiūrėti paskyros aktyvumą Storno administratoriaus skydelyje.');
+  }
+  return {
+    subject: autoHidden
+      ? `Profilis automatiškai paslėptas: ${partnerName} (${number})`
+      : `Praleistas terminas: ${partnerName} (${number})`,
+    ...layout({
+      title: autoHidden ? 'Buhalterio profilis automatiškai paslėptas' : 'Buhalteris neatsakė laiku',
+      lines,
+      ...(autoHidden ? { button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` } } : {}),
+    }),
+  };
+}
+
+// Klientui: pasirinktas buhalteris atsisakė priimti užsakymą.
+export function declinedClientMail({ origin, partnerName, number }) {
+  return {
+    subject: 'Pasirinktas buhalteris negali priimti užsakymo – Storno',
+    ...layout({
+      title: 'Pasirinkite kitą buhalterį Storno platformoje',
+      lines: [
+        `Deja, ${partnerName} pranešė, kad šiuo metu negali priimti naujo kliento, todėl sutartis Nr. ${number} su šiuo teikėju nebus vykdoma.`,
+        'Galite iš karto pasirinkti kitą buhalterį ar buhalterinę įmonę Storno palyginime.',
+      ],
+      button: { label: 'Pasirinkti kitą buhalterį', url: `${origin}/` },
+    }),
+  };
+}
+
+// Administratorei: buhalteris pats atsisakė užsakymo (ir ar profilis automatiškai paslėptas po 3 atvejų).
+export function declinedAdminMail({ origin = 'https://storno.lt', partnerName, number, missedCount30d, autoHidden = false }) {
+  const lines = [
+    `${partnerName} atsisakė kliento pasirašytos užklausos Nr. ${number}.`,
+    'Klientui automatiškai išsiųstas pranešimas su pasiūlymu pasirinkti kitą buhalterį.',
+    `Šio teikėjo nepasirašytų / praleistų užklausų skaičius per 30 dienų: ${missedCount30d}.`,
+  ];
+  if (autoHidden) {
+    lines.push('Pasiekus 3 nepasirašytų sutarčių ribą, šio buhalterio profilis buvo AUTOMATIŠKAI PASLĖPTAS iš viešo Storno sąrašo ir skaičiuoklės.');
+  }
+  return {
+    subject: autoHidden
+      ? `Profilis automatiškai paslėptas: ${partnerName} (${number})`
+      : `Buhalteris atsisakė sutarties: ${partnerName} (${number})`,
+    ...layout({
+      title: autoHidden ? 'Buhalterio profilis automatiškai paslėptas' : 'Buhalteris atsisakė užklausos',
+      lines,
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}
+
+// Buhalteriui: profilis automatiškai paslėptas pasiekus 3 nepasirašytų / praleistų sutarčių ribą.
+export function partnerAutoHiddenMail({ origin = 'https://storno.lt', partnerName, missedCount }) {
+  return {
+    subject: 'Jūsų Storno profilis laikinai paslėptas – Storno',
+    ...layout({
+      title: 'Profilis laikinai paslėptas iš viešo sąrašo',
+      lines: [
+        `Per pastarąsias 30 dienų ${partnerName} nepatvirtino arba atsisakė ${missedCount} kliento pasirašytų sutarčių.`,
+        'Kad Storno klientai matytų tik aktyviai naujus užsakymus priimančius buhalterius, jūsų profilis buvo automatiškai paslėptas iš viešo palyginimo ir skaičiuoklės.',
+        'Kai vėl galėsite priimti naujus klientus, parašykite mums el. paštu info@storno.lt – peržiūrėsime ir atkursime profilio matomumą.',
+      ],
+      button: { label: 'Atidaryti Storno paskyrą', url: `${origin}/partneris.html` },
+    }),
+  };
 }
 
 // Buhalteriui: komisinis apmokėtas per Paysera – kliento duomenys ir sutartis atrakinti.

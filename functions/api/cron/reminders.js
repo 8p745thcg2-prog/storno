@@ -5,6 +5,7 @@ import {
 } from '../../_lib/mail.js';
 import { signaEnabled } from '../../_lib/signa.js';
 import { completeIfSignedSigna } from '../../_lib/signa-check.js';
+import { recordPartnerStrikeAndAutoHide } from '../../_lib/request-flow.js';
 
 const WINDOW_HOURS = 2;
 const DEFAULT_ADMIN = 'info@storno.lt';
@@ -46,7 +47,8 @@ async function reconcileSigna(env, origin, now) {
   return { signaChecked: results.length, signaRecovered };
 }
 
-// Pasibaigus terminui: užklausa uždaroma, informuojami klientas, įmonė ir administratorė (sutarties 6.2 p.).
+// Pasibaigus terminui: užklausa uždaroma, informuojami klientas, įmonė ir administratorė;
+// pasiekus 3 nepasirašytas sutartis per 30 d., buhalterio profilis automatiškai paslepiamas.
 async function expire(env, origin, now) {
   const { results = [] } = await env.DB.prepare(
     `SELECT r.id, r.partner_id, r.summary, r.client_enc, p.name AS partner_name FROM requests r
@@ -67,9 +69,7 @@ async function expire(env, origin, now) {
     const partnerName = r.partner_name || summary.providerName || 'Pasirinkta įmonė';
     let client = {};
     try { client = JSON.parse(await decryptField(env, r.client_enc, `request:${r.id}`)); } catch { client = {}; }
-    const late = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM requests WHERE partner_id = ? AND status = 'pasibaige_terminas' AND updated_at > ?"
-    ).bind(r.partner_id, new Date(now.getTime() - 30 * 864e5).toISOString()).first();
+    const strike = await recordPartnerStrikeAndAutoHide(env, { partnerId: r.partner_id, now, origin });
 
     const admin = env.ADMIN_EMAIL || DEFAULT_ADMIN;
     // Testinėje aplinkoje klientų adresai išgalvoti, todėl jiems skirtas laiškas siunčiamas administratorei.
@@ -79,7 +79,7 @@ async function expire(env, origin, now) {
     const jobs = [
       ['client', clientTo, clientMail],
       ['partner', await partnerRecipients(env, r.partner_id), expiredPartnerMail({ origin, requestId: r.id, number })],
-      ['admin', admin, expiredAdminMail({ partnerName, number, lateCount30d: (late && late.n) || 1 })],
+      ['admin', admin, expiredAdminMail({ origin, partnerName, number, lateCount30d: strike.missedCount30d || 1, autoHidden: strike.autoHidden })],
     ];
     for (const [who, to, mail] of jobs) {
       const res = await sendMail(env, { to, idempotencyKey: `expired-${who}-${r.id}`, ...mail });
