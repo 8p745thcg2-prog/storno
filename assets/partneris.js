@@ -518,8 +518,59 @@
     f.elements.desc.value = prof.desc || '';
     f.elements.summary.value = prof.summary || '';
     f.elements.features.value = (prof.features || []).join('\n');
-    f.elements.software.value = (prof.software || []).join(', ');
+    setSoftwareChecks(prof.software || []);
     setLegalFormsChecks(prof.legalForms || []);
+  }
+
+  function syncSoftwareHidden() {
+    var f = $('profileForm');
+    var wrap = $('softwareChecks');
+    if (!f || !wrap || !f.elements.software) return [];
+    var selected = [];
+    wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      if (cb.checked) selected.push(cb.value);
+    });
+    if (f.elements.softwareOther) {
+      f.elements.softwareOther.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) {
+        if (selected.indexOf(x) === -1) selected.push(x);
+      });
+    }
+    f.elements.software.value = selected.join(', ');
+    if (selected.length) {
+      var field = wrap.closest('.field');
+      if (field) {
+        field.classList.remove('has-error');
+        var err = field.querySelector('.field-error');
+        if (err) err.textContent = '';
+      }
+    }
+    return selected;
+  }
+
+  function setSoftwareChecks(list) {
+    var f = $('profileForm');
+    var wrap = $('softwareChecks');
+    var items = (Array.isArray(list) ? list : []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    if (wrap) {
+      var known = [];
+      wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        var matched = items.some(function (it) { return it.toLowerCase() === cb.value.toLowerCase(); });
+        cb.checked = matched;
+        if (matched) known.push(cb.value.toLowerCase());
+      });
+      var extras = items.filter(function (it) { return known.indexOf(it.toLowerCase()) === -1; });
+      if (f && f.elements.softwareOther) f.elements.softwareOther.value = extras.join(', ');
+      syncSoftwareHidden();
+    } else if (f && f.elements.software) {
+      f.elements.software.value = items.join(', ');
+    }
+  }
+
+  if ($('softwareChecks')) {
+    $('softwareChecks').addEventListener('change', syncSoftwareHidden);
+  }
+  if ($('profileForm') && $('profileForm').elements.softwareOther) {
+    $('profileForm').elements.softwareOther.addEventListener('input', syncSoftwareHidden);
   }
 
   function normalizeLegalFormClient(raw) {
@@ -948,7 +999,7 @@
           desc: f.elements.desc.value.trim(),
           summary: f.elements.summary.value.trim(),
           features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-          software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+          software: $('softwareChecks') ? syncSoftwareHidden() : f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
           legalForms: $('legalFormsChecks') ? syncLegalFormsHidden() : f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
         },
       },

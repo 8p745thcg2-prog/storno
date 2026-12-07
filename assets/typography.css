@@ -2447,29 +2447,46 @@ dialog::backdrop {
   margin-top: 6px;
 }
 
-.legal-form-pill {
+.legal-form-pill,
+.field label.legal-form-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 8px 13px;
+  margin-bottom: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-size: var(--text-sm);
   font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
 }
 
-.legal-form-pill:has(input:checked) {
+.legal-form-pill:hover,
+.field label.legal-form-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.legal-form-pill:has(input:checked),
+.field label.legal-form-pill:has(input:checked) {
   border-color: var(--ink);
   background: var(--surface-subtle);
 }
 
-.legal-form-pill input {
+.legal-form-pill input,
+.field label.legal-form-pill input[type="checkbox"] {
   width: 16px;
   height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
   margin: 0;
+  flex: 0 0 16px;
   accent-color: var(--ink);
+  cursor: pointer;
 }
 
 .qes-frame {
