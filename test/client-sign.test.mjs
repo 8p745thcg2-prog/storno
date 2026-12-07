@@ -16,7 +16,7 @@ const DB = { prepare: stmt, async batch(l) { for (const s of l) await s.run(); }
 const store = new Map();
 const env = { APP_ENV: 'test', DB, CONTRACTS: { async put(k, v) { store.set(k, v); }, async get() { return null; } }, MASTER_KEY: b64encode(crypto.getRandomValues(new Uint8Array(32))) };
 const post = (body, env2 = env) => create({ env: env2, request: new Request('https://dev.2uno.pages.dev/api/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
-const client = { name: 'UAB „Testas“', code: '123456789', address: 'Testo g. 1', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'j@t.lt' };
+const client = { name: 'UAB „Testas“', code: '123456789', address: 'Testo g. 1', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'j@t.lt', phone: '+37060012345' };
 const base = { providerName: 'Pavyzdinė įmonė A', priceEur: 123.45, summary: { legalForm: 'UAB', employees: '2', invoices: '30 per mėn.', situation: 'Keičiu buhalterį' }, client };
 
 let r = await post({ ...base, signature: { fullName: 'Kitas Žmogus', consent: true } });
