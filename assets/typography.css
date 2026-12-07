@@ -1962,14 +1962,14 @@ dialog::backdrop {
    ========================================================================== */
 
 .auth-shell {
-  max-width: 1200px;
+  max-width: var(--container-max);
   margin: 40px auto 64px;
   padding-inline: var(--container-pad);
 }
 
 .auth-card-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 480px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   overflow: hidden;
@@ -1980,16 +1980,15 @@ dialog::backdrop {
 .auth-story {
   background: var(--brand-ink);
   color: #ffffff;
-  padding: 36px 44px;
+  padding: 40px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .auth-story h1 {
   color: #ffffff;
-  font-size: clamp(1.65rem, 2.3vw, 2.1rem);
-  line-height: 1.18;
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
 }
 
 .auth-story .eyebrow {
