@@ -208,14 +208,65 @@ export function refundResolvedPartnerMail({ origin, requestId, number, approved,
       ? `Komisinio grąžinimas patvirtintas (${number}) – Storno`
       : `Komisinio grąžinimo prašymo atsakymas (${number}) – Storno`,
     ...layout({
-      title: approved ? '30 dienų grąžinimas patvirtintas' : 'Grąžinimo prašymas atmestas',
+      title: approved ? 'Komisinio grąžinimas patvirtintas' : 'Grąžinimo prašymas atmestas',
       lines: [
         approved
-          ? `Jūsų 30 dienų grąžinimo prašymas už sutartį Nr. ${number} (${formatEur(commissionEur)}) buvo patvirtintas.`
+          ? `Jūsų komisinio grąžinimo prašymas už sutartį Nr. ${number} (${formatEur(commissionEur)}) buvo patvirtintas. Lėšos per Paysera bus grąžintos per 1–3 darbo dienas.`
           : `Jūsų grąžinimo prašymas už sutartį Nr. ${number} nebuvo patvirtintas.`,
         ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
       ],
       button: { label: 'Peržiūrėti paskyroje', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: buhalteris apmokėjo komisinį jau pasibaigus terminui (arba atšauktai užklausai) – reikia grąžinti per Paysera.
+export function latePaymentAdminMail({ origin = 'https://storno.lt', partnerName, number, amountEur, orderId, requestStatus }) {
+  return {
+    subject: `SKUBU: mokėjimas po termino (${number}) – reikalingas grąžinimas`,
+    ...layout({
+      title: 'Gautas mokėjimas pasibaigus užklausos terminui',
+      lines: [
+        `Buhalteris / įmonė: ${partnerName}`,
+        `Sutarties Nr.: ${number}`,
+        `Gauta suma: ${formatEur(amountEur)}`,
+        `Paysera užsakymo ID: ${orderId}`,
+        `Užklausos būsena sistemoje: ${requestStatus}`,
+        'Kliento duomenys ir sutartis NEBUVO atrakinti, nes užklausa nebebuvo aktyvi. Užklausa pažymėta kaip laukianti grąžinimo – grąžinkite pinigus per Paysera savitarną ir patvirtinkite grąžinimą administratoriaus skydelyje.',
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}
+
+// Buhalteriui: mokėjimas gautas jau pasibaigus terminui, todėl duomenys neatrakinti ir lėšos bus grąžintos.
+export function latePaymentPartnerMail({ origin, requestId, number, amountEur }) {
+  return {
+    subject: `Mokėjimas gautas po termino (${number}) – lėšos bus grąžintos`,
+    ...layout({
+      title: 'Mokėjimas gautas pasibaigus atsakymo terminui',
+      lines: [
+        `Gavome jūsų ${formatEur(amountEur)} komisinio mokėjimą už užklausą Nr. ${number}, tačiau atsakymo terminas jau buvo pasibaigęs (klientui buvo pasiūlyta pasirinkti kitą buhalterį).`,
+        'Kliento kontaktai ir sutartis nebuvo atrakinti. Storno administracija jau informuota ir artimiausiu metu grąžins sumokėtą komisinį per Paysera.',
+      ],
+      button: { label: 'Atidaryti paskyrą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: Paysera pranešė status=paid, bet suma ar valiuta nesutampa su tikėtina.
+export function paymentMismatchAdminMail({ origin = 'https://storno.lt', number, orderId, paidRaw, expectedCents, currency }) {
+  return {
+    subject: `SKUBU: Paysera mokėjimo sumos neatitikimas (${number})`,
+    ...layout({
+      title: 'Paysera mokėjimo sumos arba valiutos neatitikimas',
+      lines: [
+        `Sutarties Nr.: ${number}`,
+        `Paysera užsakymo ID: ${orderId}`,
+        `Paysera grąžino: ${paidRaw} (${currency || '–'}), o tikėtasi: ${expectedCents} ct (EUR).`,
+        'Užklausa nebuvo automatiškai atrakinta. Patikrinkite mokėjimą Paysera savitarnoje ir Storno administratoriaus skydelyje.',
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
     }),
   };
 }

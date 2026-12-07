@@ -18,7 +18,7 @@ export async function onRequestGet({ request, env, params }) {
   let client = null;
   try { client = r.client_enc ? JSON.parse(await decryptField(env, r.client_enc, `request:${r.id}`)) : null; } catch { client = null; }
   const { results: payments = [] } = await env.DB.prepare(
-    'SELECT provider, amount_cents, status, refund_reason, paid_at FROM payments WHERE request_id = ? ORDER BY created_at'
+    'SELECT provider, provider_order_id, amount_cents, status, refund_reason, paid_at FROM payments WHERE request_id = ? ORDER BY created_at'
   ).bind(r.id).all();
   const { results: log = [] } = await env.DB.prepare(
     "SELECT at, actor_type, action FROM audit_log WHERE object_type = 'request' AND object_id = ? ORDER BY id"
@@ -59,6 +59,7 @@ export async function onRequestGet({ request, env, params }) {
     },
     payments: payments.map((p) => ({
       provider: p.provider,
+      providerOrderId: p.provider_order_id || null,
       amountEur: p.amount_cents / 100,
       status: p.status,
       refundReason: p.refund_reason || null,
