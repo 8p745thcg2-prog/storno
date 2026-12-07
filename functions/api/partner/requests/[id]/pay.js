@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env, params }) {
   const amountCents = Math.round(commissionEur * 100);
   const summary = JSON.parse(r.summary || '{}');
   const origin = new URL(request.url).origin;
-  const reference = `storno-${r.id}-${Date.now().toString(36)}`;
+  const reference = summary.number || `STORNO-${r.id.slice(0, 8).toUpperCase()}`;
 
   let order, link;
   try {
