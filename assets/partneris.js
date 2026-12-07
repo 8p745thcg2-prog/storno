@@ -623,6 +623,111 @@
     $('legalFormsChecks').addEventListener('change', syncLegalFormsHidden);
   }
 
+  // ---------- Automatinis rekvizitų užpildymas iš Registrų centro (/api/company) ----------
+  var lastPartnerLookupCode = '';
+  function applyLegalFormDefaults(f, formVal) {
+    if (!f) return;
+    var defaults = {
+      UAB: { position: 'direktorius (-ė)', basis: 'bendrovės įstatus' },
+      MB: { position: 'vadovas (-ė)', basis: 'mažosios bendrijos nuostatus' },
+      'IĮ': { position: 'savininkas (-ė)', basis: 'įmonės nuostatus' },
+      'VšĮ': { position: 'direktorius (-ė)', basis: 'įstaigos įstatus' },
+      'Individuali veikla': { position: 'buhalteris (-ė)', basis: 'individualios veiklos pažymą' },
+    };
+    var d = defaults[formVal];
+    if (!d) return;
+    if (f.elements.position && !f.elements.position.value.trim()) f.elements.position.value = d.position;
+    if (f.elements.basis && !f.elements.basis.value.trim()) f.elements.basis.value = d.basis;
+  }
+
+  function clearFieldErrorFor(input) {
+    if (!input) return;
+    var wrap = input.closest('.field');
+    if (!wrap) return;
+    wrap.classList.remove('has-error');
+    var err = wrap.querySelector('.field-error');
+    if (err) err.remove();
+  }
+
+  function lookupPartnerCompany(manual) {
+    var f = $('profileForm');
+    var out = $('partnerLookupMsg');
+    var btn = $('partnerLookupBtn');
+    if (!f || !f.elements.companyCode) return;
+    var code = f.elements.companyCode.value.replace(/\s+/g, '').trim();
+    var vat = f.elements.vatCode ? f.elements.vatCode.value.replace(/\s+/g, '').trim() : '';
+    if (!/^\d{9}$/.test(code)) {
+      if (manual && out) msg(out, 'warn', 'Registrų centro paieškai įveskite 9 skaitmenų įmonės kodą (jei dirbate pagal IV – duomenis įrašykite ranka).');
+      return;
+    }
+    if (!manual && code === lastPartnerLookupCode) return;
+    lastPartnerLookupCode = code;
+    if (btn) btn.disabled = true;
+    if (out) msg(out, 'warn', 'Ieškoma Registrų centre...');
+    fetch('/api/company?code=' + encodeURIComponent(code) + (vat ? '&vat=' + encodeURIComponent(vat) : ''), {
+      headers: { Accept: 'application/json' },
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; });
+    }).then(function (d) {
+      if (d.error) { if (out) msg(out, 'bad', d.error); return; }
+      if (!d.found) {
+        if (out) msg(out, 'warn', 'Įmonė Registrų centre nerasta. Jei įmonė nauja arba dirbate pagal IV – užpildykite duomenis ranka.');
+        return;
+      }
+      if (d.name && f.elements.name) {
+        f.elements.name.value = d.legalFormShort && d.name.indexOf(d.legalFormShort) === -1
+          ? d.legalFormShort + ' „' + d.name + '“'
+          : d.name;
+        clearFieldErrorFor(f.elements.name);
+      }
+      if (d.legalFormShort && f.elements.legalForm) {
+        var mapped = normalizeLegalFormClient(d.legalFormShort);
+        var validForms = ['Individuali veikla', 'MB', 'UAB', 'IĮ', 'VšĮ'];
+        if (validForms.indexOf(mapped) !== -1) {
+          f.elements.legalForm.value = mapped;
+          applyLegalFormDefaults(f, mapped);
+        }
+      }
+      if (d.address && f.elements.address) {
+        f.elements.address.value = d.address;
+        clearFieldErrorFor(f.elements.address);
+      }
+      if (d.vatCode && f.elements.vatCode) {
+        f.elements.vatCode.value = d.vatCode;
+      }
+      if (out) {
+        if (d.active === false) {
+          msg(out, 'bad', 'Dėmesio: pagal Registrų centrą ši įmonė yra išregistruota.');
+        } else {
+          msg(out, 'ok', 'Duomenys užpildyti iš Registrų centro.' + (d.address ? ' Liko įrašyti atstovo vardą ir telefoną.' : ' Adresą, atstovo vardą ir telefoną įrašykite ranka.'));
+        }
+      }
+    }).catch(function () {
+      if (out) msg(out, 'warn', 'Registrų centras šiuo metu nepasiekiamas. Įveskite duomenis ranka.');
+    }).finally(function () {
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  if ($('partnerLookupBtn')) {
+    $('partnerLookupBtn').addEventListener('click', function () { lookupPartnerCompany(true); });
+  }
+  if ($('profileForm') && $('profileForm').elements.companyCode) {
+    var partnerLookupTimer = null;
+    $('profileForm').elements.companyCode.addEventListener('input', function () {
+      clearTimeout(partnerLookupTimer);
+      var val = this.value.replace(/\s+/g, '').trim();
+      if (/^\d{9}$/.test(val)) {
+        partnerLookupTimer = setTimeout(function () { lookupPartnerCompany(false); }, 350);
+      }
+    });
+  }
+  if ($('profileForm') && $('profileForm').elements.legalForm) {
+    $('profileForm').elements.legalForm.addEventListener('change', function () {
+      applyLegalFormDefaults($('profileForm'), this.value);
+    });
+  }
+
   function getPricingModel() {
     var f = $('pricingForm');
     if (!f) return 'package';

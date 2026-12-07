@@ -115,10 +115,19 @@
             </div>
             <span class="badge off">Tik sutarčiai · Viešai nerodoma</span>
           </div>
+          <div class="notice-box" style="margin:0 0 14px">
+            <strong>Greitas užpildymas iš Registrų centro:</strong> jei dirbate per įmonę (UAB, MB, IĮ, VšĮ), įveskite 9 skaitmenų įmonės kodą – pavadinimas, veiklos forma, adresas, PVM kodas ir veikimo pagrindas užsipildys automatiškai. Jei dirbate pagal individualią veiklą (IV) – įrašykite pažymos Nr. ir duomenis ranka.
+          </div>
           <div class="fields cols-3">
+            <div class="field">
+              <label for="pfCompanyCode">Įmonės kodas (9 sk.) arba IV pažymos Nr.</label>
+              <div style="display:flex;gap:8px;align-items:stretch">
+                <input id="pfCompanyCode" name="companyCode" inputmode="numeric" placeholder="Pvz. 300000000 arba 1234567" style="flex:1">
+                <button type="button" class="btn light sm" id="partnerLookupBtn" style="white-space:nowrap">Užpildyti iš RC</button>
+              </div>
+            </div>
             <div class="field"><label>Buhalterio vardas / įmonės pavadinimas<input name="name" placeholder="Pvz. UAB „Tiksli apskaita“ arba Vardas Pavardė" required></label></div>
             <div class="field"><label>Veiklos forma<select name="legalForm"><option value="Individuali veikla">Individuali veikla</option><option value="MB">MB</option><option value="UAB">UAB</option><option value="IĮ">IĮ</option><option value="VšĮ">VšĮ</option></select></label></div>
-            <div class="field"><label>Įmonės kodas / IV pažymos Nr.<input name="companyCode" placeholder="Pvz. 300000000 arba 1234567"></label></div>
             <div class="field"><label>PVM mokėtojo kodas (nebūtina)<input name="vatCode" placeholder="Pvz. LT100000000011"></label></div>
             <div class="field"><label>Buveinės / veiklos adresas<input name="address" placeholder="Pvz. Gedimino pr. 1, Vilnius"></label></div>
             <div class="field"><label>Atstovas (vardas, pavardė)<input name="representative" placeholder="Vardas Pavardė"></label></div>
@@ -127,6 +136,7 @@
             <div class="field"><label>Telefonas<input name="phone" placeholder="+370 6XX XXXXX"></label></div>
             <div class="field"><label>El. paštai pranešimams ir sutartims<input name="notifyEmails" placeholder="vardas@imone.lt"></label></div>
           </div>
+          <div class="msg" id="partnerLookupMsg" role="status"></div>
         </section>
 
         <section class="card profile-block profile-block-public">
@@ -475,7 +485,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=27" defer></script>
+<script src="assets/partneris.js?v=28" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>
