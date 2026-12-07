@@ -2195,6 +2195,7 @@ dialog::backdrop {
 .contract-choice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 14px;
   margin: 14px 0;
 }
@@ -2206,7 +2207,7 @@ dialog::backdrop {
 .contract-choice {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 16px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-card);
@@ -2219,14 +2220,23 @@ dialog::backdrop {
   background: var(--brand-red-soft);
 }
 
+.contract-choice > span:first-child {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.35;
+}
+
 .contract-choice input {
   width: auto;
   min-height: auto;
-  margin-right: 8px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
 }
 
 .contract-choice strong {
   font-size: var(--text-sm);
+  line-height: 1.35;
   color: var(--text-primary);
 }
 
@@ -2234,6 +2244,14 @@ dialog::backdrop {
   font-size: var(--text-xs);
   color: var(--text-secondary);
   line-height: 1.5;
+}
+
+.contract-choice > a {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-primary);
 }
 
 .actions-row {
