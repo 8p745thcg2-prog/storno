@@ -19,6 +19,7 @@
   let selected = 0;
   let selectedProviderId = null;
   let hasQuote = false;
+  let hasLiveInput = false;
 
   const historyOnly = () => false;
   const hasPast = () => $('situation').value === 'backlog';
@@ -353,12 +354,13 @@
   function annualMarkup(i) {
     const q = quote(i);
     const issues = quoteIssues();
+    const showPrice = hasLiveInput || hasQuote;
     const label = historyOnly()
       ? 'Metinės deklaracijos (įtrauktos į sumą)'
       : q.tariff.annual.included
         ? 'Metinės deklaracijos'
         : 'Metinės deklaracijos (vienkartinis)';
-    const val = !hasQuote
+    const val = !showPrice
       ? '–'
       : q.tariff.annual.included
         ? 'Įskaičiuota į mėnesio kainą'
@@ -545,12 +547,18 @@
       return parts.length ? `<div class="review-stats">${parts.join(' · ')}</div>` : '';
     }
 
+    const showPrice = hasLiveInput || hasQuote;
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
       const baseHint = p.pricing && p.pricing.baseByForm
         ? `IV nuo ${p.pricing.baseByForm.iv_no_vat} € · MB nuo ${p.pricing.baseByForm.mb_no_vat} €`
         : `Nuo ${p.pricing.base} € / mėn.`;
+      const priceCaption = hasQuote
+        ? 'Apskaičiuota kaina be PVM'
+        : hasLiveInput
+          ? 'Preliminari kaina be PVM'
+          : baseHint;
       return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
         <div class="providerhead">
           <div class="monogram">${esc(p.mark)}</div>
@@ -564,16 +572,16 @@
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
-            <strong>${hasQuote ? eur(priceVal) : `nuo ${p.pricing.baseByForm ? p.pricing.baseByForm.iv_no_vat : p.pricing.base} €`}</strong>
-            <span>${hasQuote ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : ' / mėn.'}</span>
+            <strong>${showPrice ? eur(priceVal) : `nuo ${p.pricing.baseByForm ? p.pricing.baseByForm.iv_no_vat : p.pricing.base} €`}</strong>
+            <span>${showPrice ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : ' / mėn.'}</span>
           </div>
-          <small>${hasQuote ? 'Apskaičiuota kaina be PVM' : esc(baseHint)}</small>
+          <small>${esc(priceCaption)}</small>
           ${annualMarkup(p.i)}
         </div>
         <div class="cardactions">
           <button type="button" class="btn" data-select="${p.i}">Peržiūrėti sutartį</button>
         </div>
-        ${hasQuote ? `<button type="button" class="provider-more-btn" data-price-breakdown="${p.i}"><span>Kaip apskaičiuota kaina?</span><span aria-hidden="true">→</span></button>` : ''}
+        ${showPrice ? `<button type="button" class="provider-more-btn" data-price-breakdown="${p.i}"><span>Kaip apskaičiuota kaina?</span><span aria-hidden="true">→</span></button>` : ''}
         <button type="button" class="provider-more-btn" data-provider-info="${p.i}">
           <span>Apie buhalterį ir kainas</span><span aria-hidden="true">+</span>
         </button>
@@ -585,16 +593,26 @@
         const missing = missingPriceFields();
         if (missing.length) {
           missing.forEach(({ id }) => { const el = $(id); if (el) el.classList.add('invalid'); });
-          if ($('profile')) {
-            $('profile').textContent = `Pirmiausia užpildykite privalomus skaičiuoklės laukus (*), kad būtų apskaičiuota tiksli kaina: ${missing.map((f) => f.label).join(', ')}.`;
+          const missingNames = missing.map((f) => f.label).join(', ');
+          const text = `Norėdami pasirinkti buhalterį ir peržiūrėti sutartį, užpildykite privalomus (*) laukus – trūksta: ${missingNames}.`;
+          const banner = $('calc-missing-msg');
+          if (banner) {
+            banner.textContent = text;
+            banner.hidden = false;
+          }
+          if ($('profile')) $('profile').textContent = text;
+          const scrollTarget = banner || $(missing[0].id);
+          if (scrollTarget) {
+            try { scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
           }
           const firstEl = $(missing[0].id);
           if (firstEl) {
-            try { firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
-            firstEl.focus();
+            try { firstEl.focus({ preventScroll: true }); } catch { firstEl.focus(); }
           }
           return;
         }
+        const banner = $('calc-missing-msg');
+        if (banner) banner.hidden = true;
         hasQuote = true;
         selected = Number(btn.dataset.select);
         selectedProviderId = providers[selected].id;
@@ -899,6 +917,20 @@
     });
   }
 
+  function hasAnyCalculatorInput() {
+    const form = $('business');
+    if (!form) return false;
+    const fields = form.querySelectorAll('input, select');
+    for (const el of fields) {
+      if (el.type === 'checkbox') {
+        if (el.checked) return true;
+      } else if (String(el.value ?? '').trim() !== '') {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function refreshPrices() {
     switchQuantityScope();
     if ($('startdate') && $('service-start')) $('startdate').value = $('service-start').value;
@@ -911,12 +943,23 @@
       if (ok) el.classList.remove('invalid');
     });
     const missing = missingPriceFields();
+    hasLiveInput = hasAnyCalculatorInput();
     hasQuote = missing.length === 0;
+    const banner = $('calc-missing-msg');
+    if (banner && !banner.hidden) {
+      if (hasQuote) {
+        banner.hidden = true;
+      } else {
+        banner.textContent = `Norėdami pasirinkti buhalterį ir peržiūrėti sutartį, užpildykite privalomus (*) laukus – trūksta: ${missing.map((f) => f.label).join(', ')}.`;
+      }
+    }
     const invoices = amount('purchases') + amount('sales');
     if ($('profile')) {
       $('profile').textContent = hasQuote
         ? `${$('type').value} · PVM: ${$('vat').value} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`
-        : `Įveskite privalomus laukus (*), kad matytumėte tikslią kainą (trūksta: ${missing.map((f) => f.label).join(', ')}).`;
+        : hasLiveInput
+          ? `Preliminarios kainos skaičiuojamos iš karto. Norėdami pasirinkti buhalterį, užpildykite privalomus (*) laukus (trūksta: ${missing.map((f) => f.label).join(', ')}).`
+          : 'Vedant duomenis kainos skaičiuojasi iš karto. Pasirinkti buhalterį galėsite užpildę privalomus (*) laukus.';
     }
     render();
   }
@@ -1225,8 +1268,8 @@
       } catch {}
     }
     providers = (Array.isArray(list) ? list : []).map(normalizeProvider);
-    if ($('profile') && !hasQuote) {
-      $('profile').textContent = 'Įveskite privalomus laukus (*), kad pamatytumėte tikslią mėnesio kainą (bent 0, jei nėra).';
+    if ($('profile') && !hasQuote && !hasLiveInput) {
+      $('profile').textContent = 'Vedant duomenis kainos skaičiuojasi iš karto. Pasirinkti buhalterį galėsite užpildę privalomus (*) laukus.';
     }
     render();
   }
