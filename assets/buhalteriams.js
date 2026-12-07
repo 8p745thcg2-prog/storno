@@ -75,8 +75,11 @@
     clearErrors($('registerForm'));
   }
 
+  var justRegistered = false;
+
   if ($('tabLogin')) $('tabLogin').addEventListener('click', function () { setMode('login'); });
   if ($('tabRegister')) $('tabRegister').addEventListener('click', function () { setMode('register'); });
+  if (new URLSearchParams(location.search).get('mode') === 'login') setMode('login');
   bindClearOnInput($('loginForm'));
   bindClearOnInput($('registerForm'));
 
@@ -86,6 +89,7 @@
       var f = $('loginForm');
       clearErrors(f);
       currentEmail = $('loginEmail').value.trim();
+      justRegistered = false;
       if (!currentEmail || !EMAIL_RE.test(currentEmail)) {
         setFieldError($('loginEmail'), !currentEmail ? 'Įrašykite el. pašto adresą.' : 'Neteisingas el. pašto formatas.');
         msg($('authMsg'), 'bad', 'Patikrinkite pažymėtus laukus.');
@@ -114,14 +118,11 @@
         if (!firstBad) firstBad = input;
       }
       var nameVal = f.elements.name.value.trim();
-      var codeVal = f.elements.companyCode.value.trim();
-      var repVal = f.elements.representative.value.trim();
       currentEmail = f.elements.email.value.trim();
+      var phoneVal = f.elements.phone ? f.elements.phone.value.trim() : '';
       var termsOk = !!(f.elements.termsAccepted && f.elements.termsAccepted.checked);
 
       if (!nameVal) fail(f.elements.name, 'Įrašykite buhalterio vardą arba įmonės pavadinimą.');
-      if (!codeVal) fail(f.elements.companyCode, 'Įrašykite įmonės kodą arba IV pažymos Nr.');
-      if (!repVal) fail(f.elements.representative, 'Įrašykite atstovo vardą ir pavardę.');
       if (!currentEmail) fail(f.elements.email, 'Įrašykite darbo el. pašto adresą.');
       else if (!EMAIL_RE.test(currentEmail)) fail(f.elements.email, 'Neteisingas el. pašto formatas.');
       if (!termsOk) fail(f.elements.termsAccepted, 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.');
@@ -133,21 +134,17 @@
         return;
       }
 
-      var contractRadio = f.querySelector('input[name="contractMode"]:checked');
       $('registerBtn').disabled = true;
       api('/api/partner/register', {
         email: currentEmail,
         name: nameVal,
-        legalForm: f.elements.legalForm.value,
-        companyCode: codeVal,
-        phone: f.elements.phone.value.trim(),
-        representative: repVal,
-        contractMode: contractRadio ? contractRadio.value : 'standard',
+        phone: phoneVal,
         termsAccepted: termsOk,
         turnstile: tsToken(f),
       }).then(function (d) {
         tsReset(f);
         if (d._status !== 200 && d._status !== 201) { msg($('authMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+        justRegistered = !!d.created;
         msg($('authMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
         $('codeForm').hidden = false;
         $('otpCode').focus();
@@ -162,7 +159,7 @@
       api('/api/partner/verify', { email: currentEmail, code: $('otpCode').value.trim() }).then(function (d) {
         if (d._status !== 200 || !d.token) { msg($('authMsg'), 'bad', d.error || 'Neteisingas kodas'); return; }
         try { localStorage.setItem("storno_partner_token", d.token); } catch (err) {}
-        location.href = 'partneris.html';
+        location.href = justRegistered ? 'partneris.html?tab=profile' : 'partneris.html';
       }).finally(function () { $('verifyBtn').disabled = false; });
     });
   }

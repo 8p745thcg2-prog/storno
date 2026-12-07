@@ -67,67 +67,26 @@
 
     <section class="auth-form-pane">
       <div class="eyebrow">Buhalterio paskyra</div>
-      <h2 style="margin-bottom:14px">Prisijunkite arba susikurkite profilį</h2>
+      <h2 style="margin-bottom:6px">Susikurkite profilį per 1 minutę</h2>
+      <p class="field-hint" style="margin:0 0 14px">Be mėnesinio mokesčio ir slaptažodžių. Rekvizitus, kainas ir sutartį užpildysite viduje.</p>
       <div class="tabs-bar" role="tablist">
-        <button type="button" class="tab-btn active" id="tabLogin">Prisijungti</button>
-        <button type="button" class="tab-btn" id="tabRegister">Registruoti naują profilį</button>
+        <button type="button" class="tab-btn active" id="tabRegister">Registruoti naują profilį</button>
+        <button type="button" class="tab-btn" id="tabLogin">Prisijungti</button>
       </div>
 
-      <form id="loginForm" novalidate>
-        <div class="field">
-          <label for="loginEmail">El. paštas</label>
-          <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
-        </div>
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
-        <button type="submit" class="btn full" id="loginBtn">Gauti 6 skaitmenų kodą el. paštu</button>
-      </form>
-
-      <form id="registerForm" hidden novalidate>
-        <div class="fields cols-2">
+      <form id="registerForm" novalidate>
+        <div class="fields">
           <div class="field">
-            <label for="regName">Buhalterio vardas / įmonės pavadinimas</label>
+            <label for="regName">Buhalterio vardas arba įmonės pavadinimas</label>
             <input id="regName" name="name" placeholder="Pvz. UAB „Tiksli apskaita“ arba Vardas Pavardė" required>
           </div>
           <div class="field">
-            <label for="regLegalForm">Veiklos forma</label>
-            <select id="regLegalForm" name="legalForm">
-              <option value="Individuali veikla">Individuali veikla</option>
-              <option value="MB">MB</option>
-              <option value="UAB">UAB</option>
-              <option value="IĮ">IĮ</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="regCode">Įmonės kodas arba IV pažymos Nr.</label>
-            <input id="regCode" name="companyCode" placeholder="Pvz. 300000000 arba 1234567" required>
-          </div>
-          <div class="field">
-            <label for="regPhone">Telefonas</label>
-            <input id="regPhone" name="phone" placeholder="+370 6XX XXXXX">
-          </div>
-          <div class="field">
-            <label for="regRep">Atstovas (vardas, pavardė)</label>
-            <input id="regRep" name="representative" placeholder="Vardas Pavardė" required>
-          </div>
-          <div class="field">
-            <label for="regEmail">Darbo el. paštas (kodui gauti)</label>
+            <label for="regEmail">Darbo el. paštas (prisijungimo kodui gauti)</label>
             <input id="regEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
           </div>
-        </div>
-
-        <div style="margin-top:16px">
-          <div class="eyebrow" style="margin-bottom:6px">Sutarties pasirinkimas</div>
-          <div class="contract-choice-grid">
-            <label class="contract-choice">
-              <span><input type="radio" name="contractMode" value="standard" checked><strong>Storno standartinė sutartis</strong></span>
-              <span>Nieko įkelti nereikia – sistema automatiškai įrašo jūsų, kliento duomenis ir skaičiuoklės kainą.</span>
-              <a href="/api/contract-sample?type=standard" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti sutarties pavyzdį (PDF)</a>
-            </label>
-            <label class="contract-choice">
-              <span><input type="radio" name="contractMode" value="custom_pdf"><strong>Savo sąlygos (PDF)</strong></span>
-              <span>Prisijungę įkelsite savo PDF, prie kurio Storno automatiškai pridės užsakymo priedą.</span>
-              <a href="/api/contract-sample?type=appendix" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti užsakymo priedo pavyzdį (PDF)</a>
-            </label>
+          <div class="field">
+            <label for="regPhone">Telefonas <span style="font-weight:400;opacity:.7">(nebūtina)</span></label>
+            <input id="regPhone" name="phone" type="tel" autocomplete="tel" placeholder="+370 6XX XXXXX">
           </div>
         </div>
 
@@ -137,7 +96,17 @@
         </label>
 
         <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
-        <button type="submit" class="btn accent full" id="registerBtn">Registruotis ir gauti 6 skaitmenų kodą</button>
+        <button type="submit" class="btn accent full" id="registerBtn">Susikurti profilį nemokamai</button>
+        <p class="field-hint" style="margin-top:10px">Įmonės kodą, kainas ir sutarties pasirinkimą (Storno standartinę arba savo PDF) galėsite ramiai užpildyti paskyroje.</p>
+      </form>
+
+      <form id="loginForm" hidden novalidate>
+        <div class="field">
+          <label for="loginEmail">El. paštas</label>
+          <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
+        </div>
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
+        <button type="submit" class="btn full" id="loginBtn">Gauti 6 skaitmenų kodą el. paštu</button>
       </form>
 
       <form id="codeForm" hidden style="margin-top:18px;padding-top:18px;border-top:1px solid var(--border-subtle)">
@@ -219,7 +188,7 @@
   </div>
 </footer>
 
-<script src="assets/buhalteriams.js?v=2" defer></script>
+<script src="assets/buhalteriams.js?v=3" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>

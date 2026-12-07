@@ -59,15 +59,21 @@
     openFromLink();
   }
 
+  var justRegistered = false;
+
   function openFromLink() {
     var q = new URLSearchParams(location.search);
-    var u = q.get('u'), pay = q.get('pay');
+    var u = q.get('u'), pay = q.get('pay'), tab = q.get('tab');
     if (u && /^[A-Za-z0-9_-]{8,64}$/.test(u)) {
       currentReq = u;
       loadList();
       loadDetail(u, pay);
       showDetailPanel();
       history.replaceState(null, '', '/partneris.html');
+    } else if (justRegistered || (tab && TABS.indexOf(tab) !== -1)) {
+      switchTab(justRegistered ? 'profile' : tab);
+      justRegistered = false;
+      if (tab) history.replaceState(null, '', '/partneris.html');
     }
   }
 
@@ -176,8 +182,6 @@
   $('regForm').addEventListener('submit', function (e) {
     if (!validateForm($('regForm'), [
       ['name', 'Įrašykite pavadinimą arba vardą ir pavardę.'],
-      ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
-      ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
       ['email', 'Įrašykite el. pašto adresą.'],
       ['termsAccepted', 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.'],
     ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Užpildykite visus privalomus laukus.'); }
@@ -211,6 +215,7 @@
   $('emailForm').addEventListener('submit', function (e) {
     e.preventDefault();
     currentEmail = $('emailForm').elements.email.value.trim();
+    justRegistered = false;
     $('sendBtn').disabled = true;
     api('/api/partner/login', { method: 'POST', body: { email: currentEmail, turnstile: tsToken($('emailForm')) } }).then(function (d) {
       tsReset($('emailForm'));
@@ -225,24 +230,20 @@
     e.preventDefault();
     var f = $('regForm');
     currentEmail = f.elements.email.value.trim();
-    var cm = f.querySelector('input[name="contractMode"]:checked');
     $('regBtn').disabled = true;
     api('/api/partner/register', {
       method: 'POST',
       body: {
         email: currentEmail,
         name: f.elements.name.value.trim(),
-        legalForm: f.elements.legalForm.value,
-        companyCode: f.elements.companyCode.value.trim(),
-        phone: f.elements.phone.value.trim(),
-        representative: f.elements.representative.value.trim(),
-        contractMode: cm ? cm.value : 'standard',
+        phone: f.elements.phone ? f.elements.phone.value.trim() : '',
         termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
         turnstile: tsToken(f),
       },
     }).then(function (d) {
       tsReset(f);
       if (d._status !== 200 && d._status !== 201) { msg($('loginMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+      justRegistered = !!d.created;
       msg($('loginMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
       $('codeForm').hidden = false;
       $('codeForm').elements.code.focus();
