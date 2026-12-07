@@ -40,7 +40,7 @@ globalThis.fetch = async (url, init = {}) => {
   return new Response('{}', { status: 404 });
 };
 
-const client = { name: 'UAB „Testas“', code: '123456789', address: 'Testo g. 1', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'j@t.lt' };
+const client = { name: 'UAB „Testas“', code: '123456789', address: 'Testo g. 1', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'j@t.lt', phone: '+37060012345' };
 const r = await create({ env, request: new Request('https://dev.2uno.pages.dev/api/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ providerName: 'A', priceEur: 100, summary: { legalForm: 'UAB' }, client, signature: { fullName: '', consent: true } }) }) });
 assert.equal(r.status, 201);

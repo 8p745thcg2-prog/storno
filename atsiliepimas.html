@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palikti atsiliepimą | Storno</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="assets/typography.css?v=15">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <nav class="site-nav" aria-label="Pagrindinė navigacija">
+      <a href="kaip-tai-veikia.html">Kaip veikia</a>
+      <a href="imones.html">Buhalteriai</a>
+      <a href="index.html#duk">Klausimai</a>
+      <a class="partner-link" href="buhalteriams.html">Buhalteriams</a>
+    </nav>
+    <a class="navcta" href="index.html#skaiciuokle">Skaičiuoti kainą</a>
+    <details class="nav-mobile">
+      <summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary>
+      <div class="nav-mobile-panel" aria-label="Mobilioji navigacija">
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="index.html#duk">Klausimai</a>
+        <a href="buhalteriams.html">Buhalteriams</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main class="wrap-narrow">
+  <section class="page-hero">
+    <div class="eyebrow" id="rev-eyebrow">Patvirtinto kliento atsiliepimas</div>
+    <h1 id="rev-title">Įvertinkite savo patirtį</h1>
+    <p id="rev-subtitle">Atsiliepimus gali pateikti tik per Storno sutartis pasirašę klientai. Jūsų kontaktai ar sutarties duomenys viešai neskelbiami.</p>
+  </section>
+
+  <section class="card" id="rev-loading">
+    <p>Tikrinama atsiliepimo nuoroda…</p>
+  </section>
+
+  <section class="card" id="rev-error" hidden>
+    <div class="msg bad" id="rev-error-msg"></div>
+    <div class="actions-row" style="margin-top:16px">
+      <a class="btn light" href="index.html">Grįžti į Storno pradžią</a>
+    </div>
+  </section>
+
+  <section class="card" id="rev-done" hidden>
+    <h2>Ačiū už įvertinimą</h2>
+    <p id="rev-done-msg" style="margin-top:8px">Jūsų atsiliepimas išsaugotas. Jei ateityje norėsite jį pašalinti, parašykite adresu <a href="mailto:info@storno.lt" style="text-decoration:underline">info@storno.lt</a>.</p>
+    <div class="actions-row" style="margin-top:16px">
+      <a class="btn light" href="index.html">Grįžti į Storno pradžią</a>
+    </div>
+  </section>
+
+  <form class="card review-form" id="rev-form" novalidate hidden>
+    <div class="field">
+      <label>Įvertinimas *</label>
+      <div class="star-picker" id="star-picker" role="group" aria-label="Pasirinkite įvertinimą nuo 1 iki 5 žvaigždučių">
+        <button type="button" class="star-btn" data-rating="1" aria-pressed="false" aria-label="1 žvaigždutė">★</button>
+        <button type="button" class="star-btn" data-rating="2" aria-pressed="false" aria-label="2 žvaigždutės">★</button>
+        <button type="button" class="star-btn" data-rating="3" aria-pressed="false" aria-label="3 žvaigždutės">★</button>
+        <button type="button" class="star-btn" data-rating="4" aria-pressed="false" aria-label="4 žvaigždutės">★</button>
+        <button type="button" class="star-btn" data-rating="5" aria-pressed="false" aria-label="5 žvaigždutės">★</button>
+        <span class="star-label" id="star-label">Nepasirinkta</span>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:16px">
+      <label for="rev-comment">Komentaras (neprivaloma)</label>
+      <textarea id="rev-comment" rows="4" maxlength="800" placeholder="Trumpai aprašykite, kas patiko ar ką galima pagerinti…"></textarea>
+      <div class="field-hint">Nerašykite asmens kodų, el. pašto ar kitų jautrių duomenų. Iki 800 simbolių.</div>
+    </div>
+
+    <fieldset class="review-privacy" style="margin-top:16px">
+      <legend>Kaip rodyti autorių prie atsiliepimo</legend>
+      <label class="rev-radio">
+        <input type="radio" name="rev-anon" value="1" checked>
+        <span>Anonimiškai: <strong id="rev-default-label">Patvirtintas klientas</strong> (rekomenduojama)</span>
+      </label>
+      <label class="rev-radio">
+        <input type="radio" name="rev-anon" value="0">
+        <span>Nurodyti savo pasirinktą vardą arba įmonės pavadinimą</span>
+      </label>
+      <div class="field" id="rev-custom-wrap" hidden style="margin-top:10px">
+        <label for="rev-author-label">Rodomas vardas arba įmonės pavadinimas</label>
+        <input id="rev-author-label" type="text" maxlength="60" placeholder="Pvz., Mindaugas K. arba MB „Pavyzdys“">
+      </div>
+    </fieldset>
+
+    <label class="rev-consent" style="margin-top:16px">
+      <input type="checkbox" id="rev-consent">
+      <span>Sutinku, kad mano įvertinimas, komentaras ir pasirinktas autoriaus pavadinimas būtų viešai rodomi Storno svetainėje (<a href="privatumo-politika.html" target="_blank" rel="noopener" style="text-decoration:underline">Privatumo politika</a>).</span>
+    </label>
+
+    <div class="msg bad" id="rev-form-err" hidden style="margin-top:12px"></div>
+
+    <div class="actions-row" style="margin-top:18px">
+      <button type="submit" class="btn accent" id="rev-submit">Pateikti atsiliepimą</button>
+    </div>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/atsiliepimas.js?v=1" defer></script>
+</body>
+</html>

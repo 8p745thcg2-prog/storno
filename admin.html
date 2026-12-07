@@ -82,6 +82,7 @@
       <button id="tab-req" class="tab-btn active" type="button">Užklausos ir sutartys</button>
       <button id="tab-part" class="tab-btn" type="button">Buhalterių profilių tvirtinimas</button>
       <button id="tab-comm" class="tab-btn" type="button">Komisiniai (50–200 €), atrakinimas ir grąžinimai</button>
+      <button id="tab-rev" class="tab-btn" type="button">Atsiliepimai</button>
     </div>
 
     <div id="pane-req">
@@ -137,6 +138,16 @@
         </table>
       </div>
     </div>
+
+    <div id="pane-rev" hidden>
+      <div class="msg" id="revMsg" style="margin-bottom:14px"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Data</th><th>Tipas</th><th>Įvertinimas</th><th>Autorius</th><th>Komentaras</th><th>Būsena</th><th>Veiksmas</th></tr></thead>
+          <tbody id="revRows"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -177,6 +188,6 @@
   </div>
 </footer>
 
-<script src="assets/admin.js?v=2" defer></script>
+<script src="assets/admin.js?v=4" defer></script>
 </body>
 </html>

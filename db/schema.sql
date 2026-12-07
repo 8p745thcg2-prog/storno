@@ -196,3 +196,34 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- Vienkartiniai kvietimai pateikti patvirtintą atsiliepimą (tik sutartis pasirašiusiems klientams; saugoma tik žetono maiša).
+CREATE TABLE IF NOT EXISTS review_invites (
+  id              TEXT PRIMARY KEY,
+  request_id      TEXT NOT NULL REFERENCES requests(id),
+  partner_id      TEXT REFERENCES partners(id),
+  kind            TEXT NOT NULL CHECK (kind IN ('platform','partner')),
+  token_hash      TEXT NOT NULL UNIQUE,
+  expires_at      TEXT NOT NULL,
+  sent_at         TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  used_at         TEXT,
+  UNIQUE (request_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_review_invites_token ON review_invites(token_hash);
+
+-- Patvirtinti klientų atsiliepimai apie Storno platformą (po 3 d.) ir buhalterius (po 30 d.).
+-- Viešai nesaugomi ir nerodomi asmens duomenys – tik kliento pasirinktas arba anoniminis įrašas (pvz. „Patvirtintas klientas (MB)“).
+CREATE TABLE IF NOT EXISTS reviews (
+  id              TEXT PRIMARY KEY,
+  request_id      TEXT NOT NULL REFERENCES requests(id),
+  partner_id      TEXT REFERENCES partners(id),
+  kind            TEXT NOT NULL CHECK (kind IN ('platform','partner')),
+  rating          INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment         TEXT,
+  author_label    TEXT NOT NULL,
+  visible         INTEGER NOT NULL DEFAULT 1,
+  created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE (request_id, kind)
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_kind_partner ON reviews(kind, partner_id, visible);
+
+

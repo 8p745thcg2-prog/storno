@@ -24,7 +24,7 @@ export async function onRequestPost({ request, env, params }) {
   const amountCents = Math.round(commissionEur * 100);
   const summary = JSON.parse(r.summary || '{}');
   const origin = new URL(request.url).origin;
-  const reference = `storno-${r.id}-${Date.now().toString(36)}`;
+  const reference = summary.number || `STORNO-${r.id.slice(0, 8).toUpperCase()}`;
 
   let order, link;
   try {
@@ -36,11 +36,16 @@ export async function onRequestPost({ request, env, params }) {
       failureUrl: `${origin}/partneris.html?u=${encodeURIComponent(r.id)}&pay=fail`,
       callbackUrl: `${origin}/api/payments/paysera-webhook`,
     });
+    const remainingSec = r.deadline_at ? Math.floor((Date.parse(r.deadline_at) - Date.now()) / 1000) : null;
+    const lifetime = remainingSec != null && remainingSec > 0
+      ? Math.max(60, Math.min(remainingSec, 259200))
+      : undefined;
     link = await createPaymentLink(env, {
       orderId: order.order_id,
       amountCents,
       name: `Storno komisinis – užklausa Nr. ${summary.number || r.id}`.slice(0, 255),
       language: 'lt',
+      lifetime,
     });
   } catch (e) {
     console.error('Paysera klaida', e && e.message);

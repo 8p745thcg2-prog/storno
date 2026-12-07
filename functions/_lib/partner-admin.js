@@ -5,6 +5,23 @@ import { sanitizePricing } from './pricing.js';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LEGAL_FORMS = ['UAB', 'MB', 'Individuali veikla', 'IĮ', 'VšĮ'];
 
+export function normalizeLegalForm(raw) {
+  const s = cleanStr(raw, 60);
+  if (!s) return '';
+  const low = s.toLowerCase().replace(/\s+/g, ' ');
+  if (low === 'iv' || low === 'idv' || low.startsWith('individuali veikla')) return 'Individuali veikla';
+  if (low === 'mb' || low.startsWith('mažoji bendrija') || low.startsWith('mazoji bendrija')) return 'MB';
+  if (low === 'uab' || low.startsWith('uždaroji akcinė') || low.startsWith('uzdaroji akcine')) return 'UAB';
+  if (low === 'iį' || low === 'ii' || low.startsWith('individuali įmon') || low.startsWith('individuali imon')) return 'IĮ';
+  if (low === 'všį' || low === 'vsi' || low.startsWith('viešoji įstaiga') || low.startsWith('viesoji istaiga')) return 'VšĮ';
+  return s;
+}
+
+export function normalizeLegalForms(v) {
+  const arr = Array.isArray(v) ? v : String(v || '').split(/\n|,|;/);
+  return [...new Set(arr.map(normalizeLegalForm).filter(Boolean))].slice(0, 6);
+}
+
 export function emailList(v) {
   const arr = Array.isArray(v) ? v : String(v || '').split(/[,;\s]+/);
   return [...new Set(arr.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
@@ -22,7 +39,8 @@ function stringArray(v, maxItems = 12, maxLen = 120) {
 export function validatePartner(body) {
   const errors = {};
   const name = cleanStr(body.name, 120);
-  const legalForm = LEGAL_FORMS.includes(body.legalForm) ? body.legalForm : 'UAB';
+  const normForm = normalizeLegalForm(body.legalForm);
+  const legalForm = LEGAL_FORMS.includes(normForm) ? normForm : 'UAB';
   const companyCode = cleanStr(body.companyCode, 20);
   const vatCode = cleanStr(body.vatCode, 16);
   const address = cleanStr(body.address, 250);
@@ -52,7 +70,7 @@ export function validatePartner(body) {
     features: stringArray(profIn.features ?? body.features, 6, 140),
     highlights: stringArray(profIn.highlights ?? body.highlights, 4, 160),
     software: stringArray(profIn.software ?? body.software, 8, 40),
-    legalForms: stringArray(profIn.legalForms ?? body.legalForms, 6, 40),
+    legalForms: normalizeLegalForms(profIn.legalForms ?? body.legalForms),
     workStyle: {
       focus: cleanStr((profIn.workStyle && profIn.workStyle.focus) || '', 200),
       documents: cleanStr((profIn.workStyle && profIn.workStyle.documents) || '', 240),

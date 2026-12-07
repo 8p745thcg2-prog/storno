@@ -49,12 +49,24 @@
     const inc = pr.included || {};
     const ann = pr.annual || { included: false };
     const optRate = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+    const normForm = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const low = s.toLowerCase().replace(/\s+/g, ' ');
+      if (low === 'iv' || low === 'idv' || low.startsWith('individuali veikla')) return 'Individuali veikla';
+      if (low === 'mb' || low.startsWith('mažoji bendrija') || low.startsWith('mazoji bendrija')) return 'MB';
+      if (low === 'uab' || low.startsWith('uždaroji akcinė') || low.startsWith('uzdaroji akcine')) return 'UAB';
+      if (low === 'iį' || low === 'ii' || low.startsWith('individuali įmon') || low.startsWith('individuali imon')) return 'IĮ';
+      if (low === 'všį' || low === 'vsi' || low.startsWith('viešoji įstaiga') || low.startsWith('viesoji istaiga')) return 'VšĮ';
+      return s;
+    };
+    const normForms = Array.isArray(p.legalForms) ? [...new Set(p.legalForms.map(normForm).filter(Boolean))] : [];
     return {
       ...p,
       id: p.id || `storno-cat-${idx + 1}`,
       contractMode: p.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard',
       software: Array.isArray(p.software) ? p.software : ['B1', 'Rivilė'],
-      legalForms: Array.isArray(p.legalForms) ? p.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+      legalForms: normForms.length ? normForms : ['Individuali veikla', 'MB', 'UAB'],
       features: Array.isArray(p.features) ? p.features : [],
       pricing: {
         model: pr.model === 'itemized' ? 'itemized' : 'package',
@@ -504,6 +516,29 @@
       }
     }
 
+    function fmtReviewsWord(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return `${n} atsiliepimas`;
+      if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} atsiliepimai`;
+      return `${n} atsiliepimų`;
+    }
+    function fmtClientsWord(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return `${n} klientas`;
+      if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} klientai`;
+      return `${n} klientų`;
+    }
+    function cardReviewStats(p) {
+      const revs = Number(p.reviews || 0);
+      const clients = Number(p.clients || 0);
+      const parts = [];
+      if (revs > 0 && p.rating != null) {
+        parts.push(`<span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating).toFixed(1).replace('.', ',')}</strong> · ${fmtReviewsWord(revs)}`);
+      }
+      if (clients > 0) parts.push(fmtClientsWord(clients));
+      return parts.length ? `<div class="review-stats">${parts.join(' · ')}</div>` : '';
+    }
+
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
@@ -519,9 +554,7 @@
           ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
           <span class="tag">${esc(p.tag)}</span>
         </div>
-        <div class="review-stats">
-          <span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</strong> · ${p.reviews || 0} atsiliepimai · ${p.clients || 0} klientai
-        </div>
+        ${cardReviewStats(p)}
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
@@ -543,6 +576,19 @@
 
     grid.querySelectorAll('[data-select]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const missing = missingPriceFields();
+        if (missing.length) {
+          missing.forEach(({ id }) => { const el = $(id); if (el) el.classList.add('invalid'); });
+          if ($('profile')) {
+            $('profile').textContent = `Pirmiausia užpildykite privalomus skaičiuoklės laukus (*), kad būtų apskaičiuota tiksli kaina: ${missing.map((f) => f.label).join(', ')}.`;
+          }
+          const firstEl = $(missing[0].id);
+          if (firstEl) {
+            try { firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
+            firstEl.focus();
+          }
+          return;
+        }
         hasQuote = true;
         selected = Number(btn.dataset.select);
         selectedProviderId = providers[selected].id;
@@ -693,7 +739,127 @@
         <p><strong>Klientui Storno:</strong> 0,00 € (nemokama)</p>
       `;
     }
+
+    loadContractPdfPreview(p, q, qd, totalPrice);
   }
+
+  let contractPdfBlobUrl = null;
+  let contractPdfReqSeq = 0;
+
+  function loadContractPdfPreview(p, q, qd, totalPrice) {
+    const pdfBox = $('contractPdfBox');
+    const pdfStatus = $('contractPdfStatus');
+    const htmlFallback = $('contracttext');
+    if (!pdfBox || !pdfStatus) return;
+
+    const seq = ++contractPdfReqSeq;
+    const historical = historyOnly();
+    const situationOpt = document.querySelector('#situation option:checked');
+    const startDateVal = $('startdate') ? $('startdate').value.trim() : '';
+
+    pdfStatus.className = 'msg warn';
+    pdfStatus.textContent = 'Ruošiamas pilnas sutarties PDF dokumentas (su Priedu Nr. 1)...';
+    if (htmlFallback) htmlFallback.hidden = true;
+
+    const payload = {
+      partnerId: p.source === 'db' ? p.id : null,
+      providerName: p.name,
+      contractMode: p.contractMode || 'standard',
+      templateName: p.templateName || null,
+      priceEur: totalPrice,
+      annualEur: q.annual || 0,
+      quoteInput: {
+        ...qd,
+        legalForm: $('type').value,
+        vat: $('vat').value,
+        bankFormat: $('bank-format').value,
+        members: $('type').value === 'MB' ? amount('members') : 0,
+        assets: qd.asset,
+        vehicles: yes('has-vehicles') ? amount('vehicles') : 0,
+      },
+      summary: {
+        legalForm: $('type').value,
+        vat: $('vat').value,
+        industry: $('industry').value,
+        situation: situationOpt ? situationOpt.textContent : $('situation').value,
+        employees: amount('employees'),
+        invoices: amount('purchases') + amount('sales'),
+        purchases: amount('purchases'),
+        sales: amount('sales'),
+        bank: amount('bank'),
+        bankPayments: amount('bank-payments'),
+        extraScope: buildExtraScopeSummary(),
+        hourlyRate: p.pricing && p.pricing.rates ? p.pricing.rates.hourly : 0,
+        oneOff: p.pricing && p.pricing.oneOff ? p.pricing.oneOff : null,
+        startDate: historical ? '' : startDateVal,
+      },
+      client: {},
+    };
+
+    fetch('/api/contract-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error('PDF klaida');
+        return r.blob();
+      })
+      .then((blob) => {
+        if (seq !== contractPdfReqSeq) return;
+        if (contractPdfBlobUrl) {
+          try { URL.revokeObjectURL(contractPdfBlobUrl); } catch {}
+        }
+        contractPdfBlobUrl = URL.createObjectURL(blob);
+        pdfBox.textContent = '';
+
+        if (p.isSample) {
+          const sampleNote = document.createElement('div');
+          sampleNote.className = 'notice-box';
+          sampleNote.style.marginBottom = '12px';
+          sampleNote.innerHTML = '<strong>Pavyzdinis profilis:</strong> rodoma pilna sutarties forma susipažinimui. Tikros sutarties su pavyzdiniu profiliu pasirašyti negalima.';
+          pdfBox.appendChild(sampleNote);
+        }
+
+        const bar = document.createElement('div');
+        bar.className = 'pdf-preview-bar';
+        const openLink = document.createElement('a');
+        openLink.className = 'btn light sm';
+        openLink.href = contractPdfBlobUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Atidaryti PDF naujame lange';
+        const dlLink = document.createElement('a');
+        dlLink.className = 'btn light sm';
+        dlLink.href = contractPdfBlobUrl;
+        dlLink.download = 'Storno_sutarties_projektas.pdf';
+        dlLink.textContent = 'Atsisiųsti PDF';
+        bar.appendChild(openLink);
+        bar.appendChild(dlLink);
+
+        const frame = document.createElement('iframe');
+        frame.className = 'pdf-preview-frame';
+        frame.title = 'Pilnas sutarties projektas (PDF)';
+        frame.src = contractPdfBlobUrl + '#view=FitH';
+
+        pdfBox.appendChild(bar);
+        pdfBox.appendChild(frame);
+
+        pdfStatus.className = 'msg ok';
+        pdfStatus.textContent = 'Rodoma pilna sutartis su Priedu Nr. 1 (jūsų įmonės / IV rekvizitai bus įrašyti kitame pasirašymo žingsnyje).';
+      })
+      .catch(() => {
+        if (seq !== contractPdfReqSeq) return;
+        pdfStatus.className = 'msg warn';
+        pdfStatus.textContent = 'Nepavyko užkrauti PDF peržiūros – rodoma sutarties teksto santrauka.';
+        pdfBox.textContent = '';
+        if (htmlFallback) htmlFallback.hidden = false;
+      });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    if (contractPdfBlobUrl) { try { URL.revokeObjectURL(contractPdfBlobUrl); } catch {} }
+  });
 
   function validLtDate(v) {
     const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -703,14 +869,48 @@
     return y >= 1000 && dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
   }
 
+  const PRICE_REQUIRED_FIELDS = [
+    { id: 'type', label: 'Veiklos forma', numeric: false },
+    { id: 'vat', label: 'PVM statusas', numeric: false },
+    { id: 'purchases', label: 'Gaunamos sąskaitos', numeric: true },
+    { id: 'sales', label: 'Išrašomos sąskaitos', numeric: true },
+    { id: 'bank', label: 'Banko operacijos', numeric: true },
+    { id: 'employees', label: 'Darbuotojai', numeric: true },
+    { id: 'bank-format', label: 'Banko išrašai', numeric: false },
+  ];
+
+  function missingPriceFields() {
+    return PRICE_REQUIRED_FIELDS.filter(({ id, numeric }) => {
+      const el = $(id);
+      if (!el) return true;
+      const v = String(el.value ?? '').trim();
+      if (v === '') return true;
+      if (numeric) {
+        const n = Number(v);
+        return !Number.isInteger(n) || n < 0;
+      }
+      return false;
+    });
+  }
+
   function refreshPrices() {
     switchQuantityScope();
     if ($('startdate') && $('service-start')) $('startdate').value = $('service-start').value;
     syncConditionalFields();
-    hasQuote = true;
+    PRICE_REQUIRED_FIELDS.forEach(({ id, numeric }) => {
+      const el = $(id);
+      if (!el) return;
+      const v = String(el.value ?? '').trim();
+      const ok = v !== '' && (!numeric || (Number.isInteger(Number(v)) && Number(v) >= 0));
+      if (ok) el.classList.remove('invalid');
+    });
+    const missing = missingPriceFields();
+    hasQuote = missing.length === 0;
     const invoices = amount('purchases') + amount('sales');
     if ($('profile')) {
-      $('profile').textContent = `${$('type').value || 'Veiklos forma nepasirinkta'} · PVM: ${$('vat').value || '–'} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`;
+      $('profile').textContent = hasQuote
+        ? `${$('type').value} · PVM: ${$('vat').value} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`
+        : `Įveskite privalomus laukus (*), kad matytumėte tikslią kainą (trūksta: ${missing.map((f) => f.label).join(', ')}).`;
     }
     render();
   }
@@ -761,11 +961,18 @@
       .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${pr.rates[k] === 0 ? 'įskaičiuota' : eur(pr.rates[k])})</span>`)
       .join('');
 
+    const revs = Number(p.reviews || 0);
+    const clients = Number(p.clients || 0);
+    const statsParts = [];
+    if (revs > 0 && p.rating != null) {
+      statsParts.push(`<span>★ <b>${Number(p.rating).toFixed(1).replace('.', ',')}</b> (${revs})</span>`);
+    }
+    if (clients > 0) {
+      statsParts.push(`<span>Pasirinko <b>${clients}</b></span>`);
+    }
+
     modalBodyEl.innerHTML = `
-      <div class="pm-stats">
-        <span>★ <b>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</b> (${p.reviews || 0} atsiliepimai)</span>
-        <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
-      </div>
+      ${statsParts.length ? `<div class="pm-stats">${statsParts.join('')}</div>` : ''}
       <div>
         <div class="eyebrow">Apie buhalterį</div>
         <p>${esc(p.summary || p.desc)}</p>
@@ -780,7 +987,7 @@
         <div class="pm-spec-item">
           <h4>Darbo tvarka</h4>
           <p class="pm-footnote">${esc((p.workStyle && p.workStyle.documents) || 'Elektroninis dokumentų pateikimas.')}</p>
-          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 1 darbo dieną.')}</p>
+          <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 3 darbo dienas.')}</p>
         </div>
       </div>
       ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}
@@ -812,10 +1019,38 @@
           </dl>
         </div>
       </div>
+      ${revs > 0 && p.source === 'db' ? '<div id="pm-reviews-box" class="pm-reviews-box"></div>' : ''}
     `;
 
     modalEl.hidden = false;
     modalCloseEl.focus({ preventScroll: true });
+
+    if (revs > 0 && p.source === 'db') {
+      const box = modalBodyEl.querySelector('#pm-reviews-box');
+      if (box) {
+        fetch(`/api/reviews?type=partner&partnerId=${encodeURIComponent(p.id)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (!d || !Array.isArray(d.reviews) || !d.reviews.length) return;
+            box.innerHTML = `
+              <h4>Patvirtintų klientų atsiliepimai</h4>
+              <div class="pm-reviews-list">
+                ${d.reviews.slice(0, 6).map((rv) => {
+                  const stars = '★'.repeat(Math.max(1, Math.min(5, rv.rating || 5))) + '☆'.repeat(5 - Math.max(1, Math.min(5, rv.rating || 5)));
+                  return `<article class="review-card">
+                    <div class="review-card-head">
+                      <span class="review-stars">${stars}</span>
+                      <span class="review-date">${esc(String(rv.createdAt || '').slice(0, 10))}</span>
+                    </div>
+                    ${rv.comment ? `<p class="review-text">${esc(rv.comment)}</p>` : ''}
+                    <div class="review-author">${esc(rv.authorLabel || 'Patvirtintas klientas')}</div>
+                  </article>`;
+                }).join('')}
+              </div>`;
+          })
+          .catch(() => {});
+      }
+    }
   }
 
   function closeModal() {
@@ -951,6 +1186,9 @@
       } catch {}
     }
     providers = (Array.isArray(list) ? list : []).map(normalizeProvider);
+    if ($('profile') && !hasQuote) {
+      $('profile').textContent = 'Įveskite privalomus laukus (*), kad pamatytumėte tikslią mėnesio kainą (bent 0, jei nėra).';
+    }
     render();
   }
 
@@ -972,10 +1210,11 @@
     $('back').addEventListener('click', () => view(1));
     $('back-bottom').addEventListener('click', () => view(1));
     $('startdate').addEventListener('input', () => {
-      $('service-start').value = $('startdate').value;
+      const v = $('startdate').value.trim();
+      $('service-start').value = v;
       $('startdate').classList.remove('invalid');
       $('startdate-msg').textContent = '';
-      updateContract();
+      if (!v || validLtDate(v)) updateContract();
     });
 
     $('sign').addEventListener('click', () => {
@@ -1057,8 +1296,38 @@
       openModal(Number(btn.dataset.providerInfo), btn);
     });
 
+    async function loadPlatformReviews() {
+      const section = $('platform-reviews');
+      const grid = $('platform-reviews-grid');
+      const summaryEl = $('platform-reviews-summary');
+      if (!section || !grid) return;
+      try {
+        const res = await fetch('/api/reviews?type=platform');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d || !d.count || !Array.isArray(d.reviews) || !d.reviews.length) return;
+        if (summaryEl && d.average != null) {
+          summaryEl.textContent = `Vidurkis: ★ ${Number(d.average).toFixed(1).replace('.', ',')} (${d.count}). Atsiliepimus pateikia tik sutartis pasirašę klientai.`;
+        }
+        grid.innerHTML = d.reviews.slice(0, 6).map((rv) => {
+          const v = Math.max(1, Math.min(5, Math.round(Number(rv.rating) || 5)));
+          const stars = '★'.repeat(v) + '☆'.repeat(5 - v);
+          return `<article class="review-card">
+            <div class="review-card-head">
+              <span class="review-stars" aria-label="${v} iš 5">${stars}</span>
+              <span class="review-date">${esc(String(rv.createdAt || '').slice(0, 10))}</span>
+            </div>
+            ${rv.comment ? `<p class="review-text">${esc(rv.comment)}</p>` : ''}
+            <div class="review-author">${esc(rv.authorLabel || 'Patvirtintas klientas')}</div>
+          </article>`;
+        }).join('');
+        section.hidden = false;
+      } catch {}
+    }
+
     initDatePickers();
     syncConditionalFields();
     loadProviders();
+    loadPlatformReviews();
   }
 })();

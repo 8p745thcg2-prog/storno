@@ -128,17 +128,19 @@
 
   // ---------- Skirtukai ----------
   function tab(which) {
-    ['req', 'part', 'comm'].forEach(function (k) {
+    ['req', 'part', 'comm', 'rev'].forEach(function (k) {
       $('tab-' + k).classList.toggle('active', k === which);
       $('pane-' + k).hidden = k !== which;
     });
     if (which === 'req') loadRequests();
     if (which === 'part') loadPartners();
     if (which === 'comm') loadCommissions();
+    if (which === 'rev') loadReviews();
   }
   $('tab-req').addEventListener('click', function () { tab('req'); });
   $('tab-part').addEventListener('click', function () { tab('part'); });
   $('tab-comm').addEventListener('click', function () { tab('comm'); });
+  $('tab-rev').addEventListener('click', function () { tab('rev'); });
 
   Object.keys(STATUSES).forEach(function (k) { $('fStatus').appendChild(el('option', { value: k }, STATUSES[k])); });
   $('fStatus').addEventListener('change', loadRequests);
@@ -207,20 +209,31 @@
       row(s, 'El. parašo teikėjas', r.contract.signingProvider || '–');
       row(s, 'Klientas pasirašė', when(r.contract.clientSignedAt));
       row(s, 'Buhalteris pasirašė', when(r.contract.partnerSignedAt));
-      row(s, 'Mokėjimai', r.payments.length ? r.payments.map(function (p) { return eur(p.amountEur) + ' · ' + p.status + ' · ' + when(p.paidAt); }).join('; ') : 'Nėra');
+      row(s, 'Mokėjimai', r.payments.length ? r.payments.map(function (p) {
+        return eur(p.amountEur) + ' · ' + p.status + ' · ' + when(p.paidAt) + (p.providerOrderId ? ' · Paysera ID: ' + p.providerOrderId : '');
+      }).join('; ') : 'Nėra');
 
-      // 30 d. grąžinimo valdymas
+      // 30 d. grąžinimo ir pavėluotų mokėjimų grąžinimo valdymas
       var out = el('div', { class: 'msg' });
       if (r.status === 'apmoketa' || r.status === 'pasirasyta' || r.refundStatus === 'requested') {
+        var paidOrderIds = r.payments.filter(function (p) { return p.providerOrderId && (p.status === 'apmoketa' || p.status === 'grazinta'); }).map(function (p) { return p.providerOrderId; });
         var refCard = el('div', { class: 'notice-box', style: 'margin-top:14px' });
-        refCard.appendChild(el('strong', null, '30 dienų komisinio grąžinimo valdymas'));
+        refCard.appendChild(el('strong', null, 'Komisinio grąžinimo valdymas'));
+        refCard.appendChild(el('p', { style: 'margin:6px 0 0;font-size:13px' },
+          'Svarbu: patvirtinus grąžinimą sistemoje pasikeičia tik užklausos būsena ir išsiunčiamas laiškas buhalteriui. Pinigus būtina grąžinti per Paysera savitarną' +
+          (paidOrderIds.length ? ' (Paysera užsakymo ID: ' + paidOrderIds.join(', ') + ').' : '.')
+        ));
         var reasonIn = el('input', { value: r.refundReason || '', placeholder: 'Pastaba / grąžinimo priežastis', style: 'margin-top:8px;width:100%' });
         refCard.appendChild(reasonIn);
         var actRow = el('div', { class: 'actions-row' });
-        var approveBtn = el('button', { type: 'button', class: 'btn accent sm' }, 'Patvirtinti 30 d. grąžinimą');
+        var approveBtn = el('button', { type: 'button', class: 'btn accent sm' }, 'Patvirtinti grąžinimą (pažymėti grąžinta)');
         var rejectBtn = el('button', { type: 'button', class: 'btn light sm' }, 'Atmesti grąžinimą');
-        approveBtn.addEventListener('click', function () { resolveRefund(r.id, 'approve', reasonIn.value, out); });
-        rejectBtn.addEventListener('click', function () { resolveRefund(r.id, 'reject', reasonIn.value, out); });
+        approveBtn.addEventListener('click', function () {
+          var idHint = paidOrderIds.length ? '\nPaysera užsakymo ID: ' + paidOrderIds.join(', ') : '';
+          if (!window.confirm('Ar tikrai pažymėti grąžinimą kaip patvirtintą?\n\nPriminimas: pinigai automatiškai nepervedami – lėšas reikia grąžinti per Paysera savitarną.' + idHint)) return;
+          resolveRefund(r.id, 'approve', reasonIn.value, out, paidOrderIds);
+        });
+        rejectBtn.addEventListener('click', function () { resolveRefund(r.id, 'reject', reasonIn.value, out, paidOrderIds); });
         actRow.appendChild(approveBtn);
         actRow.appendChild(rejectBtn);
         refCard.appendChild(actRow);
@@ -234,13 +247,16 @@
     });
   }
 
-  function resolveRefund(reqId, action, reason, out) {
+  function resolveRefund(reqId, action, reason, out, paidOrderIds) {
     api('/api/admin/requests/' + encodeURIComponent(reqId) + '/refund', {
       method: 'POST',
       body: { action: action, reason: reason },
     }).then(function (d) {
       if (d._status !== 200) { msg(out, 'bad', d.error || 'Klaida'); return; }
-      msg(out, 'ok', action === 'approve' ? '30 d. komisinio grąžinimas patvirtintas.' : 'Grąžinimo prašymas atmestas.');
+      var idHint = paidOrderIds && paidOrderIds.length ? ' (Paysera ID: ' + paidOrderIds.join(', ') + ')' : '';
+      msg(out, 'ok', action === 'approve'
+        ? 'Grąžinimas pažymėtas kaip patvirtintas. Nepamirškite atlikti lėšų grąžinimo Paysera savitarnoje' + idHint + '.'
+        : 'Grąžinimo prašymas atmestas.');
       loadOverview();
       loadRequests();
       loadCommissions();
@@ -479,6 +495,43 @@
         } else {
           tdA.textContent = '–';
         }
+        tr.appendChild(tdA);
+        tb.appendChild(tr);
+      });
+    });
+  }
+
+  // ---------- 4. Patvirtintų klientų atsiliepimai (platformos ir buhalterių) ----------
+  function loadReviews() {
+    api('/api/admin/reviews').then(function (d) {
+      if (d._status !== 200) return;
+      var tb = $('revRows'); tb.textContent = '';
+      var rows = d.reviews || [];
+      if (!rows.length) {
+        var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '7' }, 'Atsiliepimų kol kas nėra.')); tb.appendChild(tr0);
+        return;
+      }
+      rows.forEach(function (rv) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, when(rv.createdAt)));
+        tr.appendChild(el('td', null, rv.kind === 'partner' ? ('Buhalteris: ' + (rv.partnerName || rv.partnerId || '–')) : 'Storno platforma'));
+        tr.appendChild(el('td', null, '★ ' + rv.rating + ' / 5'));
+        tr.appendChild(el('td', null, rv.authorLabel || '–'));
+        tr.appendChild(el('td', null, rv.comment || '–'));
+        var tdS = el('td');
+        tdS.appendChild(badge(rv.visible ? 'apmoketa' : 'atsaukta', rv.visible ? 'Matomas' : 'Paslėptas'));
+        tr.appendChild(tdS);
+        var tdA = el('td');
+        var btn = el('button', { type: 'button', class: 'btn light sm' }, rv.visible ? 'Slėpti' : 'Rodyti');
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          api('/api/admin/reviews', { method: 'POST', body: { id: rv.id, visible: !rv.visible } }).then(function (res) {
+            if (res._status !== 200) { msg($('revMsg'), 'bad', res.error || 'Klaida'); btn.disabled = false; return; }
+            msg($('revMsg'), 'ok', rv.visible ? 'Atsiliepimas paslėptas.' : 'Atsiliepimas vėl rodomas.');
+            loadReviews();
+          });
+        });
+        tdA.appendChild(btn);
         tr.appendChild(tdA);
         tb.appendChild(tr);
       });

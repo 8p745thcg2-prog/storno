@@ -153,7 +153,7 @@ const emptyProdList = await (await listProviders({ env: prodEnv })).json();
 assert.equal(emptyProdList.providers.length, 3);
 assert.ok(emptyProdList.providers.every((p) => p.isSample === true && p.source === 'sample'));
 
-const sampleSlugRes = await imonePage({ env: prodEnv, params: { slug: 'tiksli-apskaita' }, request: new Request('https://storno.lt/imone/tiksli-apskaita') });
+const sampleSlugRes = await imonePage({ env: prodEnv, params: { slug: 'pavyzdys-uab-skaitmenine' }, request: new Request('https://storno.lt/imone/pavyzdys-uab-skaitmenine') });
 assert.equal(sampleSlugRes.status, 200);
 assert.match(await sampleSlugRes.text(), /Pavyzdinis profilis/);
 
@@ -166,7 +166,7 @@ assert.equal(realProdList.providers.length, 1);
 assert.equal(realProdList.providers[0].id, 'real-1');
 assert.equal(realProdList.providers[0].isSample, undefined);
 
-const hiddenSampleSlug = await imonePage({ env: prodEnv, params: { slug: 'tiksli-apskaita' }, request: new Request('https://storno.lt/imone/tiksli-apskaita') });
+const hiddenSampleSlug = await imonePage({ env: prodEnv, params: { slug: 'pavyzdys-uab-skaitmenine' }, request: new Request('https://storno.lt/imone/pavyzdys-uab-skaitmenine') });
 assert.equal(hiddenSampleSlug.status, 404);
 
 // 7. „Turite pastabų?“ API (/api/feedback)

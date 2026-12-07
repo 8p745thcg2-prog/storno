@@ -322,6 +322,7 @@ const blockedSign = await createRequest({
         position: 'Individualios veiklos vykdytojas',
         basis: 'individualios veiklos pažymą',
         email: 'jonas@klientas.lt',
+        phone: '+37060012345',
       },
       signature: { fullName: 'Jonas Klientas', consent: true },
     },
@@ -377,6 +378,7 @@ const sampleClient = {
   position: 'Individualios veiklos vykdytojas',
   basis: 'individualios veiklos pažymą',
   email: 'jonas@klientas.lt',
+  phone: '+37060012345',
 };
 const appendixOnlyBytes = await renderCustomOrderAppendix({
   number: 'STORNO-TEST-1',
@@ -545,9 +547,9 @@ const prodEnv = { ...env, APP_ENV: 'production' };
 const prodProviders = await (await listProviders({ env: prodEnv })).json();
 assert.equal(prodProviders.providers.length, 1);
 assert.equal(prodProviders.providers[0].source, 'db');
-const prodDemoSlug = await imonePage({ env: prodEnv, params: { slug: 'tiksli-apskaita' }, request: req('/imone/tiksli-apskaita') });
+const prodDemoSlug = await imonePage({ env: prodEnv, params: { slug: 'pavyzdys-uab-skaitmenine' }, request: req('/imone/pavyzdys-uab-skaitmenine') });
 assert.equal(prodDemoSlug.status, 404);
-const testDemoSlug = await imonePage({ env, params: { slug: 'tiksli-apskaita' }, request: req('/imone/tiksli-apskaita') });
+const testDemoSlug = await imonePage({ env, params: { slug: 'pavyzdys-uab-skaitmenine' }, request: req('/imone/pavyzdys-uab-skaitmenine') });
 assert.equal(testDemoSlug.status, 200);
 const testDemoHtml = await testDemoSlug.text();
 assert.match(testDemoHtml, /Teikiamos papildomos paslaugos/);

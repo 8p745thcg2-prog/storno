@@ -11,7 +11,7 @@ const BLOCKED = [
 export const INLINE_SCRIPT_HASHES = [
   "'sha256-4y1rbalMTtxRJAE/Vcco0lhVXIPeb2YHasolCvUURoA='",
   "'sha256-6Td5V4ZMK9gCyi/oU5LAnE4G0nOwPlF8XCQwcrcq8m0='",
-  "'sha256-iR55AxG1MqNlaQaVsjh+aC1Lg7QwyqsgK3UNOgoSWOE='",
+  "'sha256-1dQHCOrDhet2Q8j4zWqjfbzaSDJ7XZHCO/n5hzzCyXI='",
   "'sha256-rb5Pdth1s8dgaOkru+9vHSnAn4fvVkHn7XU1/dFWLCo='",
 ];
 
@@ -31,7 +31,7 @@ const SECURITY_HEADERS = {
     "img-src 'self' data:",
     "connect-src 'self'",
     "form-action 'self' https://www.paysera.com https://bank.paysera.com",
-    "frame-src 'self' https://challenges.cloudflare.com https://gateway-sandbox.dokobit.com https://gateway.dokobit.com https://signa.mitsoft.lt",
+    "frame-src 'self' blob: https://challenges.cloudflare.com https://gateway-sandbox.dokobit.com https://gateway.dokobit.com https://signa.mitsoft.lt",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

@@ -158,15 +158,81 @@ export function expiredPartnerMail({ origin, requestId, number }) {
   };
 }
 
-// Administratorei: kuris buhalteris neatsakė ir kiek kartų per 30 d.
-export function expiredAdminMail({ partnerName, number, lateCount30d }) {
+// Administratorei: kuris buhalteris neatsakė ir kiek kartų per 30 d. (bei ar profilis automatiškai paslėptas).
+export function expiredAdminMail({ origin = 'https://storno.lt', partnerName, number, lateCount30d, autoHidden = false }) {
   const lines = [
     `${partnerName} laiku neatsakė į užklausą Nr. ${number}.`,
     'Klientui išsiųstas pasiūlymas pasirinkti kitą buhalterį.',
-    `Šio teikėjo praleisti terminai per 30 dienų: ${lateCount30d}.`,
+    `Šio teikėjo nepasirašytų / praleistų užklausų skaičius per 30 dienų: ${lateCount30d}.`,
   ];
-  if (lateCount30d >= 3) lines.push('Rekomenduojama peržiūrėti paskyros aktyvumą Storno administratoriaus skydelyje.');
-  return { subject: `Praleistas terminas: ${partnerName} (${number})`, ...layout({ title: 'Buhalteris neatsakė laiku', lines }) };
+  if (autoHidden) {
+    lines.push('Pasiekus 3 nepasirašytų sutarčių ribą, šio buhalterio profilis buvo AUTOMATIŠKAI PASLĖPTAS iš viešo Storno sąrašo ir skaičiuoklės.');
+  } else if (lateCount30d >= 3) {
+    lines.push('Rekomenduojama peržiūrėti paskyros aktyvumą Storno administratoriaus skydelyje.');
+  }
+  return {
+    subject: autoHidden
+      ? `Profilis automatiškai paslėptas: ${partnerName} (${number})`
+      : `Praleistas terminas: ${partnerName} (${number})`,
+    ...layout({
+      title: autoHidden ? 'Buhalterio profilis automatiškai paslėptas' : 'Buhalteris neatsakė laiku',
+      lines,
+      ...(autoHidden ? { button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` } } : {}),
+    }),
+  };
+}
+
+// Klientui: pasirinktas buhalteris atsisakė priimti užsakymą.
+export function declinedClientMail({ origin, partnerName, number }) {
+  return {
+    subject: 'Pasirinktas buhalteris negali priimti užsakymo – Storno',
+    ...layout({
+      title: 'Pasirinkite kitą buhalterį Storno platformoje',
+      lines: [
+        `Deja, ${partnerName} pranešė, kad šiuo metu negali priimti naujo kliento, todėl sutartis Nr. ${number} su šiuo teikėju nebus vykdoma.`,
+        'Galite iš karto pasirinkti kitą buhalterį ar buhalterinę įmonę Storno palyginime.',
+      ],
+      button: { label: 'Pasirinkti kitą buhalterį', url: `${origin}/` },
+    }),
+  };
+}
+
+// Administratorei: buhalteris pats atsisakė užsakymo (ir ar profilis automatiškai paslėptas po 3 atvejų).
+export function declinedAdminMail({ origin = 'https://storno.lt', partnerName, number, missedCount30d, autoHidden = false }) {
+  const lines = [
+    `${partnerName} atsisakė kliento pasirašytos užklausos Nr. ${number}.`,
+    'Klientui automatiškai išsiųstas pranešimas su pasiūlymu pasirinkti kitą buhalterį.',
+    `Šio teikėjo nepasirašytų / praleistų užklausų skaičius per 30 dienų: ${missedCount30d}.`,
+  ];
+  if (autoHidden) {
+    lines.push('Pasiekus 3 nepasirašytų sutarčių ribą, šio buhalterio profilis buvo AUTOMATIŠKAI PASLĖPTAS iš viešo Storno sąrašo ir skaičiuoklės.');
+  }
+  return {
+    subject: autoHidden
+      ? `Profilis automatiškai paslėptas: ${partnerName} (${number})`
+      : `Buhalteris atsisakė sutarties: ${partnerName} (${number})`,
+    ...layout({
+      title: autoHidden ? 'Buhalterio profilis automatiškai paslėptas' : 'Buhalteris atsisakė užklausos',
+      lines,
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}
+
+// Buhalteriui: profilis automatiškai paslėptas pasiekus 3 nepasirašytų / praleistų sutarčių ribą.
+export function partnerAutoHiddenMail({ origin = 'https://storno.lt', partnerName, missedCount }) {
+  return {
+    subject: 'Jūsų Storno profilis laikinai paslėptas – Storno',
+    ...layout({
+      title: 'Profilis laikinai paslėptas iš viešo sąrašo',
+      lines: [
+        `Per pastarąsias 30 dienų ${partnerName} nepatvirtino arba atsisakė ${missedCount} kliento pasirašytų sutarčių.`,
+        'Kad Storno klientai matytų tik aktyviai naujus užsakymus priimančius buhalterius, jūsų profilis buvo automatiškai paslėptas iš viešo palyginimo ir skaičiuoklės.',
+        'Kai vėl galėsite priimti naujus klientus, parašykite mums el. paštu info@storno.lt – peržiūrėsime ir atkursime profilio matomumą.',
+      ],
+      button: { label: 'Atidaryti Storno paskyrą', url: `${origin}/partneris.html` },
+    }),
+  };
 }
 
 // Buhalteriui: komisinis apmokėtas per Paysera – kliento duomenys ir sutartis atrakinti.
@@ -180,6 +246,28 @@ export function paymentPaidMail({ origin, requestId, summary }) {
         'Taip pat įsigaliojo 30 dienų komisinio grąžinimo garantija, jei klientas pasitrauktų per pirmąsias 30 dienų.',
       ],
       button: { label: 'Atidaryti užklausą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Klientui: pasirinktas buhalteris priėmė užsakymą ir netrukus susisieks tiesiogiai (be jokios info apie komisinį).
+export function partnerAcceptedClientMail({ partnerName, number, partnerEmail, partnerPhone }) {
+  const contactParts = [
+    partnerEmail && `el. paštas: ${partnerEmail}`,
+    partnerPhone && `tel.: ${partnerPhone}`,
+  ].filter(Boolean);
+  const lines = [
+    `Informuojame, kad ${partnerName} peržiūrėjo ir priėmė jūsų užsakymą (sutartis Nr. ${number}).`,
+    'Artimiausiu metu buhalteris su jumis susisieks tiesiogiai dėl tolimesnių žingsnių ir sutarties pasirašymo iš savo pusės.',
+  ];
+  if (contactParts.length) {
+    lines.push(`Paslaugų teikėjo kontaktai: ${contactParts.join(', ')}.`);
+  }
+  return {
+    subject: `Buhalteris priėmė jūsų užsakymą (${number}) – Storno`,
+    ...layout({
+      title: 'Užsakymas priimtas',
+      lines,
     }),
   };
 }
@@ -208,14 +296,65 @@ export function refundResolvedPartnerMail({ origin, requestId, number, approved,
       ? `Komisinio grąžinimas patvirtintas (${number}) – Storno`
       : `Komisinio grąžinimo prašymo atsakymas (${number}) – Storno`,
     ...layout({
-      title: approved ? '30 dienų grąžinimas patvirtintas' : 'Grąžinimo prašymas atmestas',
+      title: approved ? 'Komisinio grąžinimas patvirtintas' : 'Grąžinimo prašymas atmestas',
       lines: [
         approved
-          ? `Jūsų 30 dienų grąžinimo prašymas už sutartį Nr. ${number} (${formatEur(commissionEur)}) buvo patvirtintas.`
+          ? `Jūsų komisinio grąžinimo prašymas už sutartį Nr. ${number} (${formatEur(commissionEur)}) buvo patvirtintas. Lėšos per Paysera bus grąžintos per 1–3 darbo dienas.`
           : `Jūsų grąžinimo prašymas už sutartį Nr. ${number} nebuvo patvirtintas.`,
         ...(note ? [`Administratoriaus pastaba: ${note}`] : []),
       ],
       button: { label: 'Peržiūrėti paskyroje', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: buhalteris apmokėjo komisinį jau pasibaigus terminui (arba atšauktai užklausai) – reikia grąžinti per Paysera.
+export function latePaymentAdminMail({ origin = 'https://storno.lt', partnerName, number, amountEur, orderId, requestStatus }) {
+  return {
+    subject: `SKUBU: mokėjimas po termino (${number}) – reikalingas grąžinimas`,
+    ...layout({
+      title: 'Gautas mokėjimas pasibaigus užklausos terminui',
+      lines: [
+        `Buhalteris / įmonė: ${partnerName}`,
+        `Sutarties Nr.: ${number}`,
+        `Gauta suma: ${formatEur(amountEur)}`,
+        `Paysera užsakymo ID: ${orderId}`,
+        `Užklausos būsena sistemoje: ${requestStatus}`,
+        'Kliento duomenys ir sutartis NEBUVO atrakinti, nes užklausa nebebuvo aktyvi. Užklausa pažymėta kaip laukianti grąžinimo – grąžinkite pinigus per Paysera savitarną ir patvirtinkite grąžinimą administratoriaus skydelyje.',
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}
+
+// Buhalteriui: mokėjimas gautas jau pasibaigus terminui, todėl duomenys neatrakinti ir lėšos bus grąžintos.
+export function latePaymentPartnerMail({ origin, requestId, number, amountEur }) {
+  return {
+    subject: `Mokėjimas gautas po termino (${number}) – lėšos bus grąžintos`,
+    ...layout({
+      title: 'Mokėjimas gautas pasibaigus atsakymo terminui',
+      lines: [
+        `Gavome jūsų ${formatEur(amountEur)} komisinio mokėjimą už užklausą Nr. ${number}, tačiau atsakymo terminas jau buvo pasibaigęs (klientui buvo pasiūlyta pasirinkti kitą buhalterį).`,
+        'Kliento kontaktai ir sutartis nebuvo atrakinti. Storno administracija jau informuota ir artimiausiu metu grąžins sumokėtą komisinį per Paysera.',
+      ],
+      button: { label: 'Atidaryti paskyrą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Administratorei: Paysera pranešė status=paid, bet suma ar valiuta nesutampa su tikėtina.
+export function paymentMismatchAdminMail({ origin = 'https://storno.lt', number, orderId, paidRaw, expectedCents, currency }) {
+  return {
+    subject: `SKUBU: Paysera mokėjimo sumos neatitikimas (${number})`,
+    ...layout({
+      title: 'Paysera mokėjimo sumos arba valiutos neatitikimas',
+      lines: [
+        `Sutarties Nr.: ${number}`,
+        `Paysera užsakymo ID: ${orderId}`,
+        `Paysera grąžino: ${paidRaw} (${currency || '–'}), o tikėtasi: ${expectedCents} ct (EUR).`,
+        'Užklausa nebuvo automatiškai atrakinta. Patikrinkite mokėjimą Paysera savitarnoje ir Storno administratoriaus skydelyje.',
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
     }),
   };
 }
@@ -268,6 +407,55 @@ export function waitlistConfirmMail(url) {
         'Nuoroda galioja 48 valandas. Jei šio laiško neužsakėte, tiesiog jį ignoruokite.',
       ],
       button: { label: 'Patvirtinti el. paštą', url },
+    }),
+  };
+}
+
+// Klientui (po 3 d. nuo sutarties pasirašymo): kvietimas įvertinti Storno platformą.
+export function platformReviewInviteMail({ origin, token, number }) {
+  return {
+    subject: 'Kaip sekėsi naudotis Storno? Palikite trumpą įvertinimą',
+    ...layout({
+      title: 'Įvertinkite Storno platformą',
+      lines: [
+        `Prieš 3 dienas per Storno pasirašėte sutartį Nr. ${number}. Mums labai svarbi jūsų patirtis naudojantis skaičiuokle ir el. pasirašymu.`,
+        'Atsiliepimus gali pateikti tik realiai sutartis pasirašę klientai. Galėsite pasirinkti publikuoti įvertinimą anonimiškai (be jūsų vardo ar įmonės pavadinimo).',
+        'Jei atsiliepimo palikti nenorite, tiesiog ignoruokite šį laišką.',
+      ],
+      button: { label: 'Palikti įvertinimą (1 min.)', url: `${origin}/atsiliepimas.html?t=${encodeURIComponent(token)}` },
+    }),
+  };
+}
+
+// Klientui (po 30 d. nuo sutarties priėmimo): kvietimas įvertinti pasirinktą buhalterį.
+export function partnerReviewInviteMail({ origin, token, partnerName, number }) {
+  return {
+    subject: `Įvertinkite bendradarbiavimą su ${partnerName} – Storno`,
+    ...layout({
+      title: `Kaip vertinate ${partnerName}?`,
+      lines: [
+        `Praėjo mėnuo nuo jūsų sutarties Nr. ${number} sudarymo su ${partnerName}. Jūsų įvertinimas padės kitiems verslams pasirinkti patikimą buhalterį.`,
+        'Atsiliepimas yra visiškai savanoriškas ir pagal nutylėjimą rodomas anonimiškai (tik veiklos forma, be jūsų vardo ar įmonės duomenų).',
+      ],
+      button: { label: 'Įvertinti buhalterį', url: `${origin}/atsiliepimas.html?t=${encodeURIComponent(token)}` },
+    }),
+  };
+}
+
+// Administratorei: gautas naujas patvirtinto kliento atsiliepimas.
+export function newReviewAdminMail({ origin = 'https://storno.lt', kind, partnerName, rating, comment, authorLabel }) {
+  const target = kind === 'partner' ? `buhalterį ${partnerName || ''}`.trim() : 'Storno platformą';
+  return {
+    subject: `Naujas atsiliepimas (${rating}/5 ★) apie ${target} – Storno`,
+    ...layout({
+      title: `Gautas naujas ${rating}/5 ★ atsiliepimas`,
+      lines: [
+        `Apie: ${target}`,
+        `Įvertinimas: ${rating} / 5`,
+        `Rodomas autorius: ${authorLabel}`,
+        `Komentaras: ${comment || '(be teksto)'}`,
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
     }),
   };
 }

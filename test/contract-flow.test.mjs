@@ -22,7 +22,7 @@ const CONTRACTS = {
 };
 const env = { APP_ENV: 'test', DB, CONTRACTS, MASTER_KEY: b64encode(crypto.getRandomValues(new Uint8Array(32))) };
 
-const client = { name: 'UAB „Testas“', code: '123456789', vat: '', address: 'Testo g. 1, Vilnius', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'jonas@testas.lt', phone: '', bank: '' };
+const client = { name: 'UAB „Testas“', code: '123456789', vat: '', address: 'Testo g. 1, Vilnius', representative: 'Jonas Jonaitis', position: 'direktorius', basis: 'įstatus', email: 'jonas@testas.lt', phone: '+37060012345', bank: '' };
 const post = (body, headers = {}) => onRequestPost({ env, request: new Request('https://dev.2uno.pages.dev/api/demo/contracts', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) }) });
 
 // Validacija

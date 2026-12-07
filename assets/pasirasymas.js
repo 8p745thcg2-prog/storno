@@ -34,41 +34,106 @@
   function validateSignFields() {
     var ok = validateClientFields();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F('email').value.trim())) { markFieldError('email', 'Nurodykite galiojantį el. paštą.'); ok = false; }
+    var phoneVal = F('phone').value.trim();
+    var phoneDigits = phoneVal.replace(/\D/g, '');
+    if (!phoneVal || !/^[+\d\s()-]{8,30}$/.test(phoneVal) || phoneDigits.length < 8) { markFieldError('phone', 'Nurodykite telefono numerį (pvz. +370 6XX XXXXX).'); ok = false; }
     if (!F('fullName').value.trim()) { markFieldError('fullName', 'Įrašykite vardą ir pavardę parašui.'); ok = false; }
     if (!F('consent').checked) { markFieldError('consent', 'Patvirtinkite sutikimą su sutarties sąlygomis.'); ok = false; }
     return ok;
   }
 
-  function refreshPreview() {
-    var box = document.getElementById('contractPreview');
-    if (!box.classList.contains('show')) return;
-    box.innerHTML = buildPreview();
-  }
-  function buildPreview() {
-    if (!data || !data.providerName) return '';
-    var isCustom = data.contractMode === 'custom_pdf';
-    var parties = '' +
-      '<h4>1. Šalys ir paslaugų apimtis</h4><p><strong>Klientas:</strong> ' + esc(F('name').value || '[pavadinimas]') + ', kodas / IV pažyma ' + esc(F('code').value || '[kodas]') +
-      (F('vat').value.trim() ? ', PVM kodas ' + esc(F('vat').value.trim()) : '') + ', adresas: ' + esc(F('address').value || '[adresas]') + '.<br>' +
-      'Atstovas: ' + esc(F('representative').value || '[vardas ir pavardė]') + ', pareigos: ' + esc(F('position').value || '[pareigos]') + ', veikia pagal ' + esc(F('basis').value) + '.<br>' +
-      '<strong>Paslaugų teikėjas (buhalteris):</strong> ' + esc(data.providerName) + ' (' + (isCustom ? 'Buhalterio PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis') + ').</p>';
-    var rest = data.contractHtml || '';
-    var idx = rest.indexOf('<h4>2.');
-    if (idx !== -1) {
-      rest = rest.slice(idx);
-    } else {
-      var s = data.summary || {};
-      rest = '<h4>2. Kaina ir apimtis</h4><p>Apskaičiuota suma: <strong>' + eur(data.priceEur) + ' / mėn. be PVM</strong>. Veiklos forma: ' + esc(s.legalForm) + ', darbuotojai: ' + esc(s.employees) + ', sąskaitos: ' + esc(s.invoices) + '.</p>' +
-        '<h4>7. Platformos vaidmuo</h4><p>Platforma Storno (Viktorija Andrulytė, IV pažyma Nr. 1455349, info@storno.lt) nėra šios buhalterinių paslaugų sutarties šalis.</p>';
-    }
-    return parties + rest;
+  var previewBlobUrl = null;
+  var previewLoaded = false;
+
+  function collectClientFields() {
+    syncPosition();
+    var client = {};
+    ['name', 'code', 'vat', 'address', 'representative', 'position', 'basis', 'email', 'phone'].forEach(function (k) {
+      client[k] = F(k) ? F(k).value : '';
+    });
+    return client;
   }
 
-  document.getElementById('previewBtn').addEventListener('click', function () {
+  function refreshPreview() {
+    if (!previewLoaded) return;
+    var pMsg = document.getElementById('previewMsg');
+    if (pMsg) msg(pMsg, 'warn', 'Pakeitėte rekvizitus – paspauskite „Atnaujinti sutarties PDF“, kad pamatytumėte atnaujintą dokumentą.');
+  }
+
+  function loadPdfPreview() {
+    if (!data || !data.providerName) return;
     validateClientFields();
+    var btn = document.getElementById('previewBtn');
     var box = document.getElementById('contractPreview');
-    box.classList.add('show');
-    box.innerHTML = buildPreview();
+    var pMsg = document.getElementById('previewMsg');
+    btn.disabled = true;
+    msg(pMsg, 'warn', 'Ruošiamas pilnas sutarties PDF dokumentas...');
+    var body = {
+      partnerId: data.partnerId || null,
+      providerName: data.providerName,
+      contractMode: data.contractMode || 'standard',
+      templateName: data.templateName || null,
+      priceEur: data.priceEur,
+      annualEur: data.annualEur || 0,
+      quoteInput: data.quoteInput || null,
+      summary: data.summary,
+      client: collectClientFields(),
+    };
+    fetch('/api/contract-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('PDF klaida (' + r.status + ')');
+        return r.blob();
+      })
+      .then(function (blob) {
+        if (previewBlobUrl) {
+          try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {}
+        }
+        previewBlobUrl = URL.createObjectURL(blob);
+        previewLoaded = true;
+        box.classList.add('show');
+        box.textContent = '';
+
+        var bar = document.createElement('div');
+        bar.className = 'pdf-preview-bar';
+        var openLink = document.createElement('a');
+        openLink.className = 'btn light sm';
+        openLink.href = previewBlobUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Atidaryti PDF naujame lange';
+        var dlLink = document.createElement('a');
+        dlLink.className = 'btn light sm';
+        dlLink.href = previewBlobUrl;
+        dlLink.download = 'Storno_sutarties_projektas.pdf';
+        dlLink.textContent = 'Atsisiųsti PDF';
+        bar.appendChild(openLink);
+        bar.appendChild(dlLink);
+
+        var frame = document.createElement('iframe');
+        frame.className = 'pdf-preview-frame';
+        frame.title = 'Pilna sutarties peržiūra (PDF)';
+        frame.src = previewBlobUrl + '#view=FitH';
+
+        box.appendChild(bar);
+        box.appendChild(frame);
+        msg(pMsg, 'ok', 'Paruoštas tikras pasirašomos sutarties PDF projektas (su Priedu Nr. 1).');
+        btn.textContent = 'Atnaujinti sutarties PDF';
+      })
+      .catch(function () {
+        msg(pMsg, 'bad', 'Nepavyko sugeneruoti sutarties PDF. Bandykite dar kartą.');
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  }
+
+  document.getElementById('previewBtn').addEventListener('click', loadPdfPreview);
+  window.addEventListener('beforeunload', function () {
+    if (previewBlobUrl) { try { URL.revokeObjectURL(previewBlobUrl); } catch (e) {} }
   });
 
   form.querySelectorAll('input[name], select[name]').forEach(function (el) {
