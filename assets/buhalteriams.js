@@ -81,6 +81,12 @@
 
   var justRegistered = false;
 
+  try {
+    if (localStorage.getItem('storno_partner_token') && $('activeSessionBanner')) {
+      $('activeSessionBanner').hidden = false;
+    }
+  } catch (err) {}
+
   if ($('tabLogin')) $('tabLogin').addEventListener('click', function () { setMode('login'); });
   if ($('tabRegister')) $('tabRegister').addEventListener('click', function () { setMode('register'); });
   if (new URLSearchParams(location.search).get('mode') === 'login') setMode('login');
