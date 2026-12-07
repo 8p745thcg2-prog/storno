@@ -34,6 +34,9 @@
   function validateSignFields() {
     var ok = validateClientFields();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(F('email').value.trim())) { markFieldError('email', 'Nurodykite galiojantį el. paštą.'); ok = false; }
+    var phoneVal = F('phone').value.trim();
+    var phoneDigits = phoneVal.replace(/\D/g, '');
+    if (!phoneVal || !/^[+\d\s()-]{8,30}$/.test(phoneVal) || phoneDigits.length < 8) { markFieldError('phone', 'Nurodykite telefono numerį (pvz. +370 6XX XXXXX).'); ok = false; }
     if (!F('fullName').value.trim()) { markFieldError('fullName', 'Įrašykite vardą ir pavardę parašui.'); ok = false; }
     if (!F('consent').checked) { markFieldError('consent', 'Patvirtinkite sutikimą su sutarties sąlygomis.'); ok = false; }
     return ok;

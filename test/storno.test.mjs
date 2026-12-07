@@ -322,6 +322,7 @@ const blockedSign = await createRequest({
         position: 'Individualios veiklos vykdytojas',
         basis: 'individualios veiklos pažymą',
         email: 'jonas@klientas.lt',
+        phone: '+37060012345',
       },
       signature: { fullName: 'Jonas Klientas', consent: true },
     },
@@ -377,6 +378,7 @@ const sampleClient = {
   position: 'Individualios veiklos vykdytojas',
   basis: 'individualios veiklos pažymą',
   email: 'jonas@klientas.lt',
+  phone: '+37060012345',
 };
 const appendixOnlyBytes = await renderCustomOrderAppendix({
   number: 'STORNO-TEST-1',

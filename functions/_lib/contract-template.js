@@ -185,12 +185,15 @@ export function validateClient(input) {
     if (v.length > LIMITS[f]) errors[f] = 'Per ilga reikšmė';
     c[f] = v;
   }
-  for (const f of ['name', 'code', 'address', 'representative', 'position', 'email']) {
+  for (const f of ['name', 'code', 'address', 'representative', 'position', 'email', 'phone']) {
     if (!c[f]) errors[f] = 'Privalomas laukas';
   }
   if (c.code && !/^\d{6,11}$/.test(c.code)) errors.code = 'Įmonės kodas (9 sk.) arba IV pažymos numeris';
   if (c.vat && !/^(LT)?(\d{9}|\d{12})$/i.test(c.vat.replace(/\s/g, ''))) errors.vat = 'Neteisingas PVM kodas';
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) errors.email = 'Neteisingas el. paštas';
+  if (c.phone && (!/^[+\d\s()-]{8,30}$/.test(c.phone) || c.phone.replace(/\D/g, '').length < 8)) {
+    errors.phone = 'Neteisingas telefono numeris';
+  }
   if (!c.basis) c.basis = 'bendrovės įstatus';
   return { ok: Object.keys(errors).length === 0, errors, client: c };
 }
