@@ -1319,6 +1319,36 @@ h4 {
   font-weight: 500;
 }
 
+.price-breakdown tr.price-breakdown-total td {
+  padding-top: 9px;
+  border-bottom: 0;
+  border-top: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.pm-breakdown .price-breakdown p {
+  font-size: var(--text-sm);
+}
+
+.pm-breakdown .price-breakdown table {
+  font-size: var(--text-sm);
+  margin: 12px 0;
+}
+
+.pm-breakdown .price-breakdown td {
+  padding: 8px 4px;
+}
+
+.pm-breakdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
 .provider-more-btn {
   width: 100%;
   padding: 8px 10px;
