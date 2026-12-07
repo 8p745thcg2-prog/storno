@@ -966,7 +966,6 @@
     var baseByForm = {};
     var vatAddon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
     var vatPercent = Math.max(0, Math.min(200, Number(f.elements.vat_percent && f.elements.vat_percent.value || 0)));
-    var minimum = Math.max(0, Number(f.elements.minimum && f.elements.minimum.value || 0));
     var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
 
     forms.forEach(function (k) {
@@ -982,6 +981,11 @@
         baseByForm[k + '_vat'] = Math.round((nv + vatAddon) * 100) / 100;
       }
     });
+
+    var posBases = forms.map(function (k) { return baseByForm[k + '_no_vat']; }).filter(function (v) { return v > 0; });
+    var minimum = f.elements.minimum
+      ? Math.max(0, Number(f.elements.minimum.value || 0))
+      : (posBases.length ? Math.min.apply(null, posBases) : 0);
 
     var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
     var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
