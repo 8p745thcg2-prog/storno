@@ -521,7 +521,57 @@
     f.elements.summary.value = prof.summary || '';
     f.elements.features.value = (prof.features || []).join('\n');
     f.elements.software.value = (prof.software || []).join(', ');
-    f.elements.legalForms.value = (prof.legalForms || []).join(', ');
+    setLegalFormsChecks(prof.legalForms || []);
+  }
+
+  function normalizeLegalFormClient(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    var low = s.toLowerCase().replace(/\s+/g, ' ');
+    if (low === 'iv' || low === 'idv' || low.indexOf('individuali veikla') === 0) return 'Individuali veikla';
+    if (low === 'mb' || low.indexOf('mažoji bendrija') === 0 || low.indexOf('mazoji bendrija') === 0) return 'MB';
+    if (low === 'uab' || low.indexOf('uždaroji akcinė') === 0 || low.indexOf('uzdaroji akcine') === 0) return 'UAB';
+    if (low === 'iį' || low === 'ii' || low.indexOf('individuali įmon') === 0 || low.indexOf('individuali imon') === 0) return 'IĮ';
+    if (low === 'všį' || low === 'vsi' || low.indexOf('viešoji įstaiga') === 0 || low.indexOf('viesoji istaiga') === 0) return 'VšĮ';
+    return s;
+  }
+
+  function syncLegalFormsHidden() {
+    var f = $('profileForm');
+    var wrap = $('legalFormsChecks');
+    if (!f || !wrap || !f.elements.legalForms) return [];
+    var selected = [];
+    wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      if (cb.checked) selected.push(cb.value);
+    });
+    f.elements.legalForms.value = selected.join(', ');
+    if (selected.length) {
+      var field = wrap.closest('.field');
+      if (field) {
+        field.classList.remove('has-error');
+        var err = field.querySelector('.field-error');
+        if (err) err.textContent = '';
+      }
+    }
+    return selected;
+  }
+
+  function setLegalFormsChecks(list) {
+    var f = $('profileForm');
+    var wrap = $('legalFormsChecks');
+    var normalized = (Array.isArray(list) ? list : []).map(normalizeLegalFormClient).filter(Boolean);
+    if (wrap) {
+      wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        cb.checked = normalized.indexOf(cb.value) !== -1;
+      });
+      syncLegalFormsHidden();
+    } else if (f && f.elements.legalForms) {
+      f.elements.legalForms.value = normalized.join(', ');
+    }
+  }
+
+  if ($('legalFormsChecks')) {
+    $('legalFormsChecks').addEventListener('change', syncLegalFormsHidden);
   }
 
   function getPricingModel() {
@@ -901,7 +951,7 @@
           summary: f.elements.summary.value.trim(),
           features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
           software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
-          legalForms: f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+          legalForms: $('legalFormsChecks') ? syncLegalFormsHidden() : f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
         },
       },
     }).then(function (d) {

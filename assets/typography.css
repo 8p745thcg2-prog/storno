@@ -2392,6 +2392,38 @@ dialog::backdrop {
   }
 }
 
+.legal-forms-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.legal-form-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.legal-form-pill:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+
+.legal-form-pill input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
 .qes-frame {
   width: 100%;
   max-width: 100%;
