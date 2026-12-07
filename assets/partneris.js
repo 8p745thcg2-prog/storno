@@ -96,7 +96,7 @@
     form.querySelectorAll('.field-error').forEach(function (n) { n.remove(); });
   }
   function fieldError(input, text) {
-    var wrap = input.closest('.field') || input.closest('.checkbox-row') || input.parentElement;
+    var wrap = input.closest('.field') || input.closest('.form-rate-cell') || input.closest('.rate-row') || input.closest('.checkbox-row') || input.parentElement;
     wrap.classList.add('has-error');
     var s = document.createElement('span');
     s.className = 'field-error';
@@ -1098,9 +1098,61 @@
     });
     $('pricingForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var f = $('pricingForm');
+      clearErrors(f);
+      var firstBad = null;
+      var missingCount = 0;
+      function needPos(name, label) {
+        var inp = f.elements[name];
+        if (!inp) return;
+        var raw = String(inp.value || '').trim();
+        if (raw === '' || !(Number(raw) > 0)) {
+          fieldError(inp, label || 'Įveskite kainą (> 0)');
+          if (!firstBad) firstBad = inp;
+          missingCount++;
+        }
+      }
+      var baseMode = getPricingBaseMode();
+      var vatMode = getPricingVatMode();
+      var model = getPricingModel();
+      var incMode = getPricingIncludedMode();
+      if (baseMode === 'uniform') {
+        needPos('uniform_base', 'Įveskite bazinę kainą');
+      } else {
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_no_vat', 'Įveskite kainą'); });
+      }
+      if (vatMode === 'by_form') {
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_vat', 'Įveskite PVM kainą'); });
+      } else if (vatMode === 'percent') {
+        needPos('vat_percent', 'Įveskite %');
+      }
+      if (model !== 'itemized' && incMode === 'combined') {
+        needPos('rt_extraOp', 'Įveskite įkainį');
+      } else {
+        needPos('rt_purchaseInvoice', 'Įveskite įkainį');
+        needPos('rt_saleInvoice', 'Įveskite įkainį');
+        needPos('rt_bankImport', 'Įveskite įkainį');
+        needPos('rt_bankPdf', 'Įveskite įkainį');
+      }
+      needPos('rt_employee', 'Įveskite įkainį');
+      needPos('rt_paidMember', 'Įveskite įkainį');
+      needPos('rt_hourly', 'Įveskite val. įkainį');
+
+      if (firstBad) {
+        msg($('pricingMsg'), 'bad', 'Užpildykite raudonai pažymėtus laukus (' + missingCount + ') arba paspauskite „Užpildyti rinkos vidurkiais“.');
+        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstBad.focus();
+        return;
+      }
+
       var btn = $('savePricingBtn'); btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { pricing: readPricingFromForm() } }).then(function (d) {
-        if (d._status !== 200) { msg($('pricingMsg'), 'bad', d.error || 'Nepavyko išsaugoti'); return; }
+        if (d._status !== 200) {
+          showMissingFields(d.missingFields);
+          var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
+          msg($('pricingMsg'), 'bad', (d.error || 'Nepavyko išsaugoti') + fErr);
+          return;
+        }
         var extra = d.profileStatus === 'pending_review'
           ? ' Profilis pateiktas administratoriaus patvirtinimui (pending_review) ir viešai bus matomas tik po patvirtinimo.'
           : ' Nauji įkainiai taikomi Storno skaičiuoklėje.';

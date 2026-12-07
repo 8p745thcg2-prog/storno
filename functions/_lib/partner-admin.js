@@ -36,7 +36,7 @@ function stringArray(v, maxItems = 12, maxLen = 120) {
   return [...new Set(arr.map((x) => cleanStr(x, maxLen)).filter(Boolean))].slice(0, maxItems);
 }
 
-export function validatePartner(body) {
+export function validatePartner(body, { allowEmptyName = false } = {}) {
   const errors = {};
   const name = cleanStr(body.name, 120);
   const normForm = normalizeLegalForm(body.legalForm);
@@ -53,7 +53,7 @@ export function validatePartner(body) {
   const userEmails = emailList(body.userEmails);
   const contractMode = body.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard';
 
-  if (!name) errors.name = 'Įrašykite pavadinimą';
+  if (!name && !allowEmptyName) errors.name = 'Įrašykite pavadinimą';
   if (companyCode && !/^\d{6,11}$/.test(companyCode)) errors.companyCode = 'Kodas arba IV pažymos Nr. – 6–11 skaitmenų';
   if (vatCode && !/^(LT)?(\d{9}|\d{12})$/i.test(vatCode.replace(/\s/g, ''))) errors.vatCode = 'Neteisingas PVM kodas';
   if (notifyEmails.some((e) => !EMAIL.test(e))) errors.notifyEmails = 'Patikrinkite el. pašto adresus';
