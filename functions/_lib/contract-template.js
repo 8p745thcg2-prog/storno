@@ -277,7 +277,7 @@ function buildAnnualAndExtraPriceText(annualEur, summary, partner) {
     (ooParts.length ? ` Vienkartinių paslaugų įkainiai (be PVM): ${ooParts.join('; ')}.` : '');
 }
 
-function buildScopeTableRows(summary = {}, priceEur = 0, annualEur = 0) {
+function buildScopeTableRows(summary = {}, priceEur = 0, annualEur = 0, sample = false) {
   const hist = isHistoricalSummary(summary);
   const unitLabel = hist ? 'vnt. (už laikotarpį)' : 'vnt. / mėn.';
   const rows = [{ cells: ['Pradinės paslaugų apimties parametras', 'Suderinta reikšmė'], bold: true }];
@@ -300,11 +300,11 @@ function buildScopeTableRows(summary = {}, priceEur = 0, annualEur = 0) {
   }
   if (summary.extraScope) rows.push({ cells: ['Papildomos paslaugos', String(summary.extraScope)] });
   rows.push({ cells: [hist ? 'Pradinė apskaičiuota suma (be PVM)' : 'Pradinė mėnesinė kaina (be PVM)', `${fmtEur(priceEur)}${hist ? '' : ' / mėn.'}`], bold: true });
-  rows.push({ cells: ['Metinės finansinės ataskaitos ir deklaracijos (be PVM)', annualEur > 0 ? fmtEur(annualEur) : 'Įskaičiuota / pagal faktą'] });
+  rows.push({ cells: ['Metinės finansinės ataskaitos ir deklaracijos (be PVM)', annualEur > 0 ? fmtEur(annualEur) : (sample ? fmtEur(0) : 'Įskaičiuota / pagal faktą')] });
   return rows;
 }
 
-function buildTariffTableRows(partner = {}, summary = {}) {
+function buildTariffTableRows(partner = {}, summary = {}, sample = false) {
   const pr = (partner && partner.pricing) || {};
   const rates = pr.rates || {};
   const inc = pr.included || {};
@@ -316,14 +316,14 @@ function buildTariffTableRows(partner = {}, summary = {}) {
     if (val === null || val === undefined || val === '') return;
     const n = Number(val);
     if (!Number.isFinite(n) || n < 0) return;
-    rows.push({ cells: [label, n === 0 ? 'Įskaičiuota' : `${fmtEur(n)}${unit}`] });
+    rows.push({ cells: [label, !sample && n === 0 ? 'Įskaičiuota' : `${fmtEur(n)}${unit}`] });
   };
 
   // Baziniai įkainiai (jei pateikti partnerio kainodaroje)
   if (pr.model === 'package' || pr.model === 'itemized') {
     rows.push({ cells: ['Kainodaros modelis', pr.model === 'itemized' ? 'Kintamas (už kiekvieną dokumentą)' : 'Paketas + papildomi vienetai'] });
   }
-  if (Number(pr.minimum) > 0) rows.push({ cells: ['Minimalus mėnesinis mokestis', `${fmtEur(pr.minimum)} / mėn.`] });
+  if (sample || Number(pr.minimum) > 0) rows.push({ cells: ['Minimalus mėnesinis mokestis', `${fmtEur(pr.minimum || 0)} / mėn.`] });
   const formPairs = [
     ['iv_no_vat', 'iv_vat', 'Bazė: Individuali veikla (be PVM / su PVM)'],
     ['mb_no_vat', 'mb_vat', 'Bazė: MB (be PVM / su PVM)'],
@@ -332,19 +332,19 @@ function buildTariffTableRows(partner = {}, summary = {}) {
     ['vsi_no_vat', 'vsi_vat', 'Bazė: VšĮ (be PVM / su PVM)'],
   ];
   for (const [kNo, kVat, label] of formPairs) {
-    if (Number(baseByForm[kNo]) > 0 || Number(baseByForm[kVat]) > 0) {
-      const a = Number(baseByForm[kNo]) > 0 ? fmtEur(baseByForm[kNo]) : '–';
-      const b = Number(baseByForm[kVat]) > 0 ? fmtEur(baseByForm[kVat]) : '–';
+    if (sample || Number(baseByForm[kNo]) > 0 || Number(baseByForm[kVat]) > 0) {
+      const a = sample || Number(baseByForm[kNo]) > 0 ? fmtEur(baseByForm[kNo] || 0) : '–';
+      const b = sample || Number(baseByForm[kVat]) > 0 ? fmtEur(baseByForm[kVat] || 0) : '–';
       rows.push({ cells: [label, `${a} / ${b}`] });
     }
   }
   if (pr.model === 'package') {
-    if (pr.includedMode === 'combined' && Number(inc.totalOps) > 0) {
-      rows.push({ cells: ['Į bazę įskaičiuota operacijų (pirkimai + pardavimai + bankas)', `${inc.totalOps} vnt. / mėn.`] });
-    } else if (Number(inc.purchases) > 0 || Number(inc.sales) > 0 || Number(inc.bank) > 0) {
+    if (pr.includedMode === 'combined' && (sample || Number(inc.totalOps) > 0)) {
+      rows.push({ cells: ['Į bazę įskaičiuota operacijų (pirkimai + pardavimai + bankas)', `${inc.totalOps || 0} vnt. / mėn.`] });
+    } else if (sample || Number(inc.purchases) > 0 || Number(inc.sales) > 0 || Number(inc.bank) > 0) {
       rows.push({ cells: ['Į bazę įskaičiuota (pirkimai / pardavimai / bankas)', `${inc.purchases || 0} / ${inc.sales || 0} / ${inc.bank || 0} vnt.`] });
     }
-    if (Number(inc.employees) > 0) rows.push({ cells: ['Į bazę įskaičiuota darbuotojų', `${inc.employees} asm.`] });
+    if (sample || Number(inc.employees) > 0) rows.push({ cells: ['Į bazę įskaičiuota darbuotojų', `${inc.employees || 0} asm.`] });
   }
 
   // Pagrindiniai kintamųjų vienetų įkainiai
@@ -379,7 +379,7 @@ function buildTariffTableRows(partner = {}, summary = {}) {
 
   // Valandinis ir vienkartiniai
   const hourly = Number((summary && summary.hourlyRate) || rates.hourly || 0);
-  if (hourly > 0) rows.push({ cells: ['Papildomų darbų ir konsultacijų valandinis įkainis', `${fmtEur(hourly)} / val.`] });
+  if (sample || hourly > 0) rows.push({ cells: ['Papildomų darbų ir konsultacijų valandinis įkainis', `${fmtEur(hourly)} / val.`] });
   addOpt(oo.hireFire, 'Vienkartinis: darbuotojo priėmimas / atleidimas');
   addOpt(oo.interimReport, 'Vienkartinis: tarpinis balansas / ataskaita');
   addOpt(oo.extraDeclaration, 'Vienkartinis: papildoma / tikslinama deklaracija');
@@ -429,6 +429,7 @@ export async function renderStandardContract({
   annualEur = 0,
   summary = {},
   demo = false,
+  sample = false,
 }) {
   const doc = new PdfDoc({ title: `Buhalterinės apskaitos paslaugų sutartis Nr. ${number}`, footer: `Buhalterinės apskaitos paslaugų sutartis Nr. ${number}` });
   const hist = isHistoricalSummary(summary);
@@ -442,7 +443,9 @@ export async function renderStandardContract({
     scope_summary: buildScopeSummary(summary),
     monthly_price_eur: Number(priceEur).toFixed(2).replace('.', ','),
     price_period_label: hist ? 'už nurodytą laikotarpį' : 'per mėnesį',
-    annual_price_text: buildAnnualAndExtraPriceText(annualEur, summary, partner),
+    annual_price_text: sample
+      ? 'Metinių ataskaitų, papildomų darbų ir vienkartinių paslaugų įkainiai nurodyti Priede Nr. 1.'
+      : buildAnnualAndExtraPriceText(annualEur, summary, partner),
     start_date: summary.startDate || 'suderinama atskiru rašytiniu Šalių susitarimu',
     operator_full: `${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm})`,
     operator_name: STORNO_OPERATOR.name,
@@ -452,6 +455,7 @@ export async function renderStandardContract({
   };
 
   if (demo) doc.paragraph('DEMONSTRACINĖ VERSIJA – TEISINĖS GALIOS NETURI', { bold: true, size: 9, align: 'center', spaceAfter: 10 });
+  if (sample) doc.paragraph('PAVYZDINIS ŠABLONAS – TIKROJE SUTARTYJE ĮRAŠOMI KLIENTO DUOMENYS IR JŪSŲ ĮKAINIAI', { bold: true, size: 9, align: 'center', spaceAfter: 10 });
   doc.paragraph(STANDARD_CONTRACT_TEMPLATE.title, { bold: true, size: 13.5, align: 'center', spaceAfter: 2 });
   doc.paragraph(`Nr. ${number}`, { bold: true, size: 11, align: 'center', spaceAfter: 2 });
   doc.paragraph(ltDate(date), { size: 10.5, align: 'center', spaceAfter: 14 });
@@ -477,9 +481,9 @@ export async function renderStandardContract({
   doc.paragraph('Suderinta pradinė apimtis ir Sutarties sudarymo dieną galiojantys Paslaugų teikėjo įkainiai (be PVM)', { size: 9.5, align: 'center', spaceAfter: 12 });
 
   doc.paragraph('1. SUDERINTA PRADINĖ PASLAUGŲ APIMTIS IR KAINA', { bold: true, size: 10, align: 'center', spaceAfter: 6 });
-  doc.table(buildScopeTableRows(summary, priceEur, annualEur));
+  doc.table(buildScopeTableRows(summary, priceEur, annualEur, sample));
 
-  const tariffRows = buildTariffTableRows(partner, summary);
+  const tariffRows = buildTariffTableRows(partner, summary, sample);
   if (tariffRows.length > 1) {
     doc.ensure(90);
     doc.paragraph('2. FIKSUOTI PASLAUGŲ TEIKĖJO ĮKAINIAI KAINOS PERSKAIČIAVIMUI', { bold: true, size: 10, align: 'center', spaceBefore: 6, spaceAfter: 6 });
@@ -507,6 +511,7 @@ export async function renderCustomOrderAppendix({
   templateSha256 = '',
   templatePdfBytes = null,
   demo = false,
+  sample = false,
 }) {
   // Patikriname, ar buhalterio PDF tinkamas tikram puslapių sujungimui per pdf-lib.
   let canMergePages = false;
@@ -530,6 +535,7 @@ export async function renderCustomOrderAppendix({
   });
 
   if (demo) doc.paragraph('DEMONSTRACINĖ VERSIJA – TEISINĖS GALIOS NETURI', { bold: true, size: 9, align: 'center', spaceAfter: 8 });
+  if (sample) doc.paragraph('PAVYZDINIS ŠABLONAS – TIKROJE SUTARTYJE ĮRAŠOMI KLIENTO DUOMENYS IR JŪSŲ ĮKAINIAI', { bold: true, size: 9, align: 'center', spaceAfter: 8 });
   doc.paragraph('Priedas Nr. 1', { bold: true, size: 10, align: 'right', spaceAfter: 1 });
   doc.paragraph('prie Paslaugų teikėjo buhalterinės apskaitos paslaugų sutarties', { size: 9.5, align: 'right', spaceAfter: 1 });
   doc.paragraph(`Užsakymo Nr. ${number} (${ltDate(date)})`, { size: 9.5, align: 'right', spaceAfter: 14 });
@@ -551,9 +557,9 @@ export async function renderCustomOrderAppendix({
       'Esant prieštaravimams tarp šio Priedo Nr. 1 komercinių sąlygų (pradinės paslaugų apimties, kainos, fiksuotų kintamųjų, valandinio ar vienkartinių įkainių, paslaugų pradžios datos) ir Pagrindinės sutarties bendrųjų nuostatų ar neužpildytų šablono vietų, pirmenybė teikiama šio Priedo Nr. 1 nuostatoms. Visoms kitoms Šalių teisėms, pareigoms, atsakomybei, konfidencialumui, asmens duomenų tvarkymui ir sutarties nutraukimo tvarkai taikomos Pagrindinės sutarties nuostatos.',
     ]],
     ['SUDERINTA PASLAUGŲ APIMTIS, PRADŽIA IR KAINA', [
-      `Pradinė paslaugų apimtis ir kaina pagal Kliento pateiktus duomenis: ${buildScopeSummary(summary)}. Apskaičiuota pradinė paslaugų kaina – ${fmtEur(priceEur)} ${periodLabel} (be PVM).`,
+      `Suderinta pradinė paslaugų apimtis, pradinė paslaugų kaina (${fmtEur(priceEur)} ${periodLabel}, be PVM) bei Paslaugų teikėjo fiksuoti įkainiai nurodyti šio Priedo Nr. 1 3 skyriaus lentelėse.`,
       `Suderinta paslaugų teikimo pradžios data: ${summary.startDate || 'derinama atskiru rašytiniu Šalių susitarimu'}. Jei Pagrindinėje sutartyje nenustatyta kitaip, ankstesnių ataskaitinių laikotarpių apskaitos patikrinimas ar atstatymas derinamas atskiru rašytiniu Šalių susitarimu.`,
-      `Jei Paslaugų teikėjas yra PVM mokėtojas, prie visų nurodytų kainų papildomai pridedamas Lietuvos Respublikos teisės aktuose nustatyto dydžio PVM (Lietuvos Respublikos klientams – nepriklausomai nuo Kliento PVM mokėtojo statuso); jei Paslaugų teikėjas nėra PVM mokėtojas – PVM neskaičiuojamas. ${buildAnnualAndExtraPriceText(annualEur, summary, partner)}`,
+      'Jei Paslaugų teikėjas yra PVM mokėtojas, prie visų 3 skyriuje nurodytų kainų papildomai pridedamas Lietuvos Respublikos teisės aktuose nustatyto dydžio PVM (Lietuvos Respublikos klientams – nepriklausomai nuo Kliento PVM mokėtojo statuso); jei Paslaugų teikėjas nėra PVM mokėtojas – PVM neskaičiuojamas.',
       'Faktiškai pasikeitus apskaitomų dokumentų, darbuotojų ar kitų kintamųjų kiekiui arba PVM mokėtojo statusui, mėnesinė kaina perskaičiuojama pagal 3 skyriuje užfiksuotus Paslaugų teikėjo įkainius bei Pagrindinės sutarties sąlygas.',
     ]],
   ];
@@ -567,8 +573,8 @@ export async function renderCustomOrderAppendix({
   // 3 skyrius: lentelė su pradine apimtimi ir fiksuotais įkainiais
   doc.ensure(180);
   doc.paragraph('3. PASLAUGŲ APIMTIES IR FIKSUOTŲ ĮKAINIŲ LENTELĖ (BE PVM)', { bold: true, size: 10.5, align: 'center', spaceBefore: 8, spaceAfter: 6 });
-  doc.table(buildScopeTableRows(summary, priceEur, annualEur));
-  const tariffRows = buildTariffTableRows(partner, summary);
+  doc.table(buildScopeTableRows(summary, priceEur, annualEur, sample));
+  const tariffRows = buildTariffTableRows(partner, summary, sample);
   if (tariffRows.length > 1) doc.table(tariffRows);
 
   // 4 ir 5 skyriai
