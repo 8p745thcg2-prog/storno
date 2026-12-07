@@ -2566,7 +2566,8 @@ dialog::backdrop {
 }
 
 .backlink {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
   font-size: var(--text-sm);
@@ -3349,7 +3350,16 @@ dialog::backdrop {
 .workspace-step-head.hidden,
 .cards-more-bar[hidden],
 .provider-modal-backdrop[hidden],
-.fb-panel[hidden] {
+.fb-panel[hidden],
+.msg[hidden],
+.msg.ok[hidden],
+.msg.warn[hidden],
+.msg.bad[hidden],
+.btn[hidden],
+.btn.light[hidden],
+.btn.light.sm[hidden],
+.btn.accent[hidden],
+.card[hidden] {
   display: none;
 }
 
