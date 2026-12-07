@@ -915,6 +915,7 @@
     });
     f.elements.ann_included.checked = !!ann.included;
     if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
+    if (f.elements.ann_zero_base) f.elements.ann_zero_base.value = (ann.zeroBase === null || ann.zeroBase === undefined || ann.zeroBase === '') ? '' : String(ann.zeroBase);
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
     var oo = pr.oneOff || {};
     ONE_OFF_KEYS.forEach(function (k) {
@@ -981,10 +982,12 @@
       rates[k] = raw === '' ? null : Math.max(0, Number(raw));
     });
     rates.invoice = rates.purchaseInvoice;
+    var rawZeroBase = f.elements.ann_zero_base ? String(f.elements.ann_zero_base.value || '').trim() : '';
     var annual = {
       included: f.elements.ann_included.checked,
       ivBase: Number(f.elements.ann_iv_base && f.elements.ann_iv_base.value || 0),
       base: Number(f.elements.ann_base.value || 0),
+      zeroBase: rawZeroBase === '' ? null : Math.max(0, Number(rawZeroBase)),
       member: Number(f.elements.ann_member.value || 0),
       employee: Number(f.elements.ann_employee.value || 0),
       asset: Number(f.elements.ann_asset.value || 0),

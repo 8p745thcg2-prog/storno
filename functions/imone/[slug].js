@@ -184,6 +184,7 @@ function renderPage(p, baseUrl) {
           ${opsRows}
           <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>
           <div><dt>Metinės deklaracijos (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
+          ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
           ${rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}

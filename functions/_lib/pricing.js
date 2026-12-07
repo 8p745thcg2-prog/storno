@@ -83,6 +83,7 @@ export const STORNO_CALCULATOR_VARIABLES = {
   annual: [
     { key: 'ivBase', label: 'Metinė deklaracija IV (GPM311)', unit: '€ / m.', defaultValue: 45 },
     { key: 'base', label: 'Metinės ataskaitos įmonėms (MB / UAB / IĮ / VšĮ)', unit: '€ / m.', defaultValue: 150 },
+    { key: 'zeroBase', label: 'Nulinės (0) metinės deklaracijos ir ataskaitos', unit: '€ / m.', defaultValue: null, optional: true },
     { key: 'member', label: 'MB nario metinės paslaugos', unit: '€ / asm.', defaultValue: 8 },
     { key: 'employee', label: 'Darbuotojo metinės paslaugos', unit: '€ / asm.', defaultValue: 4 },
     { key: 'asset', label: 'Ilgalaikio turto metinės paslaugos', unit: '€ / vnt.', defaultValue: 2 },
@@ -106,7 +107,7 @@ export function defaultPricing() {
   for (const item of STORNO_CALCULATOR_VARIABLES.rates) rates[item.key] = item.optional ? null : item.defaultValue;
   rates.invoice = rates.purchaseInvoice;
   const annual = { included: false };
-  for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.defaultValue;
+  for (const item of STORNO_CALCULATOR_VARIABLES.annual) annual[item.key] = item.optional ? null : item.defaultValue;
   const oneOff = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) oneOff[item.key] = null;
   return {
@@ -182,7 +183,9 @@ export function sanitizePricing(input) {
 
   const annual = { included: Boolean(src.annual && src.annual.included) };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) {
-    annual[item.key] = num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
+    annual[item.key] = item.optional
+      ? optNum(src.annual && src.annual[item.key], 0, 50000)
+      : num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
   }
   const oneOff = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
