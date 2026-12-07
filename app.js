@@ -367,18 +367,24 @@
       (hasQuote && issues.length ? `<div class="quote-note">${issues.slice(0, 2).map(esc).join('<br>')}</div>` : '');
   }
 
-  function breakdownMarkup(i) {
+  function breakdownContent(i) {
     const q = quote(i);
+    const total = estimate(i);
     const incDesc = q.tariff.model !== 'package'
       ? 'Bazinis mokestis ir kintamųjų įkainiai.'
       : (q.tariff.includedMode === 'combined'
           ? `Planas su bendru operacijų limitu. Įskaičiuota: iki ${q.tariff.included.totalOps} op. kartu, ${q.tariff.included.employees} darb.`
           : `Planas su įskaičiuotais kiekiais. Įskaičiuota: ${q.tariff.included.purchases} pirk., ${q.tariff.included.sales} pard., ${q.tariff.included.bank} banko op., ${q.tariff.included.employees} darb.`);
-    return `<details class="price-breakdown"><summary>Kaip apskaičiuota kaina?</summary>` +
-      `<p>${incDesc}</p>` +
-      `<table>${q.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td></tr>`).join('')}</table>` +
+    const periodLabel = historyOnly() ? 'Iš viso už laikotarpį' : 'Iš viso / mėn.';
+    return `<p>${incDesc}</p>` +
+      `<table>${q.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td></tr>`).join('')}` +
+      `<tr class="price-breakdown-total"><td><strong>${periodLabel}</strong></td><td><strong>${eur(total)}</strong></td></tr></table>` +
       `<p>Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos' : eur(q.annual)}.</p>` +
-      `<p>Visi įkainiai nurodyti be PVM.</p></details>`;
+      `<p>Visi įkainiai nurodyti be PVM.</p>`;
+  }
+
+  function breakdownMarkup(i) {
+    return `<details class="price-breakdown"><summary>Kaip apskaičiuota kaina?</summary>${breakdownContent(i)}</details>`;
   }
 
   function syncConditionalFields() {
@@ -567,7 +573,7 @@
         <div class="cardactions">
           <button type="button" class="btn" data-select="${p.i}">Peržiūrėti sutartį</button>
         </div>
-        ${hasQuote ? breakdownMarkup(p.i) : ''}
+        ${hasQuote ? `<button type="button" class="provider-more-btn" data-price-breakdown="${p.i}"><span>Kaip apskaičiuota kaina?</span><span aria-hidden="true">→</span></button>` : ''}
         <button type="button" class="provider-more-btn" data-provider-info="${p.i}">
           <span>Apie buhalterį ir kainas</span><span aria-hidden="true">+</span>
         </button>
@@ -1060,6 +1066,39 @@
     lastTriggerEl = null;
   }
 
+  function openBreakdownModal(index, triggerEl) {
+    const p = providers[index];
+    if (!p) return;
+    lastTriggerEl = triggerEl || null;
+    ensureModal();
+    modalCardEl.querySelector('.pm-head').innerHTML = `
+      <div class="pm-monogram">${esc(p.mark)}</div>
+      <div>
+        <h2 id="provider-modal-title">${esc(p.name)}</h2>
+        <span class="tag">Kaip apskaičiuota kaina</span>
+      </div>`;
+    modalBodyEl.innerHTML = `
+      <div class="pm-breakdown">
+        <div class="price-breakdown">${breakdownContent(index)}</div>
+        <div class="pm-breakdown-actions">
+          <button type="button" class="btn light sm" id="pm-open-full-info">Apie buhalterį ir visus įkainius</button>
+          <button type="button" class="btn sm" id="pm-select-from-breakdown">Peržiūrėti sutartį</button>
+        </div>
+      </div>`;
+    const fullBtn = modalBodyEl.querySelector('#pm-open-full-info');
+    if (fullBtn) fullBtn.addEventListener('click', () => openModal(index, lastTriggerEl));
+    const selBtn = modalBodyEl.querySelector('#pm-select-from-breakdown');
+    if (selBtn) {
+      selBtn.addEventListener('click', () => {
+        closeModal();
+        const cardBtn = document.querySelector(`[data-select="${index}"]`);
+        if (cardBtn) cardBtn.click();
+      });
+    }
+    modalEl.hidden = false;
+    modalCloseEl.focus({ preventScroll: true });
+  }
+
   // Lietuviškas datos įvedimo formatuotojas ir kalendoriaus dialogas (išorinis kodas be inline script)
   function initDatePickers() {
     document.querySelectorAll('[data-lt-date]').forEach((el) => {
@@ -1290,6 +1329,12 @@
     });
 
     $('cards').addEventListener('click', (e) => {
+      const breakBtn = e.target.closest('[data-price-breakdown]');
+      if (breakBtn) {
+        e.preventDefault();
+        openBreakdownModal(Number(breakBtn.dataset.priceBreakdown), breakBtn);
+        return;
+      }
       const btn = e.target.closest('[data-provider-info]');
       if (!btn) return;
       e.preventDefault();
