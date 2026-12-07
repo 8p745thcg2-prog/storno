@@ -1,19 +1,19 @@
-// Storno viešojo katalogo buhalteriai (ESM modulis, suderinamas su Node 22 ir Cloudflare Pages esbuild).
+// Storno pavyzdiniai buhalterių profiliai (neutralūs variantai be tikrų pavadinimų ar vardų).
 export default [
   {
     "id": "storno-cat-1",
-    "slug": "tiksli-apskaita",
-    "mark": "T",
-    "name": "UAB „Tiksli apskaita“",
+    "slug": "pavyzdys-uab-skaitmenine",
+    "mark": "1",
+    "name": "Buhalterinė įmonė Nr. 1 (UAB)",
     "legalForm": "UAB",
     "tag": "Skaitmeninė apskaita",
     "contractMode": "standard",
     "desc": "Nuotolinė apskaita paslaugų, IT ir konsultacijų verslui su aiškia kintamųjų kainodara.",
     "summary": "Visiškai skaitmenizuota buhalterinė apskaita MB, UAB ir individualiai veiklai. Dokumentai perduodami vienoje sistemoje, o visi įkainiai iš anksto matomi Storno skaičiuoklėje.",
     "features": [
-      "Asmeninis buhalteris ir atsakymas per 1 d. d.",
+      "Asmeninis buhalteris ir atsakymas per 3 d. d.",
       "Automatinis banko XML importas",
-      "Storno standartinė sutartis be paslėptų sąlygų"
+      "Aiški kintamųjų kainodara be paslėptų mokesčių"
     ],
     "highlights": [
       "Metinės deklaracijos įskaičiuotos nuolatiniams klientams"
@@ -87,23 +87,23 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.9,
-    "reviews": 48,
-    "clients": 126
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-2",
-    "slug": "ruta-buhalterija",
-    "mark": "R",
-    "name": "Rūta Kazlauskienė (IV)",
+    "slug": "pavyzdys-iv-buhalteris",
+    "mark": "2",
+    "name": "Savarankiškas buhalteris Nr. 2 (IV)",
     "legalForm": "Individuali veikla",
     "tag": "IV ir naujoms MB",
     "contractMode": "standard",
-    "desc": "Savarankiška buhalterė individualiai veiklai ir jaunoms mažosioms bendrijoms.",
-    "summary": "Tiesioginis darbas be tarpininkų su patyrusia nepriklausoma buhaltere. Specializacija – individuali veikla pagal pažymą, PVM registracija ir naujai steigiamos MB.",
+    "desc": "Savarankiškas buhalteris individualiai veiklai ir jaunoms mažosioms bendrijoms.",
+    "summary": "Tiesioginis darbas be tarpininkų su savarankišku buhalteriu. Specializacija – individuali veikla pagal pažymą, PVM registracija ir naujai steigiamos MB.",
     "features": [
-      "Tiesioginis ryšys su pačia buhaltere",
-      "Palankūs įkainiai individualiai veiklai nuo 38 €",
+      "Tiesioginis ryšys su buhalteriu",
+      "Vienetinė kainodara be abonementinio paketo",
       "Pagalba pradedant veiklą ir registruojant PVM"
     ],
     "highlights": [
@@ -177,19 +177,19 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.9,
-    "reviews": 34,
-    "clients": 74
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-3",
-    "slug": "baltijos-balansas",
-    "mark": "B",
-    "name": "MB „Baltijos balansas“",
+    "slug": "pavyzdys-mb-prekyba",
+    "mark": "3",
+    "name": "Apskaitos bendrija Nr. 3 (MB)",
     "legalForm": "MB",
     "tag": "Prekybai ir e. prekybai",
     "contractMode": "custom_pdf",
-    "templateName": "baltijos-balansas-salygos.pdf",
+    "templateName": "pavyzdine-sutartis.pdf",
     "desc": "Specializuota apskaita e. parduotuvėms, sandėlio ir tarptautinių sandorių verslui.",
     "summary": "Patyrusi apskaitos komanda, dirbanti su e. prekyba, mokėjimų surinkėjais, sandėlio apskaita, ES pardavimais ir OSS / IOSS deklaracijomis.",
     "features": [
@@ -198,7 +198,7 @@ export default [
       "Mokėjimų surinkėjų ir valiutų suderinimas"
     ],
     "highlights": [
-      "Individualios sąlygos (PDF) su Storno užsakymo priedu"
+      "E. prekybos, sandėlio ir tarptautinių sandorių specializacija"
     ],
     "software": [
       "Rivilė",
@@ -269,15 +269,15 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.8,
-    "reviews": 41,
-    "clients": 109
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-4",
-    "slug": "debetas-pro",
-    "mark": "D",
-    "name": "UAB „Debetas Pro“",
+    "slug": "pavyzdys-uab-mokesciai",
+    "mark": "4",
+    "name": "Apskaitos ir mokesčių įmonė Nr. 4 (UAB)",
     "legalForm": "UAB",
     "tag": "Apskaita ir mokesčiai",
     "contractMode": "standard",
@@ -361,15 +361,15 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.9,
-    "reviews": 29,
-    "clients": 83
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-5",
-    "slug": "tomas-finansu-apskaita",
-    "mark": "F",
-    "name": "Tomas Petrauskas (IV)",
+    "slug": "pavyzdys-iv-it",
+    "mark": "5",
+    "name": "Savarankiškas buhalteris Nr. 5 (IV)",
     "legalForm": "Individuali veikla",
     "tag": "Laisvai samdomiems ir IT",
     "contractMode": "standard",
@@ -378,7 +378,7 @@ export default [
     "features": [
       "Patirtis su ES / JAV paslaugų eksportu",
       "Aiškios kainos IV (nuo 35 €) ir MB (nuo 85 €)",
-      "Greitas sutarties pasirašymas per Storno"
+      "Nuotolinis dokumentų perdavimas"
     ],
     "highlights": [
       "Minimali biurokratija ir aiškus mėnesio kalendorius"
@@ -450,19 +450,19 @@ export default [
         "vehicle": 14
       }
     },
-    "rating": 4.8,
-    "reviews": 22,
-    "clients": 58
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-6",
-    "slug": "skaidrus-srautas",
-    "mark": "S",
-    "name": "UAB „Skaidrus srautas“",
+    "slug": "pavyzdys-uab-finansai",
+    "mark": "6",
+    "name": "Buhalterinė įmonė Nr. 6 (UAB)",
     "legalForm": "UAB",
-    "tag": "Apskaita ir finansai",
+    "tag": "Apskaita ir finansų analizė",
     "contractMode": "custom_pdf",
-    "templateName": "skaidrus-srautas-sutartis.pdf",
+    "templateName": "pavyzdine-sutartis-finansai.pdf",
     "desc": "Buhalterinė apskaita su mėnesinėmis pelno ir pinigų srautų suvestinėmis vadovams.",
     "summary": "Komandoms ir augančioms UAB bei MB, kurioms svarbu ne tik deklaracijos, bet ir reguliari finansinių rodiklių analizė.",
     "features": [
@@ -471,7 +471,7 @@ export default [
       "Finansų specialisto įžvalgos vadovybei"
     ],
     "highlights": [
-      "Savo paslaugų sąlygos (PDF) + Storno užsakymo priedas"
+      "Mėnesinės pelno ir pinigų srautų suvestinės vadovams"
     ],
     "software": [
       "B1",
@@ -541,24 +541,24 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.9,
-    "reviews": 31,
-    "clients": 105
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-7",
-    "slug": "lina-apskaitos-studija",
-    "mark": "L",
-    "name": "MB „Linos apskaitos studija“",
+    "slug": "pavyzdys-mb-smulkiam-verslui",
+    "mark": "7",
+    "name": "Apskaitos bendrija Nr. 7 (MB)",
     "legalForm": "MB",
-    "tag": "Smulkiajam verslui",
+    "tag": "Smulkiajam verslui ir VšĮ",
     "contractMode": "standard",
     "desc": "Šilta, suprantama buhalterija mažoms įmonėms, VšĮ ir individualiai veiklai.",
     "summary": "Aiškus bendravimas be sudėtingo žargono. Padedame perimti apskaitą iš ankstesnio buhalterio ir susitvarkyti kasdienius dokumentų procesus.",
     "features": [
       "Sklandus apskaitos perėmimas iš kito buhalterio",
       "Aptarnauja IV, MB, UAB, IĮ ir VšĮ",
-      "Storno standartinė sutartis – greita pradžia"
+      "Aiškūs priminimai prieš deklaracijų datas"
     ],
     "highlights": [
       "Aiškūs priminimai prieš kiekvieną deklaracijų datą"
@@ -633,15 +633,15 @@ export default [
         "vehicle": 15
       }
     },
-    "rating": 4.8,
-    "reviews": 27,
-    "clients": 79
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   },
   {
     "id": "storno-cat-8",
-    "slug": "nord-buhalterija",
-    "mark": "N",
-    "name": "UAB „Nord buhalterija“",
+    "slug": "pavyzdys-uab-transportas",
+    "mark": "8",
+    "name": "Buhalterinė įmonė Nr. 8 (UAB)",
     "legalForm": "UAB",
     "tag": "Transportui ir statybai",
     "contractMode": "standard",
@@ -723,8 +723,8 @@ export default [
         "vehicle": 12
       }
     },
-    "rating": 4.7,
-    "reviews": 33,
-    "clients": 91
+    "rating": 5,
+    "reviews": 0,
+    "clients": 0
   }
 ];
