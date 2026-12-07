@@ -21,7 +21,11 @@
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body || {}),
     }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; });
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!d || typeof d !== 'object') d = {};
+        d._status = r.status;
+        return d;
+      });
     });
   }
 
@@ -96,14 +100,27 @@
         $('loginEmail').focus();
         return;
       }
-      $('loginBtn').disabled = true;
+      var btn = $('loginBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Siunčiamas kodas...';
       api('/api/partner/login', { email: currentEmail, turnstile: tsToken(f) }).then(function (d) {
         tsReset(f);
-        if (d._status !== 200) { msg($('authMsg'), 'bad', d.error || 'Nepavyko išsiųsti kodo'); return; }
+        if (d._status !== 200) {
+          msg($('authMsg'), 'bad', d.error || 'Nepavyko išsiųsti kodo');
+          $('authMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
         msg($('authMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
         $('codeForm').hidden = false;
+        $('codeForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         $('otpCode').focus();
-      }).finally(function () { $('loginBtn').disabled = false; });
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 
@@ -131,31 +148,52 @@
         return;
       }
 
-      $('registerBtn').disabled = true;
+      var btn = $('registerBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Siunčiamas kodas...';
       api('/api/partner/register', {
         email: currentEmail,
         termsAccepted: termsOk,
         turnstile: tsToken(f),
       }).then(function (d) {
         tsReset(f);
-        if (d._status !== 200 && d._status !== 201) { msg($('authMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+        if (d._status !== 200 && d._status !== 201) {
+          msg($('authMsg'), 'bad', d.error || 'Registracijos klaida');
+          $('authMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
         justRegistered = !!d.created;
         msg($('authMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
         $('codeForm').hidden = false;
+        $('codeForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         $('otpCode').focus();
-      }).finally(function () { $('registerBtn').disabled = false; });
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 
   if ($('codeForm')) {
     $('codeForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      $('verifyBtn').disabled = true;
+      var btn = $('verifyBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Tikrinama...';
       api('/api/partner/verify', { email: currentEmail, code: $('otpCode').value.trim() }).then(function (d) {
         if (d._status !== 200 || !d.token) { msg($('authMsg'), 'bad', d.error || 'Neteisingas kodas'); return; }
         try { localStorage.setItem("storno_partner_token", d.token); } catch (err) {}
         location.href = justRegistered ? 'partneris.html?tab=profile' : 'partneris.html';
-      }).finally(function () { $('verifyBtn').disabled = false; });
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 })();
