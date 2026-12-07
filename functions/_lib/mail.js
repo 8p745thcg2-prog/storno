@@ -410,3 +410,52 @@ export function waitlistConfirmMail(url) {
     }),
   };
 }
+
+// Klientui (po 3 d. nuo sutarties pasirašymo): kvietimas įvertinti Storno platformą.
+export function platformReviewInviteMail({ origin, token, number }) {
+  return {
+    subject: 'Kaip sekėsi naudotis Storno? Palikite trumpą įvertinimą',
+    ...layout({
+      title: 'Įvertinkite Storno platformą',
+      lines: [
+        `Prieš 3 dienas per Storno pasirašėte sutartį Nr. ${number}. Mums labai svarbi jūsų patirtis naudojantis skaičiuokle ir el. pasirašymu.`,
+        'Atsiliepimus gali pateikti tik realiai sutartis pasirašę klientai. Galėsite pasirinkti publikuoti įvertinimą anonimiškai (be jūsų vardo ar įmonės pavadinimo).',
+        'Jei atsiliepimo palikti nenorite, tiesiog ignoruokite šį laišką.',
+      ],
+      button: { label: 'Palikti įvertinimą (1 min.)', url: `${origin}/atsiliepimas.html?t=${encodeURIComponent(token)}` },
+    }),
+  };
+}
+
+// Klientui (po 30 d. nuo sutarties priėmimo): kvietimas įvertinti pasirinktą buhalterį.
+export function partnerReviewInviteMail({ origin, token, partnerName, number }) {
+  return {
+    subject: `Įvertinkite bendradarbiavimą su ${partnerName} – Storno`,
+    ...layout({
+      title: `Kaip vertinate ${partnerName}?`,
+      lines: [
+        `Praėjo mėnuo nuo jūsų sutarties Nr. ${number} sudarymo su ${partnerName}. Jūsų įvertinimas padės kitiems verslams pasirinkti patikimą buhalterį.`,
+        'Atsiliepimas yra visiškai savanoriškas ir pagal nutylėjimą rodomas anonimiškai (tik veiklos forma, be jūsų vardo ar įmonės duomenų).',
+      ],
+      button: { label: 'Įvertinti buhalterį', url: `${origin}/atsiliepimas.html?t=${encodeURIComponent(token)}` },
+    }),
+  };
+}
+
+// Administratorei: gautas naujas patvirtinto kliento atsiliepimas.
+export function newReviewAdminMail({ origin = 'https://storno.lt', kind, partnerName, rating, comment, authorLabel }) {
+  const target = kind === 'partner' ? `buhalterį ${partnerName || ''}`.trim() : 'Storno platformą';
+  return {
+    subject: `Naujas atsiliepimas (${rating}/5 ★) apie ${target} – Storno`,
+    ...layout({
+      title: `Gautas naujas ${rating}/5 ★ atsiliepimas`,
+      lines: [
+        `Apie: ${target}`,
+        `Įvertinimas: ${rating} / 5`,
+        `Rodomas autorius: ${authorLabel}`,
+        `Komentaras: ${comment || '(be teksto)'}`,
+      ],
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}

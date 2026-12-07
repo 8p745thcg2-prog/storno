@@ -29,8 +29,27 @@
 
   jump.innerHTML = providers.map((p) => `<a href="#buhalteris-${esc(p.slug)}">${esc(p.name)}</a>`).join('');
 
+  const fmtReviews = (n) => {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return `${n} atsiliepimas`;
+    if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} atsiliepimai`;
+    return `${n} atsiliepimų`;
+  };
+  const fmtClients = (n) => {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return `${n} klientas`;
+    if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} klientai`;
+    return `${n} klientų`;
+  };
+
   list.innerHTML = providers.map((p) => {
-    const ratingStr = Number(p.rating || 5).toFixed(1).replace('.', ',');
+    const revs = Number(p.reviews || 0);
+    const clients = Number(p.clients || 0);
+    const statsParts = [];
+    if (revs > 0 && p.rating != null) {
+      statsParts.push(`<span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating).toFixed(1).replace('.', ',')}</strong> · ${fmtReviews(revs)}`);
+    }
+    if (clients > 0) statsParts.push(`Pasirinko ${fmtClients(clients)}`);
     const featuresHtml = (p.features || []).map((f) => `<li>${esc(f)}</li>`).join('');
     const softwareStr = Array.isArray(p.software) && p.software.length ? p.software.join(', ') : '';
     const bf = (p.pricing && p.pricing.baseByForm) || {};
@@ -46,7 +65,7 @@
           </div>
         </div>
       </div>
-      <div class="review-stats"><span class="star" aria-hidden="true">★</span> <strong>${ratingStr}</strong> · ${p.reviews || 0} atsiliepimai · Pasirinko ${p.clients || 0} klientai</div>
+      ${statsParts.length ? `<div class="review-stats">${statsParts.join(' · ')}</div>` : ''}
       <p>${esc(p.desc)}</p>
       <ul class="pm-features" style="margin:0">${featuresHtml}</ul>
       <div class="company-meta">

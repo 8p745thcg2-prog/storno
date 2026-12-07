@@ -31,9 +31,33 @@ function fmtEur(n) {
   return `${Number(n).toFixed(2).replace('.', ',')} €`;
 }
 
+function fmtReviewsWord(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} atsiliepimas`;
+  if (mod10 >= 2 && mod10 <= 9 && (mod100 < 12 || mod100 > 19)) return `${n} atsiliepimai`;
+  return `${n} atsiliepimų`;
+}
+
+function fmtClientsWord(n) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} klientas`;
+  if (mod10 >= 2 && mod10 <= 9 && (mod100 < 12 || mod100 > 19)) return `${n} klientai`;
+  return `${n} klientų`;
+}
+
+function renderStars(n) {
+  const v = Math.max(1, Math.min(5, Math.round(Number(n) || 5)));
+  return '★'.repeat(v) + '☆'.repeat(5 - v);
+}
+
 function renderPage(p, baseUrl) {
   const url = `${baseUrl}/imone/${p.slug}`;
-  const ratingStr = Number(p.rating || 5).toFixed(1).replace('.', ',');
+  const hasReviews = Number(p.reviews || 0) > 0 && p.rating != null;
+  const ratingStr = hasReviews ? Number(p.rating).toFixed(1).replace('.', ',') : '';
+  const clientsCount = Number(p.clients || 0);
+  const reviewList = Array.isArray(p.reviewList) ? p.reviewList : [];
   const allStrengths = [...(p.features || []), ...(p.highlights || [])];
   const featuresHtml = allStrengths.map((f) => `<li>${esc(f)}</li>`).join('\n');
   const software = Array.isArray(p.software) ? p.software : [];
@@ -48,14 +72,33 @@ function renderPage(p, baseUrl) {
     .filter(([k]) => rt[k] !== null && rt[k] !== undefined)
     .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${rt[k] === 0 ? 'įskaičiuota' : fmtEur(rt[k])})</span>`)
     .join('');
-  const contractLabel = p.contractMode === 'custom_pdf'
-    ? 'Savo sąlygos (PDF) + Storno užsakymo priedas'
-    : 'Storno standartinė sutartis';
   const opsRows = pr.model === 'package' && pr.includedMode === 'combined'
     ? `<div><dt>Įskaičiuota operacijų (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>
           <div><dt>Papildoma operacija virš limito</dt><dd>${fmtEur(rt.extraOp)}</dd></div>`
     : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${fmtEur(rt.purchaseInvoice)} / ${fmtEur(rt.saleInvoice)}</dd></div>
           <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport)} / ${fmtEur(rt.bankPdf)}</dd></div>`;
+
+  const reviewsSectionHtml = reviewList.length
+    ? `<section class="section">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Patvirtintų klientų atsiliepimai</div>
+        <h2>Ką sako per Storno sutartis pasirašę klientai</h2>
+      </div>
+      <p>Vidurkis: <strong>★ ${ratingStr}</strong> (${fmtReviewsWord(p.reviews)}). Atsiliepimus gali palikti tik realiai sutartį sudarę klientai.</p>
+    </div>
+    <div class="reviews-grid">
+      ${reviewList.map((rv) => `<article class="review-card">
+        <div class="review-card-head">
+          <span class="review-stars" aria-label="${rv.rating} iš 5">${renderStars(rv.rating)}</span>
+          <span class="review-date">${esc(String(rv.createdAt || '').slice(0, 10))}</span>
+        </div>
+        ${rv.comment ? `<p class="review-text">${esc(rv.comment)}</p>` : ''}
+        <div class="review-author">${esc(rv.authorLabel || 'Patvirtintas klientas')}</div>
+      </article>`).join('\n')}
+    </div>
+  </section>`
+    : '';
 
   return `<!doctype html>
 <html lang="lt">
@@ -72,7 +115,7 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=11">
+<link rel="stylesheet" href="/assets/typography.css?v=15">
 </head>
 <body>
 <header class="site-header">
@@ -114,8 +157,8 @@ function renderPage(p, baseUrl) {
   </section>
 
   <div class="pm-stats" style="margin-bottom:28px">
-    <span>★ <b>${ratingStr}</b> (${p.reviews || 0} atsiliepimai)</span>
-    <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
+    ${hasReviews ? `<span>★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
+    ${clientsCount > 0 ? `<span>Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
     <span>IV nuo <b>${bf.iv_no_vat ?? 40} € / mėn.</b></span>
     <span>MB nuo <b>${bf.mb_no_vat ?? 90} € / mėn.</b></span>
   </div>
@@ -150,6 +193,8 @@ function renderPage(p, baseUrl) {
       </div>
     </div>
   </section>
+
+  ${reviewsSectionHtml}
 
   <div class="closing-cta">
     <div>
@@ -226,6 +271,37 @@ async function findPublishedDbProvider(env, slug) {
       const rowSlug = prof.slug || row.id;
       if (rowSlug === slug || row.id === slug) {
         const mark = prof.mark || row.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+        let rating = null;
+        let reviews = 0;
+        let clients = 0;
+        let reviewList = [];
+        try {
+          const stat = await env.DB.prepare(
+            "SELECT COUNT(*) AS n, AVG(rating) AS avg FROM reviews WHERE kind = 'partner' AND partner_id = ? AND visible = 1"
+          ).bind(row.id).first();
+          reviews = Number((stat && stat.n) || 0);
+          rating = reviews > 0 ? Math.round(Number(stat.avg) * 10) / 10 : null;
+          if (reviews > 0) {
+            const { results: rList = [] } = await env.DB.prepare(
+              `SELECT rating, comment, author_label, created_at
+                 FROM reviews
+                WHERE kind = 'partner' AND partner_id = ? AND visible = 1
+                ORDER BY created_at DESC LIMIT 10`
+            ).bind(row.id).all();
+            reviewList = rList.map((rv) => ({
+              rating: rv.rating,
+              comment: rv.comment || '',
+              authorLabel: rv.author_label,
+              createdAt: rv.created_at,
+            }));
+          }
+        } catch {}
+        try {
+          const cRow = await env.DB.prepare(
+            "SELECT COUNT(*) AS n FROM requests WHERE partner_id = ? AND status IN ('apmoketa', 'pasirasyta')"
+          ).bind(row.id).first();
+          clients = Number((cRow && cRow.n) || 0);
+        } catch {}
         return {
           count: results.length,
           match: {
@@ -245,9 +321,10 @@ async function findPublishedDbProvider(env, slug) {
             workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
             pricing: pr,
             contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
-            rating: 5.0,
-            reviews: 0,
-            clients: 0,
+            rating,
+            reviews,
+            clients,
+            reviewList,
           },
         };
       }
@@ -268,10 +345,11 @@ export async function onRequestGet(context) {
     if (isProduction(env)) {
       if (dbRes.count === 0) {
         const sample = providers.slice(0, 3).find((p) => p.slug === slug);
-        if (sample) provider = { ...sample, isSample: true };
+        if (sample) provider = { ...sample, rating: null, reviews: 0, clients: 0, reviewList: [], isSample: true };
       }
     } else {
-      provider = providers.find((p) => p.slug === slug) || null;
+      const cat = providers.find((p) => p.slug === slug) || null;
+      if (cat) provider = { ...cat, rating: null, reviews: 0, clients: 0, reviewList: [] };
     }
   }
   if (!provider) return new Response('Not found', { status: 404 });

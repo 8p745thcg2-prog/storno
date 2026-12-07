@@ -15,6 +15,33 @@ export async function onRequestGet({ env }) {
           WHERE active = 1 AND profile_status = 'published'
           ORDER BY created_at DESC`
       ).all();
+      // Tikri patvirtintų klientų atsiliepimai ir sutarčių skaičius iš D1 (atskirai, kad schema migracija netrukdytų sąrašui).
+      const reviewStats = new Map();
+      const clientCounts = new Map();
+      try {
+        const { results: rRows = [] } = await env.DB.prepare(
+          `SELECT partner_id, COUNT(*) AS cnt, AVG(rating) AS avg_rating
+             FROM reviews
+            WHERE kind = 'partner' AND visible = 1 AND partner_id IS NOT NULL
+            GROUP BY partner_id`
+        ).all();
+        for (const r of rRows) {
+          reviewStats.set(r.partner_id, {
+            reviews: Number(r.cnt || 0),
+            rating: Number(r.cnt || 0) > 0 ? Math.round(Number(r.avg_rating) * 10) / 10 : null,
+          });
+        }
+      } catch {}
+      try {
+        const { results: cRows = [] } = await env.DB.prepare(
+          `SELECT partner_id, COUNT(*) AS cnt
+             FROM requests
+            WHERE status IN ('apmoketa', 'pasirasyta') AND partner_id IS NOT NULL
+            GROUP BY partner_id`
+        ).all();
+        for (const c of cRows) clientCounts.set(c.partner_id, Number(c.cnt || 0));
+      } catch {}
+
       for (const p of results) {
         let prof = {};
         let pr = {};
@@ -23,6 +50,7 @@ export async function onRequestGet({ env }) {
         const pricing = sanitizePricing(pr);
         const mark = prof.mark || p.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
         const normForms = normalizeLegalForms(prof.legalForms);
+        const rev = reviewStats.get(p.id) || { rating: null, reviews: 0 };
         dbList.push({
           id: p.id,
           slug: prof.slug || p.id,
@@ -48,9 +76,9 @@ export async function onRequestGet({ env }) {
           contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
           templateName: p.template_name || null,
           hasTemplatePdf: p.contract_mode === 'custom_pdf' && !!p.template_sha256,
-          rating: 5.0,
-          reviews: 0,
-          clients: 0,
+          rating: rev.rating,
+          reviews: rev.reviews,
+          clients: clientCounts.get(p.id) || 0,
           source: 'db',
         });
       }
@@ -67,6 +95,9 @@ export async function onRequestGet({ env }) {
     }
     const samples = catalogProviders.slice(0, 3).map((p) => ({
       ...p,
+      rating: null,
+      reviews: 0,
+      clients: 0,
       pricing: sanitizePricing(p.pricing),
       source: 'sample',
       isSample: true,
@@ -79,7 +110,7 @@ export async function onRequestGet({ env }) {
   const seenNames = new Set(dbList.map((x) => x.name.toLowerCase()));
   const fallback = catalogProviders
     .filter((p) => !seenNames.has(String(p.name || '').toLowerCase()))
-    .map((p) => ({ ...p, pricing: sanitizePricing(p.pricing), source: 'catalog' }));
+    .map((p) => ({ ...p, rating: null, reviews: 0, clients: 0, pricing: sanitizePricing(p.pricing), source: 'catalog' }));
 
   return new Response(JSON.stringify({ providers: [...dbList, ...fallback] }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
