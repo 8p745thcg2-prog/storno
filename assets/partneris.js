@@ -769,8 +769,8 @@
     var isCombined = !isItemized && incMode === 'combined';
     if ($('baseHeading')) {
       $('baseHeading').textContent = isItemized
-        ? '2. Bazinė mėnesio dalis (ne PVM mokėtojui, prie kurios pridedamos operacijos)'
-        : '2. Bazinė mėnesio kaina (ne PVM mokėtojui)';
+        ? '1. Bazinė mėnesio dalis (ne PVM mokėtojui)'
+        : '1. Bazinė mėnesio kaina (ne PVM mokėtojui)';
     }
     if ($('uniformBaseRow')) $('uniformBaseRow').hidden = !isUniform;
     if ($('byFormBaseRow')) $('byFormBaseRow').hidden = isUniform;
@@ -784,10 +784,10 @@
     if ($('opsCombinedRow')) $('opsCombinedRow').hidden = !isCombined;
     if ($('opsHeading')) {
       $('opsHeading').textContent = isItemized
-        ? '3. Kiekvienos operacijos įkainiai (pridedami prie bazinės kainos)'
+        ? 'Kiekvienos operacijos įkainiai (nuo 1 vnt.)'
         : (isCombined
-            ? '3. Papildomų operacijų įkainiai (viršijus bendrą operacijų limitą)'
-            : '3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)');
+            ? 'Įkainiai virš bendro operacijų limito'
+            : 'Įkainiai virš įskaičiuoto kiekio');
     }
     var annInc = f.elements.ann_included && f.elements.ann_included.checked;
     if ($('annualRatesRow')) $('annualRatesRow').hidden = annInc;
@@ -930,6 +930,30 @@
     syncPricingVisibility();
     syncOptionalRateStates();
     updatePricingPreview();
+  }
+
+  if ($('fillMarketPricingBtn')) {
+    $('fillMarketPricingBtn').addEventListener('click', function () {
+      var f = $('pricingForm');
+      if (!f) return;
+      var preset = {
+        bf_iv_no_vat: 40, bf_mb_no_vat: 90, bf_uab_no_vat: 110, bf_ii_no_vat: 80, bf_vsi_no_vat: 80,
+        bf_iv_vat: 65, bf_mb_vat: 115, bf_uab_vat: 135, bf_ii_vat: 105, bf_vsi_vat: 105,
+        uniform_base: 90, minimum: 40, vat_addon: 25, vat_percent: 20,
+        inc_purchases: 10, inc_sales: 10, inc_bank: 20, inc_totalOps: 50, inc_employees: 1,
+        rt_purchaseInvoice: 1.5, rt_saleInvoice: 1, rt_bankImport: 0.3, rt_bankPdf: 0.6,
+        rt_extraOp: 0.7, rt_employee: 15, rt_paidMember: 10, rt_hourly: 60,
+        ann_iv_base: 45, ann_base: 150, ann_zero_base: 50,
+        ann_member: 0, ann_employee: 0, ann_asset: 0, ann_vehicle: 0,
+      };
+      Object.keys(preset).forEach(function (k) {
+        if (f.elements[k]) f.elements[k].value = String(preset[k]);
+      });
+      syncPricingVisibility();
+      syncOptionalRateStates();
+      updatePricingPreview();
+      if ($('pricingMsg')) msg($('pricingMsg'), 'ok', 'Užpildyta rinkos vidurkiais – pakoreguokite savo kainas ir paspauskite „Išsaugoti kainodarą“.');
+    });
   }
 
   function readPricingFromForm() {
