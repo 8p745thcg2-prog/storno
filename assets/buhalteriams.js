@@ -117,18 +117,15 @@
         setFieldError(input, text);
         if (!firstBad) firstBad = input;
       }
-      var nameVal = f.elements.name.value.trim();
       currentEmail = f.elements.email.value.trim();
-      var phoneVal = f.elements.phone ? f.elements.phone.value.trim() : '';
       var termsOk = !!(f.elements.termsAccepted && f.elements.termsAccepted.checked);
 
-      if (!nameVal) fail(f.elements.name, 'Įrašykite buhalterio vardą arba įmonės pavadinimą.');
       if (!currentEmail) fail(f.elements.email, 'Įrašykite darbo el. pašto adresą.');
       else if (!EMAIL_RE.test(currentEmail)) fail(f.elements.email, 'Neteisingas el. pašto formatas.');
       if (!termsOk) fail(f.elements.termsAccepted, 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.');
 
       if (firstBad) {
-        msg($('authMsg'), 'bad', 'Užpildykite visus privalomus laukus.');
+        msg($('authMsg'), 'bad', 'Patikrinkite pažymėtus laukus.');
         firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
         firstBad.focus();
         return;
@@ -137,8 +134,6 @@
       $('registerBtn').disabled = true;
       api('/api/partner/register', {
         email: currentEmail,
-        name: nameVal,
-        phone: phoneVal,
         termsAccepted: termsOk,
         turnstile: tsToken(f),
       }).then(function (d) {

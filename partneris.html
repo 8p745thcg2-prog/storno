@@ -42,18 +42,17 @@
     </form>
 
     <form id="regForm" hidden novalidate>
-      <div class="fields">
-        <div class="field"><label>Pavadinimas arba vardas ir pavardė<input name="name" placeholder="Pvz. UAB „Tiksli apskaita“ arba Vardas Pavardė" required></label></div>
-        <div class="field"><label>Darbo el. paštas (prisijungimo kodui gauti)<input name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required></label></div>
-        <div class="field"><label>Telefonas <span style="font-weight:400;opacity:.7">(nebūtina)</span><input name="phone" type="tel" autocomplete="tel" placeholder="+370 6XX XXXXX"></label></div>
+      <div class="field">
+        <label for="pRegEmail">Darbo el. paštas (prisijungimo kodui gauti)</label>
+        <input id="pRegEmail" name="email" type="email" autocomplete="email" placeholder="vardas@imone.lt" required>
       </div>
       <label class="checkbox-row" style="margin-top:10px">
         <input type="checkbox" name="termsAccepted" required>
-        <span>Susipažinau ir sutinku su <a href="naudojimosi-taisykles.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Storno naudojimosi taisyklėmis</a> (įskaitant 50–200 € komisinio ir 30 d. grąžinimo tvarką) bei <a href="privatumo-politika.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Privatumo politika</a>.</span>
+        <span>Susipažinau ir sutinku su <a href="naudojimosi-taisykles.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Storno naudojimosi taisyklėmis</a> ir <a href="privatumo-politika.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Privatumo politika</a>.</span>
       </label>
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGcSJCcXMohe5Aqa" data-language="lt" style="margin:14px 0"></div>
       <button type="submit" class="btn accent full" id="regBtn">Susikurti profilį nemokamai</button>
-      <p class="field-hint" style="margin-top:10px">Įmonės kodą, kainas ir sutarties pasirinkimą užpildysite viduje.</p>
+      <p class="field-hint" style="margin-top:10px">Pavadinimą, rekvizitus, kainas ir sutartį užpildysite viduje.</p>
     </form>
 
     <form id="codeForm" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-subtle)">
@@ -458,7 +457,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=25" defer></script>
+<script src="assets/partneris.js?v=26" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>

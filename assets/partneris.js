@@ -53,7 +53,7 @@
     $('loginView').hidden = true;
     $('appView').hidden = false;
     $('who').hidden = false;
-    $('whoName').textContent = me.partnerName + ' · ' + me.email;
+    $('whoName').textContent = (me.partnerName ? me.partnerName + ' · ' : '') + me.email;
     switchTab('requests');
     loadProfile();
     openFromLink();
@@ -181,10 +181,9 @@
   });
   $('regForm').addEventListener('submit', function (e) {
     if (!validateForm($('regForm'), [
-      ['name', 'Įrašykite pavadinimą arba vardą ir pavardę.'],
       ['email', 'Įrašykite el. pašto adresą.'],
       ['termsAccepted', 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.'],
-    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Užpildykite visus privalomus laukus.'); }
+    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
   });
   var PROFILE_BASE_RULES = [['name', 'Įrašykite pavadinimą arba vardą ir pavardę.']];
   var PROFILE_SUBMIT_RULES = PROFILE_BASE_RULES.concat([
@@ -235,8 +234,6 @@
       method: 'POST',
       body: {
         email: currentEmail,
-        name: f.elements.name.value.trim(),
-        phone: f.elements.phone ? f.elements.phone.value.trim() : '',
         termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
         turnstile: tsToken(f),
       },

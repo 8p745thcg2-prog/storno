@@ -205,6 +205,16 @@ const regNoTerms = await register({
 });
 assert.equal(regNoTerms.status, 400);
 
+// Registracija vien tik su el. paštu ir taisyklių patvirtinimu (be pavadinimo ir kodo) -> 201
+const regEmailOnly = await register({
+  env,
+  request: req('/api/partner/register', {
+    method: 'POST',
+    body: { email: 'greitas@buhalteris.lt', termsAccepted: true },
+  }),
+});
+assert.equal(regEmailOnly.status, 201);
+
 // Registracija su taisyklių patvirtinimu -> profilis pradedamas kaip draft (active = 0)
 const regRes = await register({
   env,
