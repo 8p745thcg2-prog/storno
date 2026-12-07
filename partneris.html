@@ -400,10 +400,12 @@
             <label class="contract-choice">
               <span><input type="radio" name="contractMode" value="standard" checked><strong>Storno standartinė sutartis</strong></span>
               <span>Jums nieko įkelti nereikia. Kai klientas užsako ir pasirašo, sistema automatiškai įrašo jūsų rekvizitus, kliento duomenis ir skaičiuoklėje apskaičiuotą kainą.</span>
+              <a href="/api/contract-sample?type=standard" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti sutarties pavyzdį (PDF)</a>
             </label>
             <label class="contract-choice">
               <span><input type="radio" name="contractMode" value="custom_pdf"><strong>Savo sąlygos (PDF)</strong></span>
               <span>Įkeliate savo paslaugų sąlygų PDF failą. Sistema automatiškai sujungia Storno užsakymo priedą (šalys, apimtis, kaina) su jūsų PDF puslapiais į vieną pasirašomą dokumentą.</span>
+              <a href="/api/contract-sample?type=appendix" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Peržiūrėti užsakymo priedo pavyzdį (PDF)</a>
             </label>
           </div>
 
@@ -418,6 +420,9 @@
               <li>Sutarties galiojimas, nutraukimas (30 d.) ir apskaitos bazių perdavimas</li>
               <li>Aiški pastaba, kad platforma Storno nėra sutarties šalis</li>
             </ol>
+            <div style="margin-top:12px">
+              <a href="/api/contract-sample?type=standard" target="_blank" rel="noopener" class="btn light sm">Atidaryti standartinės sutarties pavyzdį (PDF) →</a>
+            </div>
           </div>
 
           <div id="customPdfBox" class="notice-box" hidden style="margin:14px 0">
@@ -427,6 +432,7 @@
               <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="max-width:320px">
               <button type="button" class="btn sm" id="uploadPdfBtn">Įkelti PDF failą</button>
               <button type="button" class="btn danger sm" id="deletePdfBtn" hidden>Pašalinti PDF</button>
+              <a href="/api/contract-sample?type=appendix" target="_blank" rel="noopener" class="btn light sm">Užsakymo priedo pavyzdys (PDF) →</a>
             </div>
             <p class="field-hint" style="margin-top:10px">Pasirašymo metu sistema sugeneruos Storno užsakymo priedą (šalys, kliento apimtis, kaina, parašai) ir automatiškai sujungs jį su jūsų PDF puslapiais į vieną ištisinį PDF dokumentą el. parašui. Komisinio (50–200 €) sąlygos klientui nerodomos.</p>
           </div>
