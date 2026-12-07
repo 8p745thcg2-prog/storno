@@ -20,15 +20,15 @@ export async function onRequestGet({ request, env }) {
     pricing: {
       model: 'package',
       includedMode: 'separate',
-      minimum: 50,
-      baseByForm: { iv_no_vat: 45, iv_vat: 70, mb_no_vat: 90, mb_vat: 115, uab_no_vat: 110, uab_vat: 135, ii_no_vat: 85, ii_vat: 110, vsi_no_vat: 80, vsi_vat: 105 },
-      included: { purchases: 10, sales: 10, bank: 20, employees: 1 },
+      minimum: 0,
+      baseByForm: { iv_no_vat: 0, iv_vat: 0, mb_no_vat: 0, mb_vat: 0, uab_no_vat: 0, uab_vat: 0, ii_no_vat: 0, ii_vat: 0, vsi_no_vat: 0, vsi_vat: 0 },
+      included: { purchases: 0, sales: 0, bank: 0, employees: 0 },
       rates: {
-        purchaseInvoice: 1.5, saleInvoice: 1.0, bankImport: 0.3, bankPdf: 0.65,
-        employee: 18, paidMember: 10, bankPayment: 2.0, fx: 2.5, oss: 25,
-        stockSummary: 0, hourly: 65,
+        purchaseInvoice: 0, saleInvoice: 0, bankImport: 0, bankPdf: 0,
+        employee: 0, paidMember: 0, bankPayment: 0, fx: 0, oss: 0,
+        stockSummary: 0, hourly: 0,
       },
-      oneOff: { hireFire: 20, interimReport: 120, extraDeclaration: 25, docPrep: 0 },
+      oneOff: { hireFire: 0, interimReport: 0, extraDeclaration: 0, docPrep: 0 },
     },
   };
 
@@ -46,18 +46,16 @@ export async function onRequestGet({ request, env }) {
   };
 
   const summary = {
-    legalForm: 'Individuali veikla',
-    vat: 'Ne PVM mokėtojas',
-    industry: 'Paslaugos ir konsultacijos',
-    situation: 'Nuolatinė mėnesinė apskaita',
+    legalForm: '______________',
+    vat: '______________',
+    industry: '______________',
+    situation: '______________',
     employees: 0,
-    purchases: 12,
-    sales: 15,
-    bank: 28,
-    bankPayments: 4,
-    extraScope: 'užsienio valiutos operacijos (2)',
-    startDate: '2027-01-01',
-    hourlyRate: 65,
+    purchases: 0,
+    sales: 0,
+    bank: 0,
+    startDate: '______________',
+    hourlyRate: 0,
     oneOff: partner.pricing.oneOff,
   };
 
@@ -67,21 +65,23 @@ export async function onRequestGet({ request, env }) {
         date: new Date('2026-12-02T12:00:00Z'),
         client,
         partner,
-        priceEur: 68.40,
-        annualEur: 45,
+        priceEur: 0,
+        annualEur: 0,
         summary,
         templateName: '______________',
         demo: false,
+        sample: true,
       })
     : await renderStandardContract({
         number: 'STORNO-PAVYZDYS',
         date: new Date('2026-12-02T12:00:00Z'),
         client,
         partner,
-        priceEur: 68.40,
-        annualEur: 45,
+        priceEur: 0,
+        annualEur: 0,
         summary,
         demo: false,
+        sample: true,
       });
 
   const filename = type === 'appendix'

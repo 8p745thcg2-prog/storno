@@ -342,7 +342,7 @@
       row(dl, 'Sąskaitos per mėn.', String(r.summary.invoices ?? '–'));
       row(dl, 'Situacija', r.summary.situation);
       row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
-      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (1 mėn. suma, 50–200 € rėžis)');
+      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (skaičiuoklės mėn. kaina, 50–200 € rėžis)');
       row(dl, 'Sutarties tipas', r.contractMode === 'custom_pdf' ? 'Savo PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis');
       if (r.status === 'laukia_apmokejimo') row(dl, 'Atsakyti iki', when(r.deadlineAt));
       if (r.refundDeadlineAt) row(dl, '30 d. grąžinimo garantija iki', when(r.refundDeadlineAt));
