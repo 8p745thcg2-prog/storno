@@ -128,17 +128,19 @@
 
   // ---------- Skirtukai ----------
   function tab(which) {
-    ['req', 'part', 'comm'].forEach(function (k) {
+    ['req', 'part', 'comm', 'rev'].forEach(function (k) {
       $('tab-' + k).classList.toggle('active', k === which);
       $('pane-' + k).hidden = k !== which;
     });
     if (which === 'req') loadRequests();
     if (which === 'part') loadPartners();
     if (which === 'comm') loadCommissions();
+    if (which === 'rev') loadReviews();
   }
   $('tab-req').addEventListener('click', function () { tab('req'); });
   $('tab-part').addEventListener('click', function () { tab('part'); });
   $('tab-comm').addEventListener('click', function () { tab('comm'); });
+  $('tab-rev').addEventListener('click', function () { tab('rev'); });
 
   Object.keys(STATUSES).forEach(function (k) { $('fStatus').appendChild(el('option', { value: k }, STATUSES[k])); });
   $('fStatus').addEventListener('change', loadRequests);
@@ -493,6 +495,43 @@
         } else {
           tdA.textContent = '–';
         }
+        tr.appendChild(tdA);
+        tb.appendChild(tr);
+      });
+    });
+  }
+
+  // ---------- 4. Patvirtintų klientų atsiliepimai (platformos ir buhalterių) ----------
+  function loadReviews() {
+    api('/api/admin/reviews').then(function (d) {
+      if (d._status !== 200) return;
+      var tb = $('revRows'); tb.textContent = '';
+      var rows = d.reviews || [];
+      if (!rows.length) {
+        var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '7' }, 'Atsiliepimų kol kas nėra.')); tb.appendChild(tr0);
+        return;
+      }
+      rows.forEach(function (rv) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, when(rv.createdAt)));
+        tr.appendChild(el('td', null, rv.kind === 'partner' ? ('Buhalteris: ' + (rv.partnerName || rv.partnerId || '–')) : 'Storno platforma'));
+        tr.appendChild(el('td', null, '★ ' + rv.rating + ' / 5'));
+        tr.appendChild(el('td', null, rv.authorLabel || '–'));
+        tr.appendChild(el('td', null, rv.comment || '–'));
+        var tdS = el('td');
+        tdS.appendChild(badge(rv.visible ? 'apmoketa' : 'atsaukta', rv.visible ? 'Matomas' : 'Paslėptas'));
+        tr.appendChild(tdS);
+        var tdA = el('td');
+        var btn = el('button', { type: 'button', class: 'btn light sm' }, rv.visible ? 'Slėpti' : 'Rodyti');
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          api('/api/admin/reviews', { method: 'POST', body: { id: rv.id, visible: !rv.visible } }).then(function (res) {
+            if (res._status !== 200) { msg($('revMsg'), 'bad', res.error || 'Klaida'); btn.disabled = false; return; }
+            msg($('revMsg'), 'ok', rv.visible ? 'Atsiliepimas paslėptas.' : 'Atsiliepimas vėl rodomas.');
+            loadReviews();
+          });
+        });
+        tdA.appendChild(btn);
         tr.appendChild(tdA);
         tb.appendChild(tr);
       });

@@ -87,7 +87,8 @@
     <h2>4. Tvarkymo tikslai ir teisinis pagrindas</h2>
     <ul>
       <li><strong>Sutarties sudarymas ir vykdymas (BDAR 6 str. 1 d. b p.):</strong> kainos apskaičiavimas, Storno standartinės sutarties arba užsakymo priedo sugeneravimas, pasirašymas el. parašu ir perdavimas pasirinktam buhalteriui, buhalterio paskyros administravimas.</li>
-      <li><strong>Teisėtas interesas (BDAR 6 str. 1 d. f p.):</strong> platformos saugumas, apsauga nuo robotų (Cloudflare Turnstile), bandymų ribojimas ir piktnaudžiavimo prevencija.</li>
+      <li><strong>Teisėtas interesas (BDAR 6 str. 1 d. f p.):</strong> platformos saugumas, apsauga nuo robotų (Cloudflare Turnstile), bandymų ribojimas, piktnaudžiavimo prevencija bei vienkartinių kvietimų įvertinti platformą (praėjus 3 dienoms po sutarties pasirašymo) ir pasirinktą buhalterį (praėjus 30 dienų po sutarties patvirtinimo) siuntimas tik realiai sutartis pasirašiusiems klientams.</li>
+      <li><strong>Sutikimas (BDAR 6 str. 1 d. a p.):</strong> patvirtintų klientų atsiliepimų viešas skelbimas svetainėje. Atsiliepimo palikimas yra visiškai savanoriškas; pagal nutylėjimą atsiliepimas rodomas anonimiškai (tik veiklos forma, be kliento vardo, el. pašto ar įmonės pavadinimo), nebent pats klientas aiškiai pasirinktų nurodyti pasirinktą vardą ar pavadinimą.</li>
       <li><strong>Teisinė prievolė (BDAR 6 str. 1 d. c p.):</strong> apskaitos, mokesčių ir komisinio atsiskaitymų dokumentų saugojimas pagal Lietuvos Respublikos įstatymus.</li>
     </ul>
   </section>
@@ -110,6 +111,7 @@
       <li>Pasirašytos sutartys ir kliento rekvizitai saugomi užšifruoti (AES-256-GCM).</li>
       <li>Pasirašytos sutarties PDF failas ištrinamas automatiškai praėjus 90 dienų nuo pasirašymo.</li>
       <li>Vienkartiniai 6 skaitmenų prisijungimo kodai galioja 10 minučių ir saugomi tik kaip neatkuriama SHA-256 maiša.</li>
+      <li>Vienkartinės atsiliepimų nuorodos galioja 60 dienų ir saugomos tik kaip SHA-256 maiša. Viešai paskelbti atsiliepimai (be el. pašto ar kitų kontaktų) saugomi tol, kol klientas neprašo jų pašalinti.</li>
       <li>Saugumo audito žurnalas saugomas 365 dienas.</li>
       <li>Apskaitos ir komisinio mokėjimo duomenys saugomi teisės aktų nustatytą terminą.</li>
     </ul>
@@ -117,7 +119,7 @@
 
   <section class="legal-block" id="teises">
     <h2>7. Jūsų teisės pagal BDAR</h2>
-    <p>Turite teisę susipažinti su savo asmens duomenimis, reikalauti juos ištaisyti, ištrinti, apriboti jų tvarkymą, nesutikti su tvarkymu, prašyti duomenų perkeliamumo bei pateikti skundą Valstybinei duomenų apsaugos inspekcijai (VDAI, <a href="https://vdai.lrv.lt" target="_blank" rel="noopener" style="text-decoration:underline">vdai.lrv.lt</a>).</p>
+    <p>Turite teisę susipažinti su savo asmens duomenimis, reikalauti juos ištaisyti, ištrinti (įskaitant pateikto atsiliepimo pašalinimą), apriboti jų tvarkymą, nesutikti su tvarkymu, prašyti duomenų perkeliamumo bei pateikti skundą Valstybinei duomenų apsaugos inspekcijai (VDAI, <a href="https://vdai.lrv.lt" target="_blank" rel="noopener" style="text-decoration:underline">vdai.lrv.lt</a>).</p>
     <p>Prašymus siųskite el. paštu <a href="mailto:info@storno.lt" style="text-decoration:underline">info@storno.lt</a>. Atsakome ne vėliau kaip per 1 mėnesį.</p>
   </section>
 

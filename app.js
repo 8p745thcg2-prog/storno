@@ -516,6 +516,29 @@
       }
     }
 
+    function fmtReviewsWord(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return `${n} atsiliepimas`;
+      if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} atsiliepimai`;
+      return `${n} atsiliepimų`;
+    }
+    function fmtClientsWord(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return `${n} klientas`;
+      if (m10 >= 2 && m10 <= 9 && (m100 < 12 || m100 > 19)) return `${n} klientai`;
+      return `${n} klientų`;
+    }
+    function cardReviewStats(p) {
+      const revs = Number(p.reviews || 0);
+      const clients = Number(p.clients || 0);
+      const parts = [];
+      if (revs > 0 && p.rating != null) {
+        parts.push(`<span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating).toFixed(1).replace('.', ',')}</strong> · ${fmtReviewsWord(revs)}`);
+      }
+      if (clients > 0) parts.push(fmtClientsWord(clients));
+      return parts.length ? `<div class="review-stats">${parts.join(' · ')}</div>` : '';
+    }
+
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
@@ -531,9 +554,7 @@
           ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
           <span class="tag">${esc(p.tag)}</span>
         </div>
-        <div class="review-stats">
-          <span class="star" aria-hidden="true">★</span> <strong>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</strong> · ${p.reviews || 0} atsiliepimai · ${p.clients || 0} klientai
-        </div>
+        ${cardReviewStats(p)}
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
@@ -940,11 +961,18 @@
       .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${pr.rates[k] === 0 ? 'įskaičiuota' : eur(pr.rates[k])})</span>`)
       .join('');
 
+    const revs = Number(p.reviews || 0);
+    const clients = Number(p.clients || 0);
+    const statsParts = [];
+    if (revs > 0 && p.rating != null) {
+      statsParts.push(`<span>★ <b>${Number(p.rating).toFixed(1).replace('.', ',')}</b> (${revs})</span>`);
+    }
+    if (clients > 0) {
+      statsParts.push(`<span>Pasirinko <b>${clients}</b></span>`);
+    }
+
     modalBodyEl.innerHTML = `
-      <div class="pm-stats">
-        <span>★ <b>${Number(p.rating || 5).toFixed(1).replace('.', ',')}</b> (${p.reviews || 0} atsiliepimai)</span>
-        <span>Pasirinko <b>${p.clients || 0}</b> klientai</span>
-      </div>
+      ${statsParts.length ? `<div class="pm-stats">${statsParts.join('')}</div>` : ''}
       <div>
         <div class="eyebrow">Apie buhalterį</div>
         <p>${esc(p.summary || p.desc)}</p>
@@ -991,10 +1019,38 @@
           </dl>
         </div>
       </div>
+      ${revs > 0 && p.source === 'db' ? '<div id="pm-reviews-box" class="pm-reviews-box"></div>' : ''}
     `;
 
     modalEl.hidden = false;
     modalCloseEl.focus({ preventScroll: true });
+
+    if (revs > 0 && p.source === 'db') {
+      const box = modalBodyEl.querySelector('#pm-reviews-box');
+      if (box) {
+        fetch(`/api/reviews?type=partner&partnerId=${encodeURIComponent(p.id)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (!d || !Array.isArray(d.reviews) || !d.reviews.length) return;
+            box.innerHTML = `
+              <h4>Patvirtintų klientų atsiliepimai</h4>
+              <div class="pm-reviews-list">
+                ${d.reviews.slice(0, 6).map((rv) => {
+                  const stars = '★'.repeat(Math.max(1, Math.min(5, rv.rating || 5))) + '☆'.repeat(5 - Math.max(1, Math.min(5, rv.rating || 5)));
+                  return `<article class="review-card">
+                    <div class="review-card-head">
+                      <span class="review-stars">${stars}</span>
+                      <span class="review-date">${esc(String(rv.createdAt || '').slice(0, 10))}</span>
+                    </div>
+                    ${rv.comment ? `<p class="review-text">${esc(rv.comment)}</p>` : ''}
+                    <div class="review-author">${esc(rv.authorLabel || 'Patvirtintas klientas')}</div>
+                  </article>`;
+                }).join('')}
+              </div>`;
+          })
+          .catch(() => {});
+      }
+    }
   }
 
   function closeModal() {
@@ -1240,8 +1296,38 @@
       openModal(Number(btn.dataset.providerInfo), btn);
     });
 
+    async function loadPlatformReviews() {
+      const section = $('platform-reviews');
+      const grid = $('platform-reviews-grid');
+      const summaryEl = $('platform-reviews-summary');
+      if (!section || !grid) return;
+      try {
+        const res = await fetch('/api/reviews?type=platform');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d || !d.count || !Array.isArray(d.reviews) || !d.reviews.length) return;
+        if (summaryEl && d.average != null) {
+          summaryEl.textContent = `Vidurkis: ★ ${Number(d.average).toFixed(1).replace('.', ',')} (${d.count}). Atsiliepimus pateikia tik sutartis pasirašę klientai.`;
+        }
+        grid.innerHTML = d.reviews.slice(0, 6).map((rv) => {
+          const v = Math.max(1, Math.min(5, Math.round(Number(rv.rating) || 5)));
+          const stars = '★'.repeat(v) + '☆'.repeat(5 - v);
+          return `<article class="review-card">
+            <div class="review-card-head">
+              <span class="review-stars" aria-label="${v} iš 5">${stars}</span>
+              <span class="review-date">${esc(String(rv.createdAt || '').slice(0, 10))}</span>
+            </div>
+            ${rv.comment ? `<p class="review-text">${esc(rv.comment)}</p>` : ''}
+            <div class="review-author">${esc(rv.authorLabel || 'Patvirtintas klientas')}</div>
+          </article>`;
+        }).join('');
+        section.hidden = false;
+      } catch {}
+    }
+
     initDatePickers();
     syncConditionalFields();
     loadProviders();
+    loadPlatformReviews();
   }
 })();

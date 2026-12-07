@@ -3323,9 +3323,163 @@ dialog::backdrop {
   }
 }
 
+/* Patvirtintų klientų atsiliepimai ir vertinimo forma */
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.review-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-stars {
+  color: #d97706;
+  font-size: 1rem;
+  letter-spacing: 1px;
+}
+
+.review-date {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.review-text {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.review-author {
+  margin-top: auto;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pm-reviews-box {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pm-reviews-box h4 {
+  margin: 0 0 10px;
+}
+
+.pm-reviews-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.star-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.star-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-input);
+  background: var(--surface-subtle);
+  color: #cbd5e1;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.star-btn:hover,
+.star-btn.active {
+  color: #d97706;
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.star-label {
+  margin-left: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.review-privacy {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  background: var(--surface-subtle);
+  margin: 0;
+}
+
+.review-privacy legend {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0 6px;
+}
+
+.rev-radio,
+.rev-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.rev-radio + .rev-radio {
+  margin-top: 8px;
+}
+
+.rev-radio input,
+.rev-consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--brand-red);
+}
+
+@media (max-width: 900px) {
+  .reviews-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .reviews-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Galutinė slėpimo taisyklė failo pabaigoje (be !important) */
 .hidden,
 [hidden],
+.section[hidden],
+.review-form[hidden],
 .fields.hidden,
 .fields[hidden],
 .fields.cols-2.hidden,
