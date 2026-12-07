@@ -2369,6 +2369,29 @@ dialog::backdrop {
   margin-top: 0;
 }
 
+.pdf-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pdf-preview-frame {
+  width: 100%;
+  height: 680px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  display: block;
+}
+
+@media (max-width: 720px) {
+  .pdf-preview-frame {
+    height: 480px;
+  }
+}
+
 .qes-frame {
   width: 100%;
   max-width: 100%;
