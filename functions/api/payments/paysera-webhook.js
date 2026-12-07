@@ -1,9 +1,11 @@
-import { json, audit } from '../../_lib/http.js';
+import { json, audit, isProduction } from '../../_lib/http.js';
+import { decryptField } from '../../_lib/crypto.js';
 import { getOrder, verifyWebhookSignature } from '../../_lib/paysera.js';
 import {
   sendMail,
   partnerRecipients,
   paymentPaidMail,
+  partnerAcceptedClientMail,
   latePaymentAdminMail,
   latePaymentPartnerMail,
   paymentMismatchAdminMail,
@@ -98,7 +100,7 @@ export async function onRequestPost({ request, env }) {
     await audit(env, { actorType: 'system', action: 'payment_paid', objectType: 'request', objectId: pay.request_id });
 
     const r = await env.DB.prepare(
-      `SELECT r.status, r.partner_id, r.summary, r.refund_status, p.name AS partner_name
+      `SELECT r.status, r.partner_id, r.summary, r.client_enc, r.refund_status, p.name AS partner_name, p.phone AS partner_phone
          FROM requests r LEFT JOIN partners p ON p.id = r.partner_id
         WHERE r.id = ?`
     ).bind(pay.request_id).first();
@@ -106,12 +108,38 @@ export async function onRequestPost({ request, env }) {
     const number = summary.number || pay.request_id;
 
     if (claim.meta && claim.meta.changes) {
+      const partnerEmails = await partnerRecipients(env, r.partner_id);
       const sent = await sendMail(env, {
-        to: await partnerRecipients(env, r.partner_id),
+        to: partnerEmails,
         idempotencyKey: `payment-paid-${pay.request_id}`,
         ...paymentPaidMail({ origin, requestId: pay.request_id, summary }),
       });
       await audit(env, { actorType: 'system', action: sent.ok ? 'mail_payment_paid_ok' : `mail_payment_paid_fail:${sent.error}`, objectType: 'request', objectId: pay.request_id });
+
+      // Informuojame klientą, kad pasirinktas buhalteris priėmė užsakymą, ir pateikiame buhalterio kontaktus.
+      let client = {};
+      try { client = r.client_enc ? JSON.parse(await decryptField(env, r.client_enc, `request:${pay.request_id}`)) : {}; } catch { client = {}; }
+      const clientMail = partnerAcceptedClientMail({
+        partnerName: r.partner_name || summary.providerName || 'Pasirinktas buhalteris',
+        number,
+        partnerEmail: partnerEmails[0] || '',
+        partnerPhone: r.partner_phone || '',
+      });
+      const clientTo = isProduction(env) ? client.email : adminEmail;
+      if (!isProduction(env)) clientMail.subject = `[TESTAS – laiškas klientui] ${clientMail.subject}`;
+      if (clientTo) {
+        const cSent = await sendMail(env, {
+          to: clientTo,
+          idempotencyKey: `client-accepted-${pay.request_id}`,
+          ...clientMail,
+        }).catch(() => ({ ok: false, error: 'send_error' }));
+        await audit(env, {
+          actorType: 'system',
+          action: cSent.ok ? 'mail_client_accepted_ok' : `mail_client_accepted_fail:${cSent.error}`,
+          objectType: 'request',
+          objectId: pay.request_id,
+        }).catch(() => {});
+      }
     } else if (r && r.status !== 'apmoketa' && r.status !== 'pasirasyta') {
       // Mokėjimas gautas po atsakymo termino (arba kai užklausa jau uždaryta/atšaukta):
       // kliento duomenų neatrakiname, pažymime grąžinimui ir skubiai pranešame administratorei bei buhalteriui.
