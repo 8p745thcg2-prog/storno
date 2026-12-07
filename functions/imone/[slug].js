@@ -1,6 +1,7 @@
 import providers from '../_lib/providers-catalog.js';
 import { sanitizePricing } from '../_lib/pricing.js';
 import { isProduction } from '../_lib/http.js';
+import { normalizeLegalForms } from '../_lib/partner-admin.js';
 
 const OPTIONAL_SERVICE_LABELS = [
   ['svs', 'SVS PVM'],
@@ -240,7 +241,7 @@ async function findPublishedDbProvider(env, slug) {
               : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 3 d. d.'],
             highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
             software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
-            legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+            legalForms: normalizeLegalForms(prof.legalForms).length ? normalizeLegalForms(prof.legalForms) : ['Individuali veikla', 'MB', 'UAB'],
             workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
             pricing: pr,
             contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',

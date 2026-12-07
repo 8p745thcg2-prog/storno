@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=12">
+<link rel="stylesheet" href="assets/typography.css?v=13">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -144,10 +144,20 @@
             </div>
             <span class="badge red">Viešas profilis · Matoma klientams</span>
           </div>
-          <div class="fields cols-3">
+          <div class="fields cols-2">
             <div class="field"><label>Specializacijos žyma<input name="tag" placeholder="pvz. IV ir MB apskaita"></label></div>
             <div class="field"><label>Naudojamos apskaitos programos (per kablelį)<input name="software" placeholder="B1, Rivilė, Site.pro"></label></div>
-            <div class="field"><label>Aptarnaujamos veiklos formos (per kablelį)<input name="legalForms" placeholder="Individuali veikla, MB, UAB"></label></div>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label>Aptarnaujamos klientų veiklos formos (pažymėkite visas, kurias aptarnaujate)</label>
+            <input type="hidden" name="legalForms">
+            <div class="legal-forms-checks" id="legalFormsChecks">
+              <label class="legal-form-pill"><input type="checkbox" value="Individuali veikla"><span>Individuali veikla (IV)</span></label>
+              <label class="legal-form-pill"><input type="checkbox" value="MB"><span>Mažoji bendrija (MB)</span></label>
+              <label class="legal-form-pill"><input type="checkbox" value="UAB"><span>UAB</span></label>
+              <label class="legal-form-pill"><input type="checkbox" value="IĮ"><span>Individuali įmonė (IĮ)</span></label>
+              <label class="legal-form-pill"><input type="checkbox" value="VšĮ"><span>VšĮ</span></label>
+            </div>
           </div>
           <div class="fields cols-2" style="margin-top:12px">
             <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2" placeholder="Pvz. Buhalterinės apskaitos paslaugos MB, UAB ir individualiai veiklai visoje Lietuvoje."></textarea></label></div>
@@ -454,7 +464,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=23" defer></script>
+<script src="assets/partneris.js?v=24" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>

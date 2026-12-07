@@ -1,6 +1,7 @@
 import catalogProviders from '../../_lib/providers-catalog.js';
 import { sanitizePricing } from '../../_lib/pricing.js';
 import { isProduction } from '../../_lib/http.js';
+import { normalizeLegalForms } from '../../_lib/partner-admin.js';
 
 // GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 (+ katalogo pavyzdžiai tik testinėje aplinkoje).
 export async function onRequestGet({ env }) {
@@ -21,6 +22,7 @@ export async function onRequestGet({ env }) {
         try { pr = JSON.parse(p.pricing || '{}'); } catch { pr = {}; }
         const pricing = sanitizePricing(pr);
         const mark = prof.mark || p.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+        const normForms = normalizeLegalForms(prof.legalForms);
         dbList.push({
           id: p.id,
           slug: prof.slug || p.id,
@@ -36,7 +38,7 @@ export async function onRequestGet({ env }) {
             : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 3 d. d.'],
           highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
           software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
-          legalForms: Array.isArray(prof.legalForms) && prof.legalForms.length ? prof.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+          legalForms: normForms.length ? normForms : ['Individuali veikla', 'MB', 'UAB'],
           workStyle: prof.workStyle || {
             focus: 'Lietuvos įmonių ir individualios veiklos buhalterinė apskaita',
             documents: 'Elektroninis dokumentų pateikimas pagal suderintą grafiką',

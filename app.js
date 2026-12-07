@@ -49,12 +49,24 @@
     const inc = pr.included || {};
     const ann = pr.annual || { included: false };
     const optRate = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+    const normForm = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const low = s.toLowerCase().replace(/\s+/g, ' ');
+      if (low === 'iv' || low === 'idv' || low.startsWith('individuali veikla')) return 'Individuali veikla';
+      if (low === 'mb' || low.startsWith('mažoji bendrija') || low.startsWith('mazoji bendrija')) return 'MB';
+      if (low === 'uab' || low.startsWith('uždaroji akcinė') || low.startsWith('uzdaroji akcine')) return 'UAB';
+      if (low === 'iį' || low === 'ii' || low.startsWith('individuali įmon') || low.startsWith('individuali imon')) return 'IĮ';
+      if (low === 'všį' || low === 'vsi' || low.startsWith('viešoji įstaiga') || low.startsWith('viesoji istaiga')) return 'VšĮ';
+      return s;
+    };
+    const normForms = Array.isArray(p.legalForms) ? [...new Set(p.legalForms.map(normForm).filter(Boolean))] : [];
     return {
       ...p,
       id: p.id || `storno-cat-${idx + 1}`,
       contractMode: p.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard',
       software: Array.isArray(p.software) ? p.software : ['B1', 'Rivilė'],
-      legalForms: Array.isArray(p.legalForms) ? p.legalForms : ['Individuali veikla', 'MB', 'UAB'],
+      legalForms: normForms.length ? normForms : ['Individuali veikla', 'MB', 'UAB'],
       features: Array.isArray(p.features) ? p.features : [],
       pricing: {
         model: pr.model === 'itemized' ? 'itemized' : 'package',
