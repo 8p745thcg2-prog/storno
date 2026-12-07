@@ -31,7 +31,7 @@ const SECURITY_HEADERS = {
     "img-src 'self' data:",
     "connect-src 'self'",
     "form-action 'self' https://www.paysera.com https://bank.paysera.com",
-    "frame-src 'self' https://challenges.cloudflare.com https://gateway-sandbox.dokobit.com https://gateway.dokobit.com https://signa.mitsoft.lt",
+    "frame-src 'self' blob: https://challenges.cloudflare.com https://gateway-sandbox.dokobit.com https://gateway.dokobit.com https://signa.mitsoft.lt",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

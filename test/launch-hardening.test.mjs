@@ -13,6 +13,7 @@ import { pdfHasSignature, completeIfSignedSigna } from '../functions/_lib/signa-
 import { onRequestPost as runCron } from '../functions/api/cron/reminders.js';
 import { onRequestPost as declineRequest } from '../functions/api/partner/requests/[id]/decline.js';
 import { onRequestGet as getProviders } from '../functions/api/providers/index.js';
+import { onRequestPost as contractPreview } from '../functions/api/contract-preview.js';
 import { b64encode, encryptField, sha256Hex } from '../functions/_lib/crypto.js';
 
 const sqlite = new DatabaseSync(':memory:');
@@ -288,5 +289,33 @@ const dec4 = await declineRequest({
   }),
 });
 assert.equal((await dec4.json()).autoHidden, false, 'Po administratorės atkūrimo seni atvejai neturi iškart vėl paslėpti profilio');
+
+// 8. Pilnos sutarties PDF peržiūra (POST /api/contract-preview) – grąžina tikrą PDF be įrašymo į DB
+const reqCountBefore = sqlite.prepare('SELECT COUNT(*) AS n FROM requests').get().n;
+const prevRes = await contractPreview({
+  env,
+  request: new Request('https://storno.lt/api/contract-preview', {
+    method: 'POST',
+    headers: { Origin: 'https://storno.lt', 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      partnerId: 'p1',
+      providerName: 'UAB Skaičiai',
+      contractMode: 'standard',
+      priceEur: 95,
+      annualEur: 120,
+      summary: { legalForm: 'UAB', vat: 'Taip', purchases: 10, sales: 5, bank: 20, employees: 1, startDate: '2027-01-01' },
+      client: { name: 'UAB „Pavyzdys“', code: '305000001', address: 'Vilnius', representative: 'Jonas Jonaitis', position: 'Direktorius', basis: 'bendrovės įstatus', email: 'jonas@pavyzdys.lt' },
+    }),
+  }),
+});
+assert.equal(prevRes.status, 200);
+assert.equal(prevRes.headers.get('Content-Type'), 'application/pdf');
+const prevBytes = new Uint8Array(await prevRes.arrayBuffer());
+assert.equal(prevBytes[0], 0x25); // %
+assert.equal(prevBytes[1], 0x50); // P
+assert.equal(prevBytes[2], 0x44); // D
+assert.equal(prevBytes[3], 0x46); // F
+assert.ok(prevBytes.length > 5000, 'Sugeneruotas sutarties PDF turi būti pilnas dokumentas');
+assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM requests').get().n, reqCountBefore, 'Peržiūra neturi kurti įrašų DB');
 
 console.log('Visi prieš paleidimą sutvarkytų rizikų testai praėjo');

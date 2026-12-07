@@ -543,6 +543,19 @@
 
     grid.querySelectorAll('[data-select]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const missing = missingPriceFields();
+        if (missing.length) {
+          missing.forEach(({ id }) => { const el = $(id); if (el) el.classList.add('invalid'); });
+          if ($('profile')) {
+            $('profile').textContent = `Pirmiausia užpildykite privalomus skaičiuoklės laukus (*), kad būtų apskaičiuota tiksli kaina: ${missing.map((f) => f.label).join(', ')}.`;
+          }
+          const firstEl = $(missing[0].id);
+          if (firstEl) {
+            try { firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
+            firstEl.focus();
+          }
+          return;
+        }
         hasQuote = true;
         selected = Number(btn.dataset.select);
         selectedProviderId = providers[selected].id;
@@ -693,7 +706,127 @@
         <p><strong>Klientui Storno:</strong> 0,00 € (nemokama)</p>
       `;
     }
+
+    loadContractPdfPreview(p, q, qd, totalPrice);
   }
+
+  let contractPdfBlobUrl = null;
+  let contractPdfReqSeq = 0;
+
+  function loadContractPdfPreview(p, q, qd, totalPrice) {
+    const pdfBox = $('contractPdfBox');
+    const pdfStatus = $('contractPdfStatus');
+    const htmlFallback = $('contracttext');
+    if (!pdfBox || !pdfStatus) return;
+
+    const seq = ++contractPdfReqSeq;
+    const historical = historyOnly();
+    const situationOpt = document.querySelector('#situation option:checked');
+    const startDateVal = $('startdate') ? $('startdate').value.trim() : '';
+
+    pdfStatus.className = 'msg warn';
+    pdfStatus.textContent = 'Ruošiamas pilnas sutarties PDF dokumentas (su Priedu Nr. 1)...';
+    if (htmlFallback) htmlFallback.hidden = true;
+
+    const payload = {
+      partnerId: p.source === 'db' ? p.id : null,
+      providerName: p.name,
+      contractMode: p.contractMode || 'standard',
+      templateName: p.templateName || null,
+      priceEur: totalPrice,
+      annualEur: q.annual || 0,
+      quoteInput: {
+        ...qd,
+        legalForm: $('type').value,
+        vat: $('vat').value,
+        bankFormat: $('bank-format').value,
+        members: $('type').value === 'MB' ? amount('members') : 0,
+        assets: qd.asset,
+        vehicles: yes('has-vehicles') ? amount('vehicles') : 0,
+      },
+      summary: {
+        legalForm: $('type').value,
+        vat: $('vat').value,
+        industry: $('industry').value,
+        situation: situationOpt ? situationOpt.textContent : $('situation').value,
+        employees: amount('employees'),
+        invoices: amount('purchases') + amount('sales'),
+        purchases: amount('purchases'),
+        sales: amount('sales'),
+        bank: amount('bank'),
+        bankPayments: amount('bank-payments'),
+        extraScope: buildExtraScopeSummary(),
+        hourlyRate: p.pricing && p.pricing.rates ? p.pricing.rates.hourly : 0,
+        oneOff: p.pricing && p.pricing.oneOff ? p.pricing.oneOff : null,
+        startDate: historical ? '' : startDateVal,
+      },
+      client: {},
+    };
+
+    fetch('/api/contract-preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error('PDF klaida');
+        return r.blob();
+      })
+      .then((blob) => {
+        if (seq !== contractPdfReqSeq) return;
+        if (contractPdfBlobUrl) {
+          try { URL.revokeObjectURL(contractPdfBlobUrl); } catch {}
+        }
+        contractPdfBlobUrl = URL.createObjectURL(blob);
+        pdfBox.textContent = '';
+
+        if (p.isSample) {
+          const sampleNote = document.createElement('div');
+          sampleNote.className = 'notice-box';
+          sampleNote.style.marginBottom = '12px';
+          sampleNote.innerHTML = '<strong>Pavyzdinis profilis:</strong> rodoma pilna sutarties forma susipažinimui. Tikros sutarties su pavyzdiniu profiliu pasirašyti negalima.';
+          pdfBox.appendChild(sampleNote);
+        }
+
+        const bar = document.createElement('div');
+        bar.className = 'pdf-preview-bar';
+        const openLink = document.createElement('a');
+        openLink.className = 'btn light sm';
+        openLink.href = contractPdfBlobUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Atidaryti PDF naujame lange';
+        const dlLink = document.createElement('a');
+        dlLink.className = 'btn light sm';
+        dlLink.href = contractPdfBlobUrl;
+        dlLink.download = 'Storno_sutarties_projektas.pdf';
+        dlLink.textContent = 'Atsisiųsti PDF';
+        bar.appendChild(openLink);
+        bar.appendChild(dlLink);
+
+        const frame = document.createElement('iframe');
+        frame.className = 'pdf-preview-frame';
+        frame.title = 'Pilnas sutarties projektas (PDF)';
+        frame.src = contractPdfBlobUrl + '#view=FitH';
+
+        pdfBox.appendChild(bar);
+        pdfBox.appendChild(frame);
+
+        pdfStatus.className = 'msg ok';
+        pdfStatus.textContent = 'Rodoma pilna sutartis su Priedu Nr. 1 (jūsų įmonės / IV rekvizitai bus įrašyti kitame pasirašymo žingsnyje).';
+      })
+      .catch(() => {
+        if (seq !== contractPdfReqSeq) return;
+        pdfStatus.className = 'msg warn';
+        pdfStatus.textContent = 'Nepavyko užkrauti PDF peržiūros – rodoma sutarties teksto santrauka.';
+        pdfBox.textContent = '';
+        if (htmlFallback) htmlFallback.hidden = false;
+      });
+  }
+
+  window.addEventListener('beforeunload', () => {
+    if (contractPdfBlobUrl) { try { URL.revokeObjectURL(contractPdfBlobUrl); } catch {} }
+  });
 
   function validLtDate(v) {
     const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -703,14 +836,48 @@
     return y >= 1000 && dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
   }
 
+  const PRICE_REQUIRED_FIELDS = [
+    { id: 'type', label: 'Veiklos forma', numeric: false },
+    { id: 'vat', label: 'PVM statusas', numeric: false },
+    { id: 'purchases', label: 'Gaunamos sąskaitos', numeric: true },
+    { id: 'sales', label: 'Išrašomos sąskaitos', numeric: true },
+    { id: 'bank', label: 'Banko operacijos', numeric: true },
+    { id: 'employees', label: 'Darbuotojai', numeric: true },
+    { id: 'bank-format', label: 'Banko išrašai', numeric: false },
+  ];
+
+  function missingPriceFields() {
+    return PRICE_REQUIRED_FIELDS.filter(({ id, numeric }) => {
+      const el = $(id);
+      if (!el) return true;
+      const v = String(el.value ?? '').trim();
+      if (v === '') return true;
+      if (numeric) {
+        const n = Number(v);
+        return !Number.isInteger(n) || n < 0;
+      }
+      return false;
+    });
+  }
+
   function refreshPrices() {
     switchQuantityScope();
     if ($('startdate') && $('service-start')) $('startdate').value = $('service-start').value;
     syncConditionalFields();
-    hasQuote = true;
+    PRICE_REQUIRED_FIELDS.forEach(({ id, numeric }) => {
+      const el = $(id);
+      if (!el) return;
+      const v = String(el.value ?? '').trim();
+      const ok = v !== '' && (!numeric || (Number.isInteger(Number(v)) && Number(v) >= 0));
+      if (ok) el.classList.remove('invalid');
+    });
+    const missing = missingPriceFields();
+    hasQuote = missing.length === 0;
     const invoices = amount('purchases') + amount('sales');
     if ($('profile')) {
-      $('profile').textContent = `${$('type').value || 'Veiklos forma nepasirinkta'} · PVM: ${$('vat').value || '–'} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`;
+      $('profile').textContent = hasQuote
+        ? `${$('type').value} · PVM: ${$('vat').value} · Darbuotojai: ${amount('employees')} · Sąskaitos: ${invoices} / mėn. · Banko op.: ${amount('bank')}`
+        : `Įveskite privalomus laukus (*), kad matytumėte tikslią kainą (trūksta: ${missing.map((f) => f.label).join(', ')}).`;
     }
     render();
   }
@@ -951,6 +1118,9 @@
       } catch {}
     }
     providers = (Array.isArray(list) ? list : []).map(normalizeProvider);
+    if ($('profile') && !hasQuote) {
+      $('profile').textContent = 'Įveskite privalomus laukus (*), kad pamatytumėte tikslią mėnesio kainą (bent 0, jei nėra).';
+    }
     render();
   }
 
@@ -972,10 +1142,11 @@
     $('back').addEventListener('click', () => view(1));
     $('back-bottom').addEventListener('click', () => view(1));
     $('startdate').addEventListener('input', () => {
-      $('service-start').value = $('startdate').value;
+      const v = $('startdate').value.trim();
+      $('service-start').value = v;
       $('startdate').classList.remove('invalid');
       $('startdate-msg').textContent = '';
-      updateContract();
+      if (!v || validLtDate(v)) updateContract();
     });
 
     $('sign').addEventListener('click', () => {
