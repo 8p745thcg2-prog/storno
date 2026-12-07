@@ -250,6 +250,28 @@ export function paymentPaidMail({ origin, requestId, summary }) {
   };
 }
 
+// Klientui: pasirinktas buhalteris priėmė užsakymą ir netrukus susisieks tiesiogiai (be jokios info apie komisinį).
+export function partnerAcceptedClientMail({ partnerName, number, partnerEmail, partnerPhone }) {
+  const contactParts = [
+    partnerEmail && `el. paštas: ${partnerEmail}`,
+    partnerPhone && `tel.: ${partnerPhone}`,
+  ].filter(Boolean);
+  const lines = [
+    `Informuojame, kad ${partnerName} peržiūrėjo ir priėmė jūsų užsakymą (sutartis Nr. ${number}).`,
+    'Artimiausiu metu buhalteris su jumis susisieks tiesiogiai dėl tolimesnių žingsnių ir sutarties pasirašymo iš savo pusės.',
+  ];
+  if (contactParts.length) {
+    lines.push(`Paslaugų teikėjo kontaktai: ${contactParts.join(', ')}.`);
+  }
+  return {
+    subject: `Buhalteris priėmė jūsų užsakymą (${number}) – Storno`,
+    ...layout({
+      title: 'Užsakymas priimtas',
+      lines,
+    }),
+  };
+}
+
 // Administratorei: gautas 30 dienų grąžinimo prašymas.
 export function refundRequestedAdminMail({ partnerName, number, commissionEur, reason }) {
   return {

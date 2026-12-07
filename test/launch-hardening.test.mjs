@@ -318,4 +318,31 @@ assert.equal(prevBytes[3], 0x46); // F
 assert.ok(prevBytes.length > 5000, 'Sugeneruotas sutarties PDF turi būti pilnas dokumentas');
 assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM requests').get().n, reqCountBefore, 'Peržiūra neturi kurti įrašų DB');
 
+// 9. Laiku apmokėjus komisinį: klientas gauna ramų pranešimą su buhalterio kontaktais (be užuominų apie komisinį)
+sqlite.exec("UPDATE partners SET phone = '+37061122333' WHERE id = 'p1'");
+const encClientOk = await encryptField(env, JSON.stringify({ name: 'UAB Klientas', email: 'klientas-ok@verslas.lt', phone: '+37060000001' }), 'request:req_ok_01');
+sqlite.prepare(
+  "INSERT INTO requests (id, status, partner_id, client_enc, summary, price_eur, commission_eur, deadline_at) VALUES ('req_ok_01', 'laukia_apmokejimo', 'p1', ?, ?, 80, 80, '2099-01-01T15:00:00.000Z')"
+).run(encClientOk, JSON.stringify({ number: 'STORNO-OK-1' }));
+sqlite.prepare(
+  "INSERT INTO payments (id, request_id, provider, provider_order_id, amount_cents, currency, status) VALUES ('pay_ok_1', 'req_ok_01', 'paysera', 'ord-ok-1', 8000, 'EUR', 'pradeta')"
+).run();
+mockPayseraOrder = { id: 'ord-ok-1', status: 'paid', amount: 8000, amount_paid: 8000, currency: 'EUR' };
+const okRes = await payseraWebhook({
+  env,
+  request: new Request('https://storno.lt/api/payments/paysera-webhook', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order: { paysera_order_id: 'ord-ok-1' } }),
+  }),
+});
+assert.equal(okRes.status, 200);
+assert.equal(sqlite.prepare("SELECT status FROM requests WHERE id = 'req_ok_01'").get().status, 'apmoketa');
+const acceptedMail = sentMails.find((m) => m.to.includes('klientas-ok@verslas.lt'));
+assert.ok(acceptedMail, 'Klientas turi gauti pranešimą, kad buhalteris priėmė užsakymą');
+assert.match(acceptedMail.subject, /Buhalteris priėmė jūsų užsakymą/);
+assert.match(acceptedMail.text, /buh@skaiciai\.lt/);
+assert.match(acceptedMail.text, /\+37061122333/);
+assert.doesNotMatch(acceptedMail.text + acceptedMail.subject, /komisin|paysera|apmokė/i, 'Kliento laiške neturi būti užuominų apie komisinį ar mokėjimą');
+
 console.log('Visi prieš paleidimą sutvarkytų rizikų testai praėjo');
