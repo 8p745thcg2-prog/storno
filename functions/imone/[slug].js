@@ -171,7 +171,6 @@ function renderPage(p, baseUrl) {
         <ul class="pm-features">${featuresHtml}</ul>
         <p style="margin-top:14px;color:var(--text-secondary)"><strong>Programos:</strong></p>
         <div class="pm-chips">${softwareChips}</div>
-        ${offeredOptionalChips ? `<p style="margin-top:14px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
         <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
       </div>
       <div class="card">
@@ -191,6 +190,7 @@ function renderPage(p, baseUrl) {
           ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties ar įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : ''}
         </dl>
+        ${offeredOptionalChips ? `<p style="margin-top:16px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
       </div>
     </div>
   </section>

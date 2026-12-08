@@ -1039,7 +1039,6 @@
           <p class="pm-footnote">${esc((p.workStyle && p.workStyle.communication) || 'Atsakymas per 3 darbo dienas.')}</p>
         </div>
       </div>
-      ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}
       <div class="pm-pricing-grid">
         <div class="pm-panel">
           <h4>Baziniai tarifai pagal veiklos formą</h4>
@@ -1068,6 +1067,7 @@
           </dl>
         </div>
       </div>
+      ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}
       ${revs > 0 && p.source === 'db' ? '<div id="pm-reviews-box" class="pm-reviews-box"></div>' : ''}
     `;
 
