@@ -151,7 +151,7 @@ export const STANDARD_CONTRACT_TEMPLATE = {
       id: 'platform_status',
       title: 'PLATFORMOS „STORNO“ TEISINIS STATUSAS',
       items: [
-        'Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt), kurią valdo {{operator_name}} ({{operator_legal_form}}, el. paštas {{operator_email}}, tel. {{operator_phone}}), yra išimtinai informacinė ir techninė tarpininkavimo priemonė, padedanti palyginti paslaugų kainas ir inicijuoti elektroninį pasirašymą, ir NĖRA šios Sutarties šalis. Klientui platformos „Storno“ naudojimas yra nemokamas.',
+        'Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt, el. paštas {{operator_email}}) yra išimtinai informacinė ir techninė tarpininkavimo priemonė, padedanti palyginti paslaugų kainas ir inicijuoti elektroninį pasirašymą, ir NĖRA šios Sutarties šalis. Klientui platformos „Storno“ naudojimas yra nemokamas.',
         'Visos iš šios Sutarties kylančios teisės, pareigos, atsakomybė už apskaitos paslaugų kokybę, deklaracijų teisingumą, kainos perskaičiavimą bei tarpusavio atsiskaitymus atsiranda ir vykdomos išimtinai tarp Kliento ir Paslaugų teikėjo. Platformos „Storno“ valdytojas netvarko Kliento apskaitos ir neatsako už Šalių prievolių vykdymą.',
       ],
     },
@@ -584,7 +584,7 @@ export async function renderCustomOrderAppendix({
       mergedNote,
     ]],
     ['PLATFORMOS „STORNO“ TEISINIS STATUSAS', [
-      `Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt), kurią valdo ${STORNO_OPERATOR.name} (${STORNO_OPERATOR.legalForm}, el. paštas ${STORNO_OPERATOR.email}, tel. ${STORNO_OPERATOR.phone}), yra išimtinai informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties ar Priedo Nr. 1 šalis. Klientui platformos naudojimas yra nemokamas.`,
+      `Šalys patvirtina ir supranta, kad internetinė platforma „Storno“ (storno.lt, el. paštas ${STORNO_OPERATOR.email}) yra išimtinai informacinė ir techninė tarpininkavimo priemonė ir NĖRA šios buhalterinės apskaitos paslaugų sutarties ar Priedo Nr. 1 šalis. Klientui platformos naudojimas yra nemokamas.`,
       'Visos iš Sutarties kylančios teisės, pareigos, atsakomybė už paslaugų kokybę ir tarpusavio atsiskaitymai kyla išimtinai tarp Kliento ir Paslaugų teikėjo.',
     ]],
   ];

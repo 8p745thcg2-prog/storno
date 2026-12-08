@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env }) {
     pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
     // Buhalteris negali pats įjungti viešo rodymo – išlaikome tik esamą patvirtintą būseną.
     active: currentStatus === 'published' && !!existing.active,
-  });
+  }, { allowEmptyName: body.submitForReview !== true && body.name === undefined });
 
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
 

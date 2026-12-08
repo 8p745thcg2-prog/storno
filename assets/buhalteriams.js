@@ -21,7 +21,11 @@
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(body || {}),
     }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; });
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!d || typeof d !== 'object') d = {};
+        d._status = r.status;
+        return d;
+      });
     });
   }
 
@@ -75,8 +79,11 @@
     clearErrors($('registerForm'));
   }
 
+  var justRegistered = false;
+
   if ($('tabLogin')) $('tabLogin').addEventListener('click', function () { setMode('login'); });
   if ($('tabRegister')) $('tabRegister').addEventListener('click', function () { setMode('register'); });
+  if (new URLSearchParams(location.search).get('mode') === 'login') setMode('login');
   bindClearOnInput($('loginForm'));
   bindClearOnInput($('registerForm'));
 
@@ -86,20 +93,34 @@
       var f = $('loginForm');
       clearErrors(f);
       currentEmail = $('loginEmail').value.trim();
+      justRegistered = false;
       if (!currentEmail || !EMAIL_RE.test(currentEmail)) {
         setFieldError($('loginEmail'), !currentEmail ? 'Įrašykite el. pašto adresą.' : 'Neteisingas el. pašto formatas.');
         msg($('authMsg'), 'bad', 'Patikrinkite pažymėtus laukus.');
         $('loginEmail').focus();
         return;
       }
-      $('loginBtn').disabled = true;
+      var btn = $('loginBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Siunčiamas kodas...';
       api('/api/partner/login', { email: currentEmail, turnstile: tsToken(f) }).then(function (d) {
         tsReset(f);
-        if (d._status !== 200) { msg($('authMsg'), 'bad', d.error || 'Nepavyko išsiųsti kodo'); return; }
+        if (d._status !== 200) {
+          msg($('authMsg'), 'bad', d.error || 'Nepavyko išsiųsti kodo');
+          $('authMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
         msg($('authMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
         $('codeForm').hidden = false;
+        $('codeForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         $('otpCode').focus();
-      }).finally(function () { $('loginBtn').disabled = false; });
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 
@@ -113,57 +134,66 @@
         setFieldError(input, text);
         if (!firstBad) firstBad = input;
       }
-      var nameVal = f.elements.name.value.trim();
-      var codeVal = f.elements.companyCode.value.trim();
-      var repVal = f.elements.representative.value.trim();
       currentEmail = f.elements.email.value.trim();
       var termsOk = !!(f.elements.termsAccepted && f.elements.termsAccepted.checked);
 
-      if (!nameVal) fail(f.elements.name, 'Įrašykite buhalterio vardą arba įmonės pavadinimą.');
-      if (!codeVal) fail(f.elements.companyCode, 'Įrašykite įmonės kodą arba IV pažymos Nr.');
-      if (!repVal) fail(f.elements.representative, 'Įrašykite atstovo vardą ir pavardę.');
       if (!currentEmail) fail(f.elements.email, 'Įrašykite darbo el. pašto adresą.');
       else if (!EMAIL_RE.test(currentEmail)) fail(f.elements.email, 'Neteisingas el. pašto formatas.');
       if (!termsOk) fail(f.elements.termsAccepted, 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.');
 
       if (firstBad) {
-        msg($('authMsg'), 'bad', 'Užpildykite visus privalomus laukus.');
+        msg($('authMsg'), 'bad', 'Patikrinkite pažymėtus laukus.');
         firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
         firstBad.focus();
         return;
       }
 
-      var contractRadio = f.querySelector('input[name="contractMode"]:checked');
-      $('registerBtn').disabled = true;
+      var btn = $('registerBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Siunčiamas kodas...';
       api('/api/partner/register', {
         email: currentEmail,
-        name: nameVal,
-        legalForm: f.elements.legalForm.value,
-        companyCode: codeVal,
-        phone: f.elements.phone.value.trim(),
-        representative: repVal,
-        contractMode: contractRadio ? contractRadio.value : 'standard',
         termsAccepted: termsOk,
         turnstile: tsToken(f),
       }).then(function (d) {
         tsReset(f);
-        if (d._status !== 200 && d._status !== 201) { msg($('authMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+        if (d._status !== 200 && d._status !== 201) {
+          msg($('authMsg'), 'bad', d.error || 'Registracijos klaida');
+          $('authMsg').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+        }
+        justRegistered = !!d.created;
         msg($('authMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
         $('codeForm').hidden = false;
+        $('codeForm').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         $('otpCode').focus();
-      }).finally(function () { $('registerBtn').disabled = false; });
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 
   if ($('codeForm')) {
     $('codeForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      $('verifyBtn').disabled = true;
+      var btn = $('verifyBtn');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Tikrinama...';
       api('/api/partner/verify', { email: currentEmail, code: $('otpCode').value.trim() }).then(function (d) {
         if (d._status !== 200 || !d.token) { msg($('authMsg'), 'bad', d.error || 'Neteisingas kodas'); return; }
         try { localStorage.setItem("storno_partner_token", d.token); } catch (err) {}
-        location.href = 'partneris.html';
-      }).finally(function () { $('verifyBtn').disabled = false; });
+        location.href = justRegistered ? 'partneris.html?tab=profile' : 'partneris.html';
+      }).catch(function () {
+        msg($('authMsg'), 'bad', 'Nepavyko susisiekti su serveriu. Pabandykite dar kartą.');
+      }).finally(function () {
+        btn.disabled = false;
+        btn.textContent = origText;
+      });
     });
   }
 })();

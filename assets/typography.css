@@ -1962,14 +1962,14 @@ dialog::backdrop {
    ========================================================================== */
 
 .auth-shell {
-  max-width: 1120px;
+  max-width: var(--container-max);
   margin: 40px auto 64px;
   padding-inline: var(--container-pad);
 }
 
 .auth-card-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   overflow: hidden;
@@ -2447,29 +2447,75 @@ dialog::backdrop {
   margin-top: 6px;
 }
 
-.legal-form-pill {
+.legal-form-pill,
+.field label.legal-form-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 8px 13px;
+  margin-bottom: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-size: var(--text-sm);
   font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
 }
 
-.legal-form-pill:has(input:checked) {
+.legal-form-pill:hover,
+.field label.legal-form-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.legal-form-pill:has(input:checked),
+.field label.legal-form-pill:has(input:checked) {
   border-color: var(--ink);
   background: var(--surface-subtle);
 }
 
-.legal-form-pill input {
+.legal-form-pill input,
+.field label.legal-form-pill input[type="checkbox"] {
   width: 16px;
   height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
   margin: 0;
+  flex: 0 0 16px;
   accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.pricing-choice-grid.compact .pricing-choice {
+  padding: 10px 14px;
+  gap: 0;
+}
+
+.pricing-inline-radios {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.pricing-inline-radios label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.pricing-inline-radios input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .qes-frame {

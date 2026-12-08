@@ -53,21 +53,27 @@
     $('loginView').hidden = true;
     $('appView').hidden = false;
     $('who').hidden = false;
-    $('whoName').textContent = me.partnerName + ' · ' + me.email;
+    $('whoName').textContent = (me.partnerName ? me.partnerName + ' · ' : '') + me.email;
     switchTab('requests');
     loadProfile();
     openFromLink();
   }
 
+  var justRegistered = false;
+
   function openFromLink() {
     var q = new URLSearchParams(location.search);
-    var u = q.get('u'), pay = q.get('pay');
+    var u = q.get('u'), pay = q.get('pay'), tab = q.get('tab');
     if (u && /^[A-Za-z0-9_-]{8,64}$/.test(u)) {
       currentReq = u;
       loadList();
       loadDetail(u, pay);
       showDetailPanel();
       history.replaceState(null, '', '/partneris.html');
+    } else if (justRegistered || (tab && TABS.indexOf(tab) !== -1)) {
+      switchTab(justRegistered ? 'profile' : tab);
+      justRegistered = false;
+      if (tab) history.replaceState(null, '', '/partneris.html');
     }
   }
 
@@ -90,7 +96,7 @@
     form.querySelectorAll('.field-error').forEach(function (n) { n.remove(); });
   }
   function fieldError(input, text) {
-    var wrap = input.closest('.field') || input.closest('.checkbox-row') || input.parentElement;
+    var wrap = input.closest('.field') || input.closest('.form-rate-cell') || input.closest('.rate-row') || input.closest('.checkbox-row') || input.parentElement;
     wrap.classList.add('has-error');
     var s = document.createElement('span');
     s.className = 'field-error';
@@ -175,12 +181,9 @@
   });
   $('regForm').addEventListener('submit', function (e) {
     if (!validateForm($('regForm'), [
-      ['name', 'Įrašykite pavadinimą arba vardą ir pavardę.'],
-      ['companyCode', 'Įrašykite įmonės kodą arba IV pažymos Nr.'],
-      ['representative', 'Įrašykite atstovo vardą ir pavardę.'],
       ['email', 'Įrašykite el. pašto adresą.'],
       ['termsAccepted', 'Pažymėkite sutikimą su taisyklėmis ir privatumo politika.'],
-    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Užpildykite visus privalomus laukus.'); }
+    ])) { e.preventDefault(); e.stopImmediatePropagation(); msg($('loginMsg'), 'bad', 'Patikrinkite pažymėtus laukus.'); }
   });
   var PROFILE_BASE_RULES = [['name', 'Įrašykite pavadinimą arba vardą ir pavardę.']];
   var PROFILE_SUBMIT_RULES = PROFILE_BASE_RULES.concat([
@@ -211,6 +214,7 @@
   $('emailForm').addEventListener('submit', function (e) {
     e.preventDefault();
     currentEmail = $('emailForm').elements.email.value.trim();
+    justRegistered = false;
     $('sendBtn').disabled = true;
     api('/api/partner/login', { method: 'POST', body: { email: currentEmail, turnstile: tsToken($('emailForm')) } }).then(function (d) {
       tsReset($('emailForm'));
@@ -225,24 +229,18 @@
     e.preventDefault();
     var f = $('regForm');
     currentEmail = f.elements.email.value.trim();
-    var cm = f.querySelector('input[name="contractMode"]:checked');
     $('regBtn').disabled = true;
     api('/api/partner/register', {
       method: 'POST',
       body: {
         email: currentEmail,
-        name: f.elements.name.value.trim(),
-        legalForm: f.elements.legalForm.value,
-        companyCode: f.elements.companyCode.value.trim(),
-        phone: f.elements.phone.value.trim(),
-        representative: f.elements.representative.value.trim(),
-        contractMode: cm ? cm.value : 'standard',
         termsAccepted: !!(f.elements.termsAccepted && f.elements.termsAccepted.checked),
         turnstile: tsToken(f),
       },
     }).then(function (d) {
       tsReset(f);
       if (d._status !== 200 && d._status !== 201) { msg($('loginMsg'), 'bad', d.error || 'Registracijos klaida'); return; }
+      justRegistered = !!d.created;
       msg($('loginMsg'), 'ok', d.message + (d.devCode ? ' (Testinis kodas: ' + d.devCode + ')' : ''));
       $('codeForm').hidden = false;
       $('codeForm').elements.code.focus();
@@ -520,8 +518,59 @@
     f.elements.desc.value = prof.desc || '';
     f.elements.summary.value = prof.summary || '';
     f.elements.features.value = (prof.features || []).join('\n');
-    f.elements.software.value = (prof.software || []).join(', ');
+    setSoftwareChecks(prof.software || []);
     setLegalFormsChecks(prof.legalForms || []);
+  }
+
+  function syncSoftwareHidden() {
+    var f = $('profileForm');
+    var wrap = $('softwareChecks');
+    if (!f || !wrap || !f.elements.software) return [];
+    var selected = [];
+    wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+      if (cb.checked) selected.push(cb.value);
+    });
+    if (f.elements.softwareOther) {
+      f.elements.softwareOther.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) {
+        if (selected.indexOf(x) === -1) selected.push(x);
+      });
+    }
+    f.elements.software.value = selected.join(', ');
+    if (selected.length) {
+      var field = wrap.closest('.field');
+      if (field) {
+        field.classList.remove('has-error');
+        var err = field.querySelector('.field-error');
+        if (err) err.textContent = '';
+      }
+    }
+    return selected;
+  }
+
+  function setSoftwareChecks(list) {
+    var f = $('profileForm');
+    var wrap = $('softwareChecks');
+    var items = (Array.isArray(list) ? list : []).map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+    if (wrap) {
+      var known = [];
+      wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        var matched = items.some(function (it) { return it.toLowerCase() === cb.value.toLowerCase(); });
+        cb.checked = matched;
+        if (matched) known.push(cb.value.toLowerCase());
+      });
+      var extras = items.filter(function (it) { return known.indexOf(it.toLowerCase()) === -1; });
+      if (f && f.elements.softwareOther) f.elements.softwareOther.value = extras.join(', ');
+      syncSoftwareHidden();
+    } else if (f && f.elements.software) {
+      f.elements.software.value = items.join(', ');
+    }
+  }
+
+  if ($('softwareChecks')) {
+    $('softwareChecks').addEventListener('change', syncSoftwareHidden);
+  }
+  if ($('profileForm') && $('profileForm').elements.softwareOther) {
+    $('profileForm').elements.softwareOther.addEventListener('input', syncSoftwareHidden);
   }
 
   function normalizeLegalFormClient(raw) {
@@ -574,6 +623,111 @@
     $('legalFormsChecks').addEventListener('change', syncLegalFormsHidden);
   }
 
+  // ---------- Automatinis rekvizitų užpildymas iš Registrų centro (/api/company) ----------
+  var lastPartnerLookupCode = '';
+  function applyLegalFormDefaults(f, formVal) {
+    if (!f) return;
+    var defaults = {
+      UAB: { position: 'direktorius (-ė)', basis: 'bendrovės įstatus' },
+      MB: { position: 'vadovas (-ė)', basis: 'mažosios bendrijos nuostatus' },
+      'IĮ': { position: 'savininkas (-ė)', basis: 'įmonės nuostatus' },
+      'VšĮ': { position: 'direktorius (-ė)', basis: 'įstaigos įstatus' },
+      'Individuali veikla': { position: 'buhalteris (-ė)', basis: 'individualios veiklos pažymą' },
+    };
+    var d = defaults[formVal];
+    if (!d) return;
+    if (f.elements.position && !f.elements.position.value.trim()) f.elements.position.value = d.position;
+    if (f.elements.basis && !f.elements.basis.value.trim()) f.elements.basis.value = d.basis;
+  }
+
+  function clearFieldErrorFor(input) {
+    if (!input) return;
+    var wrap = input.closest('.field');
+    if (!wrap) return;
+    wrap.classList.remove('has-error');
+    var err = wrap.querySelector('.field-error');
+    if (err) err.remove();
+  }
+
+  function lookupPartnerCompany(manual) {
+    var f = $('profileForm');
+    var out = $('partnerLookupMsg');
+    var btn = $('partnerLookupBtn');
+    if (!f || !f.elements.companyCode) return;
+    var code = f.elements.companyCode.value.replace(/\s+/g, '').trim();
+    var vat = f.elements.vatCode ? f.elements.vatCode.value.replace(/\s+/g, '').trim() : '';
+    if (!/^\d{9}$/.test(code)) {
+      if (manual && out) msg(out, 'warn', 'Registrų centro paieškai įveskite 9 skaitmenų įmonės kodą (jei dirbate pagal IV – duomenis įrašykite ranka).');
+      return;
+    }
+    if (!manual && code === lastPartnerLookupCode) return;
+    lastPartnerLookupCode = code;
+    if (btn) btn.disabled = true;
+    if (out) msg(out, 'warn', 'Ieškoma Registrų centre...');
+    fetch('/api/company?code=' + encodeURIComponent(code) + (vat ? '&vat=' + encodeURIComponent(vat) : ''), {
+      headers: { Accept: 'application/json' },
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; });
+    }).then(function (d) {
+      if (d.error) { if (out) msg(out, 'bad', d.error); return; }
+      if (!d.found) {
+        if (out) msg(out, 'warn', 'Įmonė Registrų centre nerasta. Jei įmonė nauja arba dirbate pagal IV – užpildykite duomenis ranka.');
+        return;
+      }
+      if (d.name && f.elements.name) {
+        f.elements.name.value = d.legalFormShort && d.name.indexOf(d.legalFormShort) === -1
+          ? d.legalFormShort + ' „' + d.name + '“'
+          : d.name;
+        clearFieldErrorFor(f.elements.name);
+      }
+      if (d.legalFormShort && f.elements.legalForm) {
+        var mapped = normalizeLegalFormClient(d.legalFormShort);
+        var validForms = ['Individuali veikla', 'MB', 'UAB', 'IĮ', 'VšĮ'];
+        if (validForms.indexOf(mapped) !== -1) {
+          f.elements.legalForm.value = mapped;
+          applyLegalFormDefaults(f, mapped);
+        }
+      }
+      if (d.address && f.elements.address) {
+        f.elements.address.value = d.address;
+        clearFieldErrorFor(f.elements.address);
+      }
+      if (d.vatCode && f.elements.vatCode) {
+        f.elements.vatCode.value = d.vatCode;
+      }
+      if (out) {
+        if (d.active === false) {
+          msg(out, 'bad', 'Dėmesio: pagal Registrų centrą ši įmonė yra išregistruota.');
+        } else {
+          msg(out, 'ok', 'Duomenys užpildyti iš Registrų centro.' + (d.address ? ' Liko įrašyti atstovo vardą ir telefoną.' : ' Adresą, atstovo vardą ir telefoną įrašykite ranka.'));
+        }
+      }
+    }).catch(function () {
+      if (out) msg(out, 'warn', 'Registrų centras šiuo metu nepasiekiamas. Įveskite duomenis ranka.');
+    }).finally(function () {
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  if ($('partnerLookupBtn')) {
+    $('partnerLookupBtn').addEventListener('click', function () { lookupPartnerCompany(true); });
+  }
+  if ($('profileForm') && $('profileForm').elements.companyCode) {
+    var partnerLookupTimer = null;
+    $('profileForm').elements.companyCode.addEventListener('input', function () {
+      clearTimeout(partnerLookupTimer);
+      var val = this.value.replace(/\s+/g, '').trim();
+      if (/^\d{9}$/.test(val)) {
+        partnerLookupTimer = setTimeout(function () { lookupPartnerCompany(false); }, 350);
+      }
+    });
+  }
+  if ($('profileForm') && $('profileForm').elements.legalForm) {
+    $('profileForm').elements.legalForm.addEventListener('change', function () {
+      applyLegalFormDefaults($('profileForm'), this.value);
+    });
+  }
+
   function getPricingModel() {
     var f = $('pricingForm');
     if (!f) return 'package';
@@ -615,8 +769,8 @@
     var isCombined = !isItemized && incMode === 'combined';
     if ($('baseHeading')) {
       $('baseHeading').textContent = isItemized
-        ? '2. Bazinė mėnesio dalis (ne PVM mokėtojui, prie kurios pridedamos operacijos)'
-        : '2. Bazinė mėnesio kaina (ne PVM mokėtojui)';
+        ? '1. Bazinė mėnesio dalis (ne PVM mokėtojui)'
+        : '1. Bazinė mėnesio kaina (ne PVM mokėtojui)';
     }
     if ($('uniformBaseRow')) $('uniformBaseRow').hidden = !isUniform;
     if ($('byFormBaseRow')) $('byFormBaseRow').hidden = isUniform;
@@ -630,10 +784,10 @@
     if ($('opsCombinedRow')) $('opsCombinedRow').hidden = !isCombined;
     if ($('opsHeading')) {
       $('opsHeading').textContent = isItemized
-        ? '3. Kiekvienos operacijos įkainiai (pridedami prie bazinės kainos)'
+        ? 'Kiekvienos operacijos įkainiai (nuo 1 vnt.)'
         : (isCombined
-            ? '3. Papildomų operacijų įkainiai (viršijus bendrą operacijų limitą)'
-            : '3. Papildomų operacijų įkainiai (viršijus į bazę įskaičiuotą kiekį)');
+            ? 'Įkainiai virš bendro operacijų limito'
+            : 'Įkainiai virš įskaičiuoto kiekio');
     }
     var annInc = f.elements.ann_included && f.elements.ann_included.checked;
     if ($('annualRatesRow')) $('annualRatesRow').hidden = annInc;
@@ -761,6 +915,7 @@
     });
     f.elements.ann_included.checked = !!ann.included;
     if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
+    if (f.elements.ann_zero_base) f.elements.ann_zero_base.value = (ann.zeroBase === null || ann.zeroBase === undefined || ann.zeroBase === '') ? '' : String(ann.zeroBase);
     ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
     var oo = pr.oneOff || {};
     ONE_OFF_KEYS.forEach(function (k) {
@@ -787,7 +942,6 @@
     var baseByForm = {};
     var vatAddon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
     var vatPercent = Math.max(0, Math.min(200, Number(f.elements.vat_percent && f.elements.vat_percent.value || 0)));
-    var minimum = Math.max(0, Number(f.elements.minimum && f.elements.minimum.value || 0));
     var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
 
     forms.forEach(function (k) {
@@ -803,6 +957,11 @@
         baseByForm[k + '_vat'] = Math.round((nv + vatAddon) * 100) / 100;
       }
     });
+
+    var posBases = forms.map(function (k) { return baseByForm[k + '_no_vat']; }).filter(function (v) { return v > 0; });
+    var minimum = f.elements.minimum
+      ? Math.max(0, Number(f.elements.minimum.value || 0))
+      : (posBases.length ? Math.min.apply(null, posBases) : 0);
 
     var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
     var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
@@ -827,10 +986,12 @@
       rates[k] = raw === '' ? null : Math.max(0, Number(raw));
     });
     rates.invoice = rates.purchaseInvoice;
+    var rawZeroBase = f.elements.ann_zero_base ? String(f.elements.ann_zero_base.value || '').trim() : '';
     var annual = {
       included: f.elements.ann_included.checked,
       ivBase: Number(f.elements.ann_iv_base && f.elements.ann_iv_base.value || 0),
       base: Number(f.elements.ann_base.value || 0),
+      zeroBase: rawZeroBase === '' ? null : Math.max(0, Number(rawZeroBase)),
       member: Number(f.elements.ann_member.value || 0),
       employee: Number(f.elements.ann_employee.value || 0),
       asset: Number(f.elements.ann_asset.value || 0),
@@ -913,9 +1074,61 @@
     });
     $('pricingForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var f = $('pricingForm');
+      clearErrors(f);
+      var firstBad = null;
+      var missingCount = 0;
+      function needPos(name, label) {
+        var inp = f.elements[name];
+        if (!inp) return;
+        var raw = String(inp.value || '').trim();
+        if (raw === '' || !(Number(raw) > 0)) {
+          fieldError(inp, label || 'Įveskite kainą (> 0)');
+          if (!firstBad) firstBad = inp;
+          missingCount++;
+        }
+      }
+      var baseMode = getPricingBaseMode();
+      var vatMode = getPricingVatMode();
+      var model = getPricingModel();
+      var incMode = getPricingIncludedMode();
+      if (baseMode === 'uniform') {
+        needPos('uniform_base', 'Įveskite bazinę kainą');
+      } else {
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_no_vat', 'Įveskite kainą'); });
+      }
+      if (vatMode === 'by_form') {
+        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_vat', 'Įveskite PVM kainą'); });
+      } else if (vatMode === 'percent') {
+        needPos('vat_percent', 'Įveskite %');
+      }
+      if (model !== 'itemized' && incMode === 'combined') {
+        needPos('rt_extraOp', 'Įveskite įkainį');
+      } else {
+        needPos('rt_purchaseInvoice', 'Įveskite įkainį');
+        needPos('rt_saleInvoice', 'Įveskite įkainį');
+        needPos('rt_bankImport', 'Įveskite įkainį');
+        needPos('rt_bankPdf', 'Įveskite įkainį');
+      }
+      needPos('rt_employee', 'Įveskite įkainį');
+      needPos('rt_paidMember', 'Įveskite įkainį');
+      needPos('rt_hourly', 'Įveskite val. įkainį');
+
+      if (firstBad) {
+        msg($('pricingMsg'), 'bad', 'Užpildykite raudonai pažymėtus laukus (' + missingCount + ').');
+        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        firstBad.focus();
+        return;
+      }
+
       var btn = $('savePricingBtn'); btn.disabled = true;
       api('/api/partner/profile', { method: 'POST', body: { pricing: readPricingFromForm() } }).then(function (d) {
-        if (d._status !== 200) { msg($('pricingMsg'), 'bad', d.error || 'Nepavyko išsaugoti'); return; }
+        if (d._status !== 200) {
+          showMissingFields(d.missingFields);
+          var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
+          msg($('pricingMsg'), 'bad', (d.error || 'Nepavyko išsaugoti') + fErr);
+          return;
+        }
         var extra = d.profileStatus === 'pending_review'
           ? ' Profilis pateiktas administratoriaus patvirtinimui (pending_review) ir viešai bus matomas tik po patvirtinimo.'
           : ' Nauji įkainiai taikomi Storno skaičiuoklėje.';
@@ -950,7 +1163,7 @@
           desc: f.elements.desc.value.trim(),
           summary: f.elements.summary.value.trim(),
           features: f.elements.features.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-          software: f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+          software: $('softwareChecks') ? syncSoftwareHidden() : f.elements.software.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
           legalForms: $('legalFormsChecks') ? syncLegalFormsHidden() : f.elements.legalForms.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
         },
       },

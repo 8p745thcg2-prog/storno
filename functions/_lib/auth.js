@@ -56,7 +56,6 @@ export async function registerPartnerAccount(env, input) {
   const email = normEmail(input && input.email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'Įveskite galiojantį el. pašto adresą', status: 400 };
   const name = String((input && input.name) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
-  if (!name) return { error: 'Įveskite buhalterio ar įmonės pavadinimą', status: 400 };
 
   const existing = await env.DB.prepare('SELECT id, partner_id FROM partner_users WHERE email = ?').bind(email).first();
   if (existing) {
@@ -79,8 +78,9 @@ export async function registerPartnerAccount(env, input) {
 
   const partnerId = randomId(12);
   const userId = randomId(12);
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || partnerId.slice(0, 8);
-  const mark = name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
+  const slugBase = name || email.split('@')[0] || '';
+  const slug = slugBase.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || partnerId.slice(0, 8);
+  const mark = (name || email).replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
   const acceptedAt = nowIso();
   const profile = {
     slug: `${slug}-${partnerId.slice(0, 4).toLowerCase()}`,
