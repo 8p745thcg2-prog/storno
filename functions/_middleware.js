@@ -9,15 +9,20 @@ const BLOCKED = [
 
 // JSON-LD struktūrizuotų duomenų blokų SHA-256 kontroliniai kodai (jokių įterptinių JS skriptų nėra).
 export const INLINE_SCRIPT_HASHES = [
+  "'sha256-C0LwJMrz6sK3Ry7kNFLSBr0E6ySj92vQpV61Vi28Hdw='",
   "'sha256-uxv2seIdtl4/131GASDPXWse6yTpmhwcg0ebCrAh1Cs='",
   "'sha256-dT5KWZuvQGm8N6zrF9dJ+pR/rGtIVUaPoPwC1Hgqiac='",
   "'sha256-IGIZ8ZWv6CBlsc4nF5q30MBeScYg0egWvhaaN5uFkB4='",
+  "'sha256-tvWhA1u+tMnBOKkexV7R9RQ0jqIgmC2TTuDmzkoKBJg='",
   "'sha256-6Td5V4ZMK9gCyi/oU5LAnE4G0nOwPlF8XCQwcrcq8m0='",
   "'sha256-1dQHCOrDhet2Q8j4zWqjfbzaSDJ7XZHCO/n5hzzCyXI='",
+  "'sha256-BWaKvUgzrbVREgLo8CgN50IB8C+szpADOzFnFMHSbfk='",
+  "'sha256-V9FGDCAZBSWLvcrvqRU5AiepPziOv13SrssFrAG00zM='",
   "'sha256-lBpx5S+poC9SPpeeGrWp1/FUzHHizj1uanWcXxnbc1A='",
   "'sha256-Mob9PYb1UcHKE5N3EFgMoqQyrmghoM3koYJzX54Aw44='",
   "'sha256-fXvu8iBixALY6dBgk+IISzeuA8yWBx6DH7CKQaLK0S0='",
   "'sha256-rb5Pdth1s8dgaOkru+9vHSnAn4fvVkHn7XU1/dFWLCo='",
+  "'sha256-DPLZ3hYcvb8RusI1FAmKJalUvHv56JnyvZnNxreJM3k='",
   "'sha256-W0IQ7lZYjoNqRbu+veWNwK8DdJHWEM1MFLaCjf7bytA='",
 ];
 
