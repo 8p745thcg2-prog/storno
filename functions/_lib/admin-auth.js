@@ -6,7 +6,7 @@ import { json, sameOrigin } from './http.js';
 import { failsLastDay, DAY_LOCK_MSG, readBearerToken } from './auth.js';
 
 const PENDING_MINUTES = 10;   // laikas antram žingsniui
-const SESSION_HOURS = 8;
+const SESSION_HOURS = 24 * 30; // administratoriaus sesija – 30 dienų
 const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
