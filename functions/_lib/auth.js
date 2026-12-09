@@ -2,6 +2,7 @@
 // Sesijos veikia tik per Authorization: Bearer <token> (slapukai nenaudojami).
 import { sha256Hex, b64encode, safeEqual, randomId } from './crypto.js';
 import { defaultPricing } from './pricing.js';
+import { slugify } from './partner-admin.js';
 
 const SESSION_HOURS = 24 * 30; // buhalterio sesija – 30 dienų
 const CODE_MINUTES = 10;
@@ -79,7 +80,7 @@ export async function registerPartnerAccount(env, input) {
   const partnerId = randomId(12);
   const userId = randomId(12);
   const slugBase = name || email.split('@')[0] || '';
-  const slug = slugBase.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || partnerId.slice(0, 8);
+  const slug = slugify(slugBase, 32) || partnerId.slice(0, 8);
   const mark = (name || email).replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
   const acceptedAt = nowIso();
   const profile = {

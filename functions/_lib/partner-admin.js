@@ -4,6 +4,19 @@ import { sanitizePricing } from './pricing.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LEGAL_FORMS = ['UAB', 'MB', 'Individuali veikla', 'IĮ', 'VšĮ'];
+const LT_MAP = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' };
+
+export function slugify(raw, maxLen = 48) {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/[ąčęėįšųūž]/g, (c) => LT_MAP[c] || c)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, maxLen)
+    .replace(/-$/g, '');
+}
 
 export function normalizeLegalForm(raw) {
   const s = cleanStr(raw, 60);
@@ -62,14 +75,14 @@ export function validatePartner(body, { allowEmptyName = false } = {}) {
 
   const profIn = body.profile && typeof body.profile === 'object' ? body.profile : {};
   const profile = {
-    slug: cleanStr(profIn.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 48),
+    slug: cleanStr(profIn.slug || slugify(name, 48), 48),
     mark: cleanStr(profIn.mark || name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S', 2),
     tag: cleanStr(profIn.tag ?? body.tag ?? '', 60),
     desc: cleanStr(profIn.desc ?? body.desc ?? '', 260),
     summary: cleanStr(profIn.summary ?? body.summary ?? '', 800),
     features: stringArray(profIn.features ?? body.features, 6, 140),
     highlights: stringArray(profIn.highlights ?? body.highlights, 4, 160),
-    software: stringArray(profIn.software ?? body.software, 8, 40),
+    software: stringArray(profIn.software ?? body.software, 20, 40),
     legalForms: normalizeLegalForms(profIn.legalForms ?? body.legalForms),
     workStyle: {
       focus: cleanStr((profIn.workStyle && profIn.workStyle.focus) || '', 200),

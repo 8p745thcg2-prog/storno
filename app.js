@@ -450,13 +450,34 @@
     return missing;
   }
 
+  function normSw(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[ąčęėįšųūž]/g, (c) => ({ ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' }[c] || c))
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function matchesSoftware(list, wanted) {
+    const w = normSw(wanted);
+    if (!w || w === 'nezinau' || w === 'kita') return true;
+    const items = (Array.isArray(list) ? list : []).map(normSw).filter(Boolean);
+    return items.some((s) => {
+      if (s === w) return true;
+      if (w === 'rivile' && s.startsWith('rivile')) return true;
+      if (w.startsWith('rivile ') && s === 'rivile') return true;
+      if (w === 'b1' && (s === 'b1.lt' || s.startsWith('b1 '))) return true;
+      return false;
+    });
+  }
+
   function filteredProviders() {
     const contractFilter = $('filter-contract') ? $('filter-contract').value : '';
     const formVal = $('type').value;
     const d = quoteData();
     let list = providers.map((p, i) => ({ ...p, i })).filter((p) => {
-      if ($('situation').value !== 'new' && $('keep-software').value === 'keep' && $('software').value && $('software').value !== 'Nežinau') {
-        if (!p.software.includes($('software').value)) return false;
+      if ($('situation').value !== 'new' && $('keep-software').value === 'keep' && $('software').value) {
+        if (!matchesSoftware(p.software, $('software').value)) return false;
       }
       if (formVal && Array.isArray(p.legalForms) && p.legalForms.length && !p.legalForms.includes(formVal)) {
         return false;
