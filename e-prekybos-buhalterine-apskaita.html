@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El. parduotuvės buhalterinė apskaita: mokėjimų surinkėjai, sandėlis ir OSS | Storno</title>
+<meta name="description" content="Praktinis gidas el. prekybos verslams Lietuvoje: kaip apskaitoje suderinami mokėjimų surinkėjai (Paysera, Stripe, Montonio), kada taikoma 10 000 € OSS riba ES pardavimams ir kuo skiriasi suminė nuo kiekinės prekių apskaitos.">
+<link rel="canonical" href="https://storno.lt/e-prekybos-buhalterine-apskaita.html">
+<meta property="og:title" content="El. parduotuvės buhalterinė apskaita: mokėjimų surinkėjai, sandėlis ir OSS | Storno">
+<meta property="og:description" content="Pagrindiniai el. parduotuvių apskaitos iššūkiai: mokėjimų tarpininkai, prekių grąžinimai, sandėlio apskaita ir ES OSS 10 000 € riba.">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="lt_LT">
+<meta property="og:site_name" content="Storno">
+<meta property="og:url" content="https://storno.lt/e-prekybos-buhalterine-apskaita.html">
+<link rel="stylesheet" href="assets/typography.css?v=17">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"El. parduotuvės buhalterinė apskaita: mokėjimų surinkėjai, sandėlis ir OSS","inLanguage":"lt","datePublished":"2026-12-09","dateModified":"2026-12-09","author":{"@type":"Organization","name":"Storno","url":"https://storno.lt/"},"publisher":{"@type":"Organization","name":"Storno","url":"https://storno.lt/"},"mainEntityOfPage":"https://storno.lt/e-prekybos-buhalterine-apskaita.html"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Kada el. parduotuvei reikia registruotis OSS sistemoje?","acceptedAnswer":{"@type":"Answer","text":"Parduodant prekes fiziniams asmenims į kitas ES valstybes nares (ES vidaus nuotolinė prekyba), galioja bendra 10 000 € riba per metus visoms ES šalims kartu. Ją viršijus (arba pasirinkus savanoriškai), taikomas pirkėjo šalies PVM tarifas – per OSS sistemą Lietuvoje jį galima deklaruoti vieno langelio principu be atskiros PVM registracijos kiekvienoje ES valstybėje."}},{"@type":"Question","name":"Kodėl el. prekybos apskaita skiriasi nuo įprastos paslaugų įmonės apskaitos?","acceptedAnswer":{"@type":"Answer","text":"El. parduotuvėse dažniausiai būna daug smulkių užsakymų, mokėjimų surinkėjų (Paysera, Stripe, Montonio ir kt.) išmokos su išskaičiuotais komisiniais, prekių grąžinimai, valiutų skirtumai, sandėlio savikainos nurašymas ir prekyba į kitas ES šalis."}}]}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+    <nav class="site-nav" aria-label="Pagrindinė navigacija">
+      <a href="kaip-tai-veikia.html">Kaip veikia</a>
+      <a href="imones.html">Buhalteriai</a>
+      <a class="current" href="naudinga.html">Naudinga</a>
+      <a href="index.html#duk">Klausimai</a>
+      <a class="partner-link" href="buhalteriams.html">Buhalteriams</a>
+    </nav>
+    <a class="navcta" href="index.html#skaiciuokle">Skaičiuoti kainą</a>
+    <details class="nav-mobile">
+      <summary class="nav-toggle" aria-label="Meniu"><span aria-hidden="true"></span></summary>
+      <div class="nav-mobile-panel" aria-label="Mobilioji navigacija">
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a class="current" href="naudinga.html">Naudinga</a>
+        <a href="index.html#duk">Klausimai</a>
+        <a href="buhalteriams.html">Buhalteriams</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main class="wrap-narrow">
+  <section class="page-hero">
+    <a class="backlink" href="naudinga.html">← Visi naudingi gidai</a>
+    <div class="eyebrow" style="margin-top:8px">Elektroninė prekyba</div>
+    <h1>El. parduotuvės buhalterinė apskaita: mokėjimų surinkėjai, sandėlis ir OSS</h1>
+    <p>Elektroninė prekyba atrodo paprasta tik iki pirmųjų šimtų užsakymų. Mokėjimų tarpininkų komisiniai, prekių grąžinimai, sandėlio savikaina ir pardavimai į kitas ES šalis greitai parodo, kodėl el. parduotuvei svarbu pasirinkti šią specifiką išmanantį buhalterį.</p>
+  </section>
+
+  <section class="legal-block">
+    <h2>1. Mokėjimų surinkėjai ir faktinės pajamos</h2>
+    <p>Viena dažniausių pradedančių el. parduotuvių klaidų – pajamomis laikyti tik tą sumą, kuri įkrito į įmonės banko sąskaitą. Iš tikrųjų mokėjimų tarpininkai (pvz., Paysera, Montonio, Stripe, PayPal ar prekyviečių platformos) perveda sumą jau atskaičiavę savo komisinį mokestį, grąžinimus ar rezervus.</p>
+    <p>Apskaitoje privaloma registruoti <strong>visą pirkėjo sumokėtą pardavimo sumą</strong>, atskirai fiksuoti tarpininko komisinį mokestį pagal mėnesio sąskaitą (kuriai užsienio tarpininkų atveju dažnai taikomas atvirkštinis PVM) ir tiksliai suderinti išmokų likučius.</p>
+  </section>
+
+  <section class="legal-block">
+    <h2>2. Pardavimai į ES ir OSS (One Stop Shop) 10 000 € riba</h2>
+    <p>Jei parduodate prekes fiziniams asmenims į kitas Europos Sąjungos valstybes nares (ES vidaus nuotolinė prekyba), pagal oficialias VMI taisykles galioja bendra <strong>10 000 € per kalendorinius metus</strong> riba visiems nuotoliniams pardavimams į visas ES šalis kartu.</p>
+    <ul>
+      <li><strong>Iki 10 000 € ribos:</strong> galima taikyti Lietuvos PVM taisykles (jei prekes siunčiate iš Lietuvos ir neturite sandėlių kitose ES šalyse).</li>
+      <li><strong>Viršijus 10 000 € ribą (arba pasirinkus savanoriškai):</strong> privaloma skaičiuoti pirkėjo šalies PVM tarifą. Kad nereikėtų registruotis PVM mokėtoju kiekvienoje ES valstybėje atskirai, per VMI galima registruotis <strong>OSS (One Stop Shop)</strong> schemoje ir teikti ketvirtinę OSS deklaraciją vienoje vietoje.</li>
+      <li><strong>Prekės laikomos kitos ES šalies sandėlyje</strong> (pvz., Amazon FBA ar trečiųjų šalių logistikos sandėlyje): 10 000 € riba netaikoma, ir atsiranda atskiros PVM prievolės toje valstybėje.</li>
+    </ul>
+  </section>
+
+  <section class="legal-block">
+    <h2>3. Suminė ar kiekinė prekių (sandėlio) apskaita?</h2>
+    <ul>
+      <li><strong>Suminė prekių apskaita:</strong> buhalteris apskaitoje veda bendrą prekių vertę pinigine išraiška, o detalų kiekinį likutį pagal prekes (SKU) verslas seka savo el. parduotuvės ar sandėlio sistemoje ir pateikia inventorizacijos duomenis savikainai nurašyti. Tai pigesnis ir greitesnis variantas mažoms bei vidutinėms parduotuvėms.</li>
+      <li><strong>Kiekinė (analitinė) prekių apskaita:</strong> kiekvienos prekės pozicija, kiekis ir savikaina vedami tiesiogiai buhalterinėje programoje (dažnai jungiant automatines integracijas su el. parduotuve). Tai reikalauja daugiau darbo arba techninės integracijos, todėl įkainojama brangiau.</li>
+    </ul>
+  </section>
+
+  <section class="legal-block">
+    <h2>4. Kaip išsirinkti buhalterį el. parduotuvei</h2>
+    <p><a href="index.html#skaiciuokle" style="text-decoration:underline;font-weight:600">Storno skaičiuoklėje</a> atsidarykite skiltį <em>„Papildomi parametrai“</em> ir pažymėkite tiksliai tai, ko reikia jūsų parduotuvei – suminę ar kiekinę prekių apskaitą, OSS / IOSS deklaravimą, pirkimus ne eurais ar ES sandorius. Sistema automatiškai parodys tik tuos buhalterius ir buhalterines įmones, kurios šias paslaugas teikia ir turi joms nustatytus įkainius.</p>
+  </section>
+
+  <div class="closing-cta">
+    <div>
+      <div class="eyebrow">Apskaita el. prekybai</div>
+      <h2>Palyginkite el. prekybos apskaitą teikiančius buhalterius</h2>
+      <p>Taip pat skaitykite: <a href="kada-reikia-tapti-pvm-moketoju.html" style="text-decoration:underline;font-weight:600">Kada privaloma registruotis PVM mokėtoju (2026 m. ribos ir SVS) →</a></p>
+    </div>
+    <a class="btn accent" href="index.html#skaiciuokle">Skaičiuoti kainą →</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-col">
+        <h4>Storno</h4>
+        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <ul class="footer-meta">
+          <li><a href="tel:+37064111306">+370 641 11306</a></li>
+          <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Klientams</h4>
+        <a href="index.html#skaiciuokle">Skaičiuoklė</a>
+        <a href="kaip-tai-veikia.html">Kaip veikia</a>
+        <a href="imones.html">Buhalteriai</a>
+        <a href="naudinga.html">Naudinga informacija</a>
+        <a href="index.html#duk">Dažniausi klausimai</a>
+      </div>
+      <div class="footer-col">
+        <h4>Buhalteriams</h4>
+        <a href="buhalteriams.html">Informacija buhalteriams</a>
+        <a href="partneris.html">Buhalterio paskyra</a>
+      </div>
+      <div class="footer-col">
+        <h4>Teisinė informacija</h4>
+        <a href="privatumo-politika.html">Privatumo politika</a>
+        <a href="naudojimosi-taisykles.html">Naudojimosi taisyklės</a>
+        <a href="teisiniai-dokumentai.html">Teisiniai dokumentai</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a class="footer-logo" href="index.html" aria-label="Storno pradžia"><img src="assets/storno-logo.png" alt="Storno"></a>
+      <span>© 2026 Storno.</span>
+    </div>
+  </div>
+</footer>
+<script src="assets/feedback.js?v=1" defer></script>
+</body>
+</html>
