@@ -1198,19 +1198,32 @@ h4 {
   color: #d97706;
 }
 
+.provider-desc-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .provider-desc {
   margin: 0;
   font-size: 0.8125rem;
   color: var(--text-secondary);
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
 }
 
 .provider-profile-link {
   color: var(--brand-ink);
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
+  align-self: flex-start;
 }
 
 .provider-profile-link:hover {

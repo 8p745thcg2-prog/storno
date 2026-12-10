@@ -360,10 +360,10 @@
       : q.tariff.annual.included
         ? 'Metinės deklaracijos'
         : 'Metinės deklaracijos (vienkartinis)';
-    const val = !showPrice
-      ? '–'
-      : q.tariff.annual.included
-        ? 'Įskaičiuota į mėnesio kainą'
+    const val = q.tariff.annual.included
+      ? 'Įskaičiuota į mėnesio kainą'
+      : !showPrice
+        ? '–'
         : eur(q.annual) + (historyOnly() ? ' už laikotarpį' : ' / metus');
     return `<div class="annual-price"><span>${label}</span><b>${val}</b></div>` +
       (hasQuote && issues.length ? `<div class="quote-note">${issues.slice(0, 2).map(esc).join('<br>')}</div>` : '');
@@ -568,28 +568,39 @@
       return parts.length ? `<div class="review-stats">${parts.join(' · ')}</div>` : '';
     }
 
-    function excerpt(text, maxLen) {
-      const clean = String(text || '').replace(/\s+/g, ' ').trim();
-      if (!clean || clean.length <= maxLen) return { text: clean, cut: false };
-      const sliced = clean.slice(0, maxLen);
-      const lastSpace = sliced.lastIndexOf(' ');
-      const out = (lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(/[,.;:–—-]+$/, '');
-      return { text: `${out}…`, cut: true };
+    const FORM_PRICE_META = [
+      ['Individuali veikla', 'iv_no_vat', 'IV'],
+      ['MB', 'mb_no_vat', 'MB'],
+      ['UAB', 'uab_no_vat', 'UAB'],
+      ['IĮ', 'ii_no_vat', 'IĮ'],
+      ['VšĮ', 'vsi_no_vat', 'VšĮ'],
+    ];
+    function basePriceInfo(p) {
+      const bf = p.pricing && p.pricing.baseByForm;
+      if (!bf) return { min: p.pricing.base, hint: `Nuo ${p.pricing.base} € / mėn.` };
+      const served = Array.isArray(p.legalForms) && p.legalForms.length
+        ? FORM_PRICE_META.filter(([form]) => p.legalForms.includes(form))
+        : FORM_PRICE_META;
+      const entries = (served.length ? served : FORM_PRICE_META)
+        .map(([, key, short]) => ({ short, val: Number(bf[key]) }))
+        .filter((x) => Number.isFinite(x.val) && x.val > 0);
+      if (!entries.length) return { min: p.pricing.base, hint: `Nuo ${p.pricing.base} € / mėn.` };
+      const min = Math.min(...entries.map((x) => x.val));
+      const hint = entries.slice(0, 2).map((x) => `${x.short} nuo ${x.val} €`).join(' · ');
+      return { min, hint };
     }
 
     const showPrice = hasLiveInput || hasQuote;
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
       const isSelected = hasQuote && selectedProviderId === p.id;
-      const baseHint = p.pricing && p.pricing.baseByForm
-        ? `IV nuo ${p.pricing.baseByForm.iv_no_vat} € · MB nuo ${p.pricing.baseByForm.mb_no_vat} €`
-        : `Nuo ${p.pricing.base} € / mėn.`;
+      const baseInfo = basePriceInfo(p);
       const priceCaption = hasQuote
         ? 'Apskaičiuota kaina be PVM'
         : hasLiveInput
           ? 'Preliminari kaina be PVM'
-          : baseHint;
-      const cardDesc = excerpt(p.desc || p.summary, 110);
+          : baseInfo.hint;
+      const cardText = String(p.summary || p.desc || '').replace(/\s+/g, ' ').trim();
       const profileHref = p.slug ? `imone/${encodeURIComponent(p.slug)}` : '';
       return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
         <div class="providerhead">
@@ -601,11 +612,11 @@
           <span class="tag">${esc(p.tag)}</span>
         </div>
         ${cardReviewStats(p)}
-        ${(cardDesc.text || profileHref) ? `<p class="provider-desc">${esc(cardDesc.text)}${profileHref ? ` <a class="provider-profile-link" href="${profileHref}">Plačiau profilyje →</a>` : ''}</p>` : ''}
+        ${(cardText || profileHref) ? `<div class="provider-desc-wrap">${cardText ? `<p class="provider-desc">${esc(cardText)}</p>` : ''}${profileHref ? `<a class="provider-profile-link" href="${profileHref}">Plačiau profilyje →</a>` : ''}</div>` : ''}
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
-            <strong>${showPrice ? eur(priceVal) : `nuo ${p.pricing.baseByForm ? p.pricing.baseByForm.iv_no_vat : p.pricing.base} €`}</strong>
+            <strong>${showPrice ? eur(priceVal) : `nuo ${baseInfo.min} €`}</strong>
             <span>${showPrice ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : ' / mėn.'}</span>
           </div>
           <small>${esc(priceCaption)}</small>
