@@ -157,7 +157,13 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=29">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/assets/typography.css?v=31">
 </head>
 <body>
 <header class="site-header">
@@ -183,7 +189,7 @@ function renderPage(p, baseUrl) {
 </header>
 
 <main class="wrap">
-  <section class="page-hero">
+  <section class="page-hero profile-hero">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
     <div class="providerhead" style="margin-top:8px">
       ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
