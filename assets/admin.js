@@ -257,6 +257,40 @@
       box.appendChild(el('h3', { style: 'margin-top:14px' }, 'Audito žurnalas'));
       var log = el('div', { class: 'audit-log-list' }); box.appendChild(log);
       r.log.forEach(function (x) { log.appendChild(el('div', null, when(x.at) + ' · ' + x.actor_type + ' · ' + x.action)); });
+
+      var reqLabel = (r.summary && r.summary.number) || r.id;
+      var rDz = el('div', { class: 'admin-danger-zone' });
+      rDz.appendChild(el('p', null, 'Pašalina užklausą, sutarties PDF failą ir susietus mokėjimo / atsiliepimų įrašus.'));
+      var rDelBtn = el('button', { type: 'button', class: 'btn danger sm' }, 'Ištrinti užklausą');
+      function performReqDelete(force) {
+        rDelBtn.disabled = true;
+        var path = '/api/admin/requests/' + encodeURIComponent(r.id) + (force ? '?force=1' : '');
+        api(path, { method: 'DELETE' }).then(function (d) {
+          if (d._status === 409 && d.needsForce && !force) {
+            rDelBtn.disabled = false;
+            var warnTxt = 'Užklausa „' + reqLabel + '“ pažymėta kaip apmokėta / pasirašyta.\n\nAr tikrai norite visam laikui ištrinti šį įrašą (jei tai testinė sutartis)?';
+            if (window.confirm(warnTxt)) performReqDelete(true);
+            return;
+          }
+          if (d._status !== 200) {
+            msg(out, 'bad', d.error || 'Nepavyko ištrinti užklausos.');
+            rDelBtn.disabled = false;
+            return;
+          }
+          currentReq = null;
+          box.textContent = '';
+          box.appendChild(el('div', { class: 'msg ok' }, 'Užklausa „' + reqLabel + '“ pašalinta.'));
+          loadOverview();
+          loadRequests();
+          loadCommissions();
+        });
+      }
+      rDelBtn.addEventListener('click', function () {
+        if (!window.confirm('Ar tikrai norite visam laikui ištrinti užklausą „' + reqLabel + '“? Šio veiksmo atšaukti nepavyks.')) return;
+        performReqDelete(false);
+      });
+      rDz.appendChild(rDelBtn);
+      box.appendChild(rDz);
     });
   }
 
