@@ -564,4 +564,54 @@ assert.equal(testDemoSlug.status, 200);
 const testDemoHtml = await testDemoSlug.text();
 assert.match(testDemoHtml, /Teikiamos papildomos paslaugos/);
 
+// 5. Pranešimas administratorei tik naujos registracijos metu (ne prisijungiant prie esamos paskyros)
+const { onRequestPost: partnerLogin } = await import('../functions/api/partner/login.js');
+const sentMails = [];
+const origFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (String(url).includes('api.resend.com/emails')) {
+    sentMails.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ id: 'mail_' + sentMails.length }), { status: 200 });
+  }
+  return origFetch(url, init);
+};
+try {
+  const mailEnv = { ...env, RESEND_API_KEY: 're_test_key' };
+  const newReg = await register({
+    env: mailEnv,
+    request: req('/api/partner/register', {
+      method: 'POST',
+      body: { email: 'visai-naujas@buhalteris.lt', name: 'MB Nauja Apskaita', termsAccepted: true },
+    }),
+  });
+  assert.equal(newReg.status, 201);
+  assert.equal(sentMails.length, 2);
+  assert.deepEqual(sentMails[0].to, ['visai-naujas@buhalteris.lt']);
+  assert.deepEqual(sentMails[1].to, ['info@storno.lt']);
+  assert.match(sentMails[1].subject, /Nauja buhalterio registracija/);
+
+  // Esamo vartotojo prisijungimas per /api/partner/login arba /api/partner/register NESIUNČIA laiško administratorei
+  sqlite.prepare("DELETE FROM login_codes WHERE email = 'visai-naujas@buhalteris.lt'").run();
+  sentMails.length = 0;
+  const existLogin = await partnerLogin({
+    env: mailEnv,
+    request: req('/api/partner/login', { method: 'POST', body: { email: 'visai-naujas@buhalteris.lt' } }),
+  });
+  assert.equal(existLogin.status, 200);
+  assert.equal(sentMails.length, 1);
+  assert.deepEqual(sentMails[0].to, ['visai-naujas@buhalteris.lt']);
+
+  sqlite.prepare("DELETE FROM login_codes WHERE email = 'visai-naujas@buhalteris.lt'").run();
+  sentMails.length = 0;
+  const existViaReg = await register({
+    env: mailEnv,
+    request: req('/api/partner/register', { method: 'POST', body: { email: 'visai-naujas@buhalteris.lt', termsAccepted: true } }),
+  });
+  assert.equal(existViaReg.status, 200);
+  assert.equal(sentMails.length, 1);
+  assert.deepEqual(sentMails[0].to, ['visai-naujas@buhalteris.lt']);
+} finally {
+  globalThis.fetch = origFetch;
+}
+
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

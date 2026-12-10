@@ -359,6 +359,26 @@ export function paymentMismatchAdminMail({ origin = 'https://storno.lt', number,
   };
 }
 
+// Administratorei: kažkas pradėjo naują buhalterio registraciją.
+export function partnerRegisteredAdminMail({ origin = 'https://storno.lt', email, partnerName, phone, legalForm, companyCode }) {
+  const details = [
+    `El. paštas: ${email}`,
+    partnerName ? `Pavadinimas / vardas: ${partnerName}` : null,
+    legalForm ? `Veiklos forma: ${legalForm}` : null,
+    companyCode ? `Kodas: ${companyCode}` : null,
+    phone ? `Telefonas: ${phone}` : null,
+    'Naujam vartotojui išsiųstas 6 skaitmenų patvirtinimo kodas. Sukurtas juodraščio profilis (draft), viešame sąraše dar nerodomas.',
+  ].filter(Boolean);
+  return {
+    subject: `Nauja buhalterio registracija: ${partnerName || email} – Storno`,
+    ...layout({
+      title: 'Pradėta nauja buhalterio registracija',
+      lines: details,
+      button: { label: 'Atidaryti administratoriaus skydelį', url: `${origin}/admin.html` },
+    }),
+  };
+}
+
 // Administratorei: buhalteris pateikė profilį ir kainodarą tvirtinimui (pending_review).
 export function profileSubmittedAdminMail({ origin = 'https://storno.lt', partnerName, email }) {
   return {
