@@ -163,7 +163,7 @@ function renderPage(p, baseUrl) {
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/typography.css?v=31">
+<link rel="stylesheet" href="/assets/typography.css?v=32">
 </head>
 <body>
 <header class="site-header">
@@ -191,53 +191,54 @@ function renderPage(p, baseUrl) {
 <main class="wrap">
   <section class="page-hero profile-hero">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
-    <div class="providerhead" style="margin-top:8px">
-      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
-      <div>
-        <h1>${esc(p.name)}</h1>
-        <div class="provider-badges" style="margin-top:8px">
-          ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
-          <span class="tag">${esc(p.tag)}</span>
+    <div class="profile-hero-grid">
+      <div class="profile-hero-main">
+        <div class="providerhead">
+          ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+          <div>
+            <h1>${esc(p.name)}</h1>
+            <div class="provider-badges" style="margin-top:8px">
+              ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
+              <span class="tag">${esc(p.tag)}</span>
+            </div>
+          </div>
         </div>
+        <p style="margin-top:16px;white-space:pre-line">${esc(p.summary || p.desc)}</p>
+        ${(hasReviews || clientsCount > 0 || statsPriceHtml) ? `<div class="pm-stats" style="margin-top:20px">
+          ${hasReviews ? `<span>★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
+          ${clientsCount > 0 ? `<span>Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
+          ${statsPriceHtml}
+        </div>` : ''}
       </div>
-    </div>
-    <p style="margin-top:16px;white-space:pre-line">${esc(p.summary || p.desc)}</p>
-  </section>
-
-  <div class="pm-stats" style="margin-bottom:28px">
-    ${hasReviews ? `<span>★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
-    ${clientsCount > 0 ? `<span>Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
-    ${statsPriceHtml}
-  </div>
-
-  <section class="section">
-    <div class="grid-2">
-      <div class="card">
+      <aside class="card profile-hero-aside">
         <div class="eyebrow">Stiprybės ir darbo tvarka</div>
         <h2>Apie paslaugų teikėją</h2>
         <ul class="pm-features">${featuresHtml}</ul>
         <p style="margin-top:14px;color:var(--text-secondary)"><strong>Programos:</strong></p>
         <div class="pm-chips">${softwareChips}</div>
         <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
-      </div>
-      <div class="card">
-        <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
-        <h2>Įkainiai pagal kintamuosius</h2>
-        <dl class="pm-rates">
-          ${baseRatesHtml}
-          ${opsRows}
-          ${empRowHtml}
-          ${mbMemberRowHtml}
-          ${annRowHtml}
-          ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
-          ${rt.hourly != null && rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
-          ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties ar įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : ''}
-        </dl>
-        ${offeredOptionalChips ? `<p style="margin-top:16px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
-      </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="card">
+      <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
+      <h2>Įkainiai pagal kintamuosius</h2>
+      <dl class="pm-rates profile-rates-grid">
+        ${baseRatesHtml}
+        ${opsRows}
+        ${empRowHtml}
+        ${mbMemberRowHtml}
+        ${annRowHtml}
+        ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
+        ${rt.hourly != null && rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
+        ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
+        ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
+        ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
+        ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties ar įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : ''}
+      </dl>
+      ${offeredOptionalChips ? `<p style="margin-top:16px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
     </div>
   </section>
 
