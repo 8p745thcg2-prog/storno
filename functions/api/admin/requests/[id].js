@@ -68,3 +68,61 @@ export async function onRequestGet({ request, env, params }) {
     log,
   });
 }
+
+// DELETE /api/admin/requests/:id – pašalina testinę užklausą/sutartį ir su ja susijusius įrašus bei R2 failą.
+// Apmokėtoms / pasirašytoms sutartims be ?force=1 grąžina 409, kad nebūtų ištrinta netyčia.
+export async function onRequestDelete({ request, env, params }) {
+  const { session, error } = await requireAdmin(request, env, { write: true });
+  if (error) return error;
+  const id = String(params.id || '');
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return notFound();
+  const existing = await env.DB.prepare('SELECT id, status, summary FROM requests WHERE id = ?').bind(id).first();
+  if (!existing) return notFound();
+
+  const url = new URL(request.url);
+  const force = url.searchParams.get('force') === '1';
+
+  const payRow = await env.DB.prepare(
+    "SELECT COUNT(*) AS paid FROM payments WHERE request_id = ? AND status = 'apmoketa'"
+  ).bind(id).first();
+  const paidCount = Number((payRow && payRow.paid) || 0);
+  const isPaid = existing.status === 'apmoketa' || existing.status === 'pasirasyta' || paidCount > 0;
+
+  if (!force && isPaid) {
+    return json({
+      error: 'Ši užklausa yra pažymėta kaip apmokėta arba pasirašyta. Patvirtinkite pakartotinai, jei tai testinis įrašas.',
+      needsForce: true,
+      status: existing.status,
+      paidCount,
+    }, 409);
+  }
+
+  const contractRow = await env.DB.prepare('SELECT id, file_key FROM contracts WHERE request_id = ?').bind(id).first();
+
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM download_tokens WHERE contract_id IN (SELECT id FROM contracts WHERE request_id = ?)').bind(id),
+    env.DB.prepare('DELETE FROM reviews WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM review_invites WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM payments WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM contracts WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM requests WHERE id = ?').bind(id),
+  ]);
+
+  if (env.CONTRACTS && contractRow && contractRow.file_key) {
+    await env.CONTRACTS.delete(contractRow.file_key).catch(() => {});
+  }
+
+  let num = '';
+  try { num = JSON.parse(existing.summary || '{}').number || ''; } catch { num = ''; }
+  const label = String(num || id).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+  await audit(env, {
+    actorType: 'admin',
+    actorId: session.adminId,
+    action: `${force ? 'request_deleted_force' : 'request_deleted'}:${label}`,
+    objectType: 'request',
+    objectId: id,
+    request,
+  });
+
+  return json({ ok: true, deletedId: id });
+}
