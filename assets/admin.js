@@ -125,6 +125,47 @@
     return el('span', { class: 'badge ' + c }, label || status);
   }
 
+  var monthlyCommissions = [];
+
+  function renderMonthlyCommissions() {
+    var tb = $('commMonthlyRows');
+    if (!tb) return;
+    tb.textContent = '';
+    if (!monthlyCommissions.length) {
+      var tr0 = el('tr');
+      tr0.appendChild(el('td', { colspan: '5' }, 'Mėnesinių įrašų kol kas nėra.'));
+      tb.appendChild(tr0);
+      return;
+    }
+    var sumPaidCount = 0, sumPaid = 0, sumRef = 0, sumWait = 0;
+    monthlyCommissions.forEach(function (m) {
+      sumPaidCount += m.paidCount || 0;
+      sumPaid += m.paidEur || 0;
+      sumRef += m.refundedEur || 0;
+      sumWait += m.waitingEur || 0;
+      var tr = el('tr', { class: 'row' });
+      tr.appendChild(el('td', null, m.month));
+      tr.appendChild(el('td', null, String(m.paidCount || 0)));
+      tr.appendChild(el('td', null, eur(m.paidEur)));
+      tr.appendChild(el('td', null, m.refundedEur > 0 ? eur(m.refundedEur) + ' (' + (m.refundedCount || 0) + ')' : '0,00 €'));
+      tr.appendChild(el('td', null, m.waitingEur > 0 ? eur(m.waitingEur) + ' (' + (m.waitingCount || 0) + ')' : '0,00 €'));
+      tr.addEventListener('click', function () {
+        if ($('fCommMonth')) {
+          $('fCommMonth').value = $('fCommMonth').value === m.month ? '' : m.month;
+          renderCommRows();
+        }
+      });
+      tb.appendChild(tr);
+    });
+    var trSum = el('tr');
+    var tdLbl = el('td'); tdLbl.appendChild(el('strong', null, 'Iš viso')); trSum.appendChild(tdLbl);
+    var tdCnt = el('td'); tdCnt.appendChild(el('strong', null, String(sumPaidCount))); trSum.appendChild(tdCnt);
+    var tdPaid = el('td'); tdPaid.appendChild(el('strong', null, eur(sumPaid))); trSum.appendChild(tdPaid);
+    var tdRef = el('td'); tdRef.appendChild(el('strong', null, eur(sumRef))); trSum.appendChild(tdRef);
+    var tdWait = el('td'); tdWait.appendChild(el('strong', null, eur(sumWait))); trSum.appendChild(tdWait);
+    tb.appendChild(trSum);
+  }
+
   function loadOverview() {
     api('/api/admin/overview').then(function (d) {
       if (d._status !== 200) return;
@@ -133,9 +174,12 @@
       $('kpiRequests').textContent = String(d.requests.total);
       $('kpiRequestsSub').textContent = 'Užrakinta (laukia apm.): ' + (d.requests.locked ?? d.requests.waiting) + ' · Atrakinta (apm.): ' + (d.requests.unlocked ?? d.requests.paid);
       $('kpiCommPaid').textContent = eur(d.commissions.paidEur);
-      $('kpiCommSub').textContent = 'Laukia apm. (užrakinta): ' + eur(d.commissions.waitingEur);
+      var cm = d.commissions.currentMonth;
+      $('kpiCommSub').textContent = (cm ? ('Šį mėn. (' + cm.month + '): ' + eur(cm.paidEur) + ' · ') : '') + 'Laukia: ' + eur(d.commissions.waitingEur);
       $('kpiRefunds').textContent = String(d.requests.refundRequested);
       $('kpiRefundsSub').textContent = 'Grąžinta iš viso: ' + eur(d.commissions.refundedEur);
+      monthlyCommissions = Array.isArray(d.commissions.monthly) ? d.commissions.monthly : [];
+      renderMonthlyCommissions();
     });
   }
 
@@ -957,35 +1001,100 @@
   }
   $('newPartner').addEventListener('click', function () { currentPart = null; loadPartners(); editPartner(null); });
 
-  // ---------- 3. Komisiniai (50–200 €), atrakinimo būsenos ir 30 d. grąžinimai ----------
-  function loadCommissions() {
-    api('/api/admin/requests').then(function (d) {
-      if (d._status !== 200) return;
-      var tb = $('commRows'); tb.textContent = '';
-      var rows = d.requests || [];
-      if (!rows.length) {
-        var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '7' }, 'Įrašų kol kas nėra.')); tb.appendChild(tr0);
+  // ---------- 3. Komisiniai (50–200 €), mėnesinė suvestinė, atrakinimo būsenos ir 30 d. grąžinimai ----------
+  var commRequestsCache = [];
+
+  function commMonthForRequest(r) {
+    var iso = (r.status === 'apmoketa' || r.status === 'pasirasyta')
+      ? (r.paidAt || r.updatedAt || r.createdAt)
+      : (r.status === 'grazinta' ? (r.paidAt || r.refundResolvedAt || r.updatedAt || r.createdAt) : r.createdAt);
+    var s = String(iso || '');
+    return /^\d{4}-\d{2}/.test(s) ? s.slice(0, 7) : '';
+  }
+
+  function renderCommRows() {
+    var tb = $('commRows');
+    if (!tb) return;
+    tb.textContent = '';
+    var chosenMonth = $('fCommMonth') ? $('fCommMonth').value : '';
+    var rows = chosenMonth
+      ? commRequestsCache.filter(function (r) { return commMonthForRequest(r) === chosenMonth; })
+      : commRequestsCache;
+    if (!rows.length) {
+      var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '8' }, 'Įrašų pagal pasirinktą laikotarpį nėra.')); tb.appendChild(tr0);
+      return;
+    }
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', null, r.number || r.id.slice(0, 8)));
+      tr.appendChild(el('td', null, when(r.paidAt || r.createdAt)));
+      tr.appendChild(el('td', null, r.partnerName || '–'));
+      tr.appendChild(el('td', null, eur(r.priceEur)));
+      tr.appendChild(el('td', null, eur(r.commissionEur)));
+      var tdP = el('td'); tdP.appendChild(badge(r.status, r.unlockStatusLabel || r.paymentStatus)); tr.appendChild(tdP);
+      tr.appendChild(el('td', null, r.refundStatus !== 'none' ? r.refundStatusLabel : (r.refundDeadlineAt ? 'Iki ' + when(r.refundDeadlineAt) : '–')));
+      var tdA = el('td');
+      if (r.refundStatus === 'requested' || r.status === 'apmoketa' || r.status === 'pasirasyta') {
+        var bOk = el('button', { type: 'button', class: 'btn accent sm' }, 'Grąžinti (30 d.)');
+        bOk.addEventListener('click', function () { resolveRefund(r.id, 'approve', r.refundReason || '30 d. garantija', $('commMsg')); });
+        tdA.appendChild(bOk);
+      } else {
+        tdA.textContent = '–';
+      }
+      tr.appendChild(tdA);
+      tb.appendChild(tr);
+    });
+  }
+
+  if ($('fCommMonth')) $('fCommMonth').addEventListener('change', renderCommRows);
+
+  if ($('commCsvBtn')) {
+    $('commCsvBtn').addEventListener('click', function () {
+      if (!monthlyCommissions.length) {
+        msg($('commMsg'), 'warn', 'Nėra mėnesinių įrašų eksportui.');
         return;
       }
-      rows.forEach(function (r) {
-        var tr = el('tr');
-        tr.appendChild(el('td', null, r.number || r.id.slice(0, 8)));
-        tr.appendChild(el('td', null, r.partnerName || '–'));
-        tr.appendChild(el('td', null, eur(r.priceEur)));
-        tr.appendChild(el('td', null, eur(r.commissionEur)));
-        var tdP = el('td'); tdP.appendChild(badge(r.status, r.unlockStatusLabel || r.paymentStatus)); tr.appendChild(tdP);
-        tr.appendChild(el('td', null, r.refundStatus !== 'none' ? r.refundStatusLabel : (r.refundDeadlineAt ? 'Iki ' + when(r.refundDeadlineAt) : '–')));
-        var tdA = el('td');
-        if (r.refundStatus === 'requested' || r.status === 'apmoketa' || r.status === 'pasirasyta') {
-          var bOk = el('button', { type: 'button', class: 'btn accent sm' }, 'Grąžinti (30 d.)');
-          bOk.addEventListener('click', function () { resolveRefund(r.id, 'approve', r.refundReason || '30 d. garantija', $('commMsg')); });
-          tdA.appendChild(bOk);
-        } else {
-          tdA.textContent = '–';
-        }
-        tr.appendChild(tdA);
-        tb.appendChild(tr);
+      var lines = ['Menuo;Apmoketos sutartys (vnt.);Gautas komisinis (Eur);Grazinta 30 d. (Eur);Laukia apmokejimo (Eur)'];
+      monthlyCommissions.forEach(function (m) {
+        lines.push([
+          m.month,
+          m.paidCount || 0,
+          Number(m.paidEur || 0).toFixed(2).replace('.', ','),
+          Number(m.refundedEur || 0).toFixed(2).replace('.', ','),
+          Number(m.waitingEur || 0).toFixed(2).replace('.', ','),
+        ].join(';'));
       });
+      var blob = new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'storno-komisiniai-menesine-suvestine.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    });
+  }
+
+  function loadCommissions() {
+    loadOverview();
+    api('/api/admin/requests').then(function (d) {
+      if (d._status !== 200) return;
+      commRequestsCache = d.requests || [];
+      if ($('fCommMonth')) {
+        var keep = $('fCommMonth').value;
+        var months = [];
+        commRequestsCache.forEach(function (r) {
+          var m = commMonthForRequest(r);
+          if (m && months.indexOf(m) === -1) months.push(m);
+        });
+        months.sort().reverse();
+        $('fCommMonth').textContent = '';
+        $('fCommMonth').appendChild(el('option', { value: '' }, 'Visi mėnesiai'));
+        months.forEach(function (m) { $('fCommMonth').appendChild(el('option', { value: m }, m)); });
+        $('fCommMonth').value = months.indexOf(keep) !== -1 ? keep : '';
+      }
+      renderCommRows();
     });
   }
 
