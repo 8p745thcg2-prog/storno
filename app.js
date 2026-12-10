@@ -1045,7 +1045,7 @@
       ${statsParts.length ? `<div class="pm-stats">${statsParts.join('')}</div>` : ''}
       <div>
         <div class="eyebrow">Apie buhalterį</div>
-        <p>${esc(p.summary || p.desc)}</p>
+        <p style="white-space:pre-line">${esc(p.summary || p.desc)}</p>
         <ul class="pm-features">${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       </div>
       <div class="pm-specs-grid">

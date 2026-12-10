@@ -527,7 +527,7 @@
     var f = $('profileForm');
     if (!f) return;
     if ($('descCount') && f.elements.desc) $('descCount').textContent = '(' + f.elements.desc.value.length + ' / 260)';
-    if ($('summaryCount') && f.elements.summary) $('summaryCount').textContent = '(' + f.elements.summary.value.length + ' / 1500)';
+    if ($('summaryCount') && f.elements.summary) $('summaryCount').textContent = '(' + f.elements.summary.value.length + ' / 4000)';
   }
   if ($('profileForm')) {
     if ($('profileForm').elements.desc) $('profileForm').elements.desc.addEventListener('input', updateCharCounts);
