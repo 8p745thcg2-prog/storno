@@ -131,9 +131,26 @@
 
     <div id="pane-comm" hidden>
       <div class="msg" id="commMsg" style="margin-bottom:14px"></div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="toolbar-inline" style="justify-content:space-between;margin-bottom:10px">
+          <h2 style="margin:0">Mėnesinė komisinių suvestinė</h2>
+          <button id="commCsvBtn" class="btn light sm" type="button">Atsisiųsti CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Mėnuo</th><th>Apmokėta (vnt.)</th><th>Gautas komisinis</th><th>Grąžinta (30 d.)</th><th>Laukia apmokėjimo</th></tr></thead>
+            <tbody id="commMonthlyRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="toolbar-inline" style="justify-content:space-between">
+        <h3 style="margin:0">Sutartys ir mokėjimai</h3>
+        <select id="fCommMonth"><option value="">Visi mėnesiai</option></select>
+      </div>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>Sutarties Nr.</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis (50–200 €)</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
+          <thead><tr><th>Sutarties Nr.</th><th>Data</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis (50–200 €)</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
           <tbody id="commRows"></tbody>
         </table>
       </div>
@@ -188,6 +205,6 @@
   </div>
 </footer>
 
-<script src="assets/admin.js?v=16" defer></script>
+<script src="assets/admin.js?v=17" defer></script>
 </body>
 </html>

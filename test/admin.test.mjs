@@ -206,5 +206,25 @@ assert.equal(r.d.devCode, undefined);
   assert.equal(delPaidForce.s, 200);
   assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM requests WHERE id = 'req_test_paid'").get().n, 0);
   assert.equal((await deleteReq({ env: envWithR2, params: { id: 'req_test_paid' }, request: req('/api/admin/requests/req_test_paid', { method: 'DELETE', token: tok }) })).status, 404);
+
+  // Mėnesinė komisinių suvestinė (/api/admin/overview)
+  sqlite.prepare("INSERT INTO requests (id, status, summary, price_eur, commission_eur, created_at) VALUES ('req_m_nov1', 'apmoketa', '{\"number\":\"N1\"}', 100, 100, '2026-11-10T10:00:00.000Z')").run();
+  sqlite.prepare("INSERT INTO payments (id, request_id, provider_order_id, amount_cents, status, paid_at) VALUES ('pay_m_nov1', 'req_m_nov1', 'ord-m-nov1', 10000, 'apmoketa', '2026-11-12T10:00:00.000Z')").run();
+  sqlite.prepare("INSERT INTO requests (id, status, summary, price_eur, commission_eur, created_at) VALUES ('req_m_dec1', 'apmoketa', '{\"number\":\"D1\"}', 150, 150, '2026-12-01T10:00:00.000Z')").run();
+  sqlite.prepare("INSERT INTO payments (id, request_id, provider_order_id, amount_cents, status, paid_at) VALUES ('pay_m_dec1', 'req_m_dec1', 'ord-m-dec1', 15000, 'apmoketa', '2026-12-02T10:00:00.000Z')").run();
+  sqlite.prepare("INSERT INTO requests (id, status, summary, price_eur, commission_eur, created_at) VALUES ('req_m_dec2', 'laukia_apmokejimo', '{\"number\":\"D2\"}', 70, 70, '2026-12-05T10:00:00.000Z')").run();
+
+  const ovMonthly = await J(await overview({ env, request: req('/api/admin/overview', { token: tok }) }));
+  assert.equal(ovMonthly.s, 200);
+  const nov = ovMonthly.d.commissions.monthly.find((x) => x.month === '2026-11');
+  const dec = ovMonthly.d.commissions.monthly.find((x) => x.month === '2026-12');
+  assert.ok(nov && dec);
+  assert.equal(nov.paidCount, 1);
+  assert.equal(nov.paidEur, 100);
+  assert.equal(dec.paidCount, 1);
+  assert.equal(dec.paidEur, 150);
+  assert.equal(dec.waitingCount, 1);
+  assert.equal(dec.waitingEur, 70);
+  assert.ok(ovMonthly.d.commissions.currentMonth && ovMonthly.d.commissions.currentMonth.month);
 }
 console.log('Visi Storno administratoriaus testai praėjo');

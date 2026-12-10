@@ -21,7 +21,8 @@ export async function onRequestGet({ request, env }) {
             r.refund_status, r.refund_reason, r.refund_requested_at, r.refund_resolved_at, r.refund_deadline_at,
             r.deadline_at, r.created_at, r.updated_at, r.partner_id, p.name AS partner_name,
             c.signing_provider, c.client_signed_at, c.partner_signed_at,
-            (SELECT status FROM payments pm WHERE pm.request_id = r.id ORDER BY pm.created_at DESC LIMIT 1) AS payment_status
+            (SELECT status FROM payments pm WHERE pm.request_id = r.id ORDER BY pm.created_at DESC LIMIT 1) AS payment_status,
+            (SELECT paid_at FROM payments pm WHERE pm.request_id = r.id AND pm.paid_at IS NOT NULL ORDER BY pm.paid_at DESC LIMIT 1) AS paid_at
        FROM requests r
        LEFT JOIN partners p ON p.id = r.partner_id
        LEFT JOIN contracts c ON c.request_id = r.id
@@ -44,6 +45,7 @@ export async function onRequestGet({ request, env }) {
       clientSignedAt: r.client_signed_at || null,
       partnerSignedAt: r.partner_signed_at || null,
       paymentStatus: r.payment_status || 'neapmoketa',
+      paidAt: r.paid_at || null,
       refundStatus: r.refund_status || 'none',
       refundStatusLabel: REFUND_LABELS[r.refund_status || 'none'] || r.refund_status,
       refundReason: r.refund_reason || null,
