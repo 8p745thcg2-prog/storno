@@ -517,9 +517,21 @@
     f.elements.tag.value = prof.tag || '';
     f.elements.desc.value = prof.desc || '';
     f.elements.summary.value = prof.summary || '';
+    updateCharCounts();
     f.elements.features.value = (prof.features || []).join('\n');
     setSoftwareChecks(prof.software || []);
     setLegalFormsChecks(prof.legalForms || []);
+  }
+
+  function updateCharCounts() {
+    var f = $('profileForm');
+    if (!f) return;
+    if ($('descCount') && f.elements.desc) $('descCount').textContent = '(' + f.elements.desc.value.length + ' / 260)';
+    if ($('summaryCount') && f.elements.summary) $('summaryCount').textContent = '(' + f.elements.summary.value.length + ' / 1500)';
+  }
+  if ($('profileForm')) {
+    if ($('profileForm').elements.desc) $('profileForm').elements.desc.addEventListener('input', updateCharCounts);
+    if ($('profileForm').elements.summary) $('profileForm').elements.summary.addEventListener('input', updateCharCounts);
   }
 
   function syncSoftwareHidden() {

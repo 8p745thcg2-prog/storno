@@ -398,8 +398,9 @@
     if (feats.some(function (x) { return /(https?:\/\/|www\.|\.[a-z]{2,}\b)/i.test(String(x || '')); })) {
       warns.push('Stiprybėse yra išorinė nuoroda / svetainės adresas.');
     }
-    if (String(prof.summary || '').length >= 795) {
-      warns.push('Aprašymas pasiekė 800 simbolių ribą – tekstas pabaigoje gali būti nukirstas.');
+    var sumLen = String(prof.summary || '').length;
+    if (sumLen === 800 || sumLen >= 1495) {
+      warns.push('Aprašymas pasiekė simbolių ribą (' + sumLen + ' simb.) – tekstas pabaigoje gali būti nukirstas.');
     }
     if (warns.length) {
       var wBox = el('div', { class: 'msg warn', style: 'margin:0 0 12px;white-space:pre-line' }, warns.map(function (w) { return '• ' + w; }).join('\n'));
