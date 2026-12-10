@@ -69,6 +69,34 @@ function renderPage(p, baseUrl) {
   const bf = pr.baseByForm || {};
   const rt = pr.rates || {};
   const ann = pr.annual || { included: false, ivBase: 45, base: 150 };
+  const servedFormMeta = [
+    ['Individuali veikla', 'iv', 'IV', 'Individuali veikla', 40, 65],
+    ['MB', 'mb', 'MB', 'MB', 90, 115],
+    ['UAB', 'uab', 'UAB', 'UAB', 110, 135],
+    ['IĮ', 'ii', 'IĮ', 'IĮ', 75, 100],
+    ['VšĮ', 'vsi', 'VšĮ', 'VšĮ', 80, 105],
+  ];
+  const activeFormMeta = Array.isArray(p.legalForms) && p.legalForms.length
+    ? servedFormMeta.filter(([form]) => p.legalForms.includes(form))
+    : servedFormMeta.slice(0, 3);
+  const formsToShow = activeFormMeta.length ? activeFormMeta : servedFormMeta.slice(0, 3);
+  const statsPriceHtml = formsToShow.slice(0, 2)
+    .map(([, key, short, , defNo]) => `<span>${short} nuo <b>${bf[`${key}_no_vat`] ?? defNo} € / mėn.</b></span>`)
+    .join('\n    ');
+  const baseRatesHtml = formsToShow
+    .map(([, key, , full, defNo, defVat]) => `<div><dt>${full} (be PVM / su PVM)</dt><dd>${bf[`${key}_no_vat`] ?? defNo} € / ${bf[`${key}_vat`] ?? defVat} €</dd></div>`)
+    .join('\n          ');
+  const servesIv = formsToShow.some(([form]) => form === 'Individuali veikla');
+  const annLabel = ann.included
+    ? 'Metinės deklaracijos'
+    : servesIv
+      ? 'Metinės deklaracijos (IV / įmonėms)'
+      : 'Metinės deklaracijos (įmonėms)';
+  const annVal = ann.included
+    ? 'Įskaičiuotos į mėnesio kainą'
+    : servesIv
+      ? `${ann.ivBase} € / ${ann.base} €`
+      : `${ann.base} €`;
   const offeredOptionalChips = OPTIONAL_SERVICE_LABELS
     .filter(([k]) => rt[k] !== null && rt[k] !== undefined)
     .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${rt[k] === 0 ? 'įskaičiuota' : fmtEur(rt[k])})</span>`)
@@ -160,8 +188,7 @@ function renderPage(p, baseUrl) {
   <div class="pm-stats" style="margin-bottom:28px">
     ${hasReviews ? `<span>★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
     ${clientsCount > 0 ? `<span>Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
-    <span>IV nuo <b>${bf.iv_no_vat ?? 40} € / mėn.</b></span>
-    <span>MB nuo <b>${bf.mb_no_vat ?? 90} € / mėn.</b></span>
+    ${statsPriceHtml}
   </div>
 
   <section class="section">
@@ -178,12 +205,10 @@ function renderPage(p, baseUrl) {
         <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
         <h2>Įkainiai pagal kintamuosius</h2>
         <dl class="pm-rates">
-          <div><dt>Individuali veikla (be PVM / su PVM)</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
-          <div><dt>MB (be PVM / su PVM)</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 115} €</dd></div>
-          <div><dt>UAB (be PVM / su PVM)</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 135} €</dd></div>
+          ${baseRatesHtml}
           ${opsRows}
           <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>
-          <div><dt>Metinės deklaracijos (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuotos į mėnesio kainą' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
+          <div><dt>${annLabel}</dt><dd>${annVal}</dd></div>
           ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
           ${rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
