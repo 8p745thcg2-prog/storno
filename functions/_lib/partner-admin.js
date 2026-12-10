@@ -44,6 +44,15 @@ function cleanStr(v, max = 160) {
   return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 }
 
+function cleanMultiline(v, max = 4000) {
+  return String(v ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
 function stringArray(v, maxItems = 12, maxLen = 120) {
   const arr = Array.isArray(v) ? v : String(v || '').split(/\n|,/).map((x) => x.trim());
   return [...new Set(arr.map((x) => cleanStr(x, maxLen)).filter(Boolean))].slice(0, maxItems);
@@ -79,7 +88,7 @@ export function validatePartner(body, { allowEmptyName = false } = {}) {
     mark: cleanStr(profIn.mark || name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S', 2),
     tag: cleanStr(profIn.tag ?? body.tag ?? '', 60),
     desc: cleanStr(profIn.desc ?? body.desc ?? '', 260),
-    summary: cleanStr(profIn.summary ?? body.summary ?? '', 1500),
+    summary: cleanMultiline(profIn.summary ?? body.summary ?? '', 4000),
     features: stringArray(profIn.features ?? body.features, 6, 140),
     highlights: stringArray(profIn.highlights ?? body.highlights, 4, 160),
     software: stringArray(profIn.software ?? body.software, 20, 40),
