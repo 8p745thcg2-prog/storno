@@ -399,7 +399,7 @@
       warns.push('Stiprybėse yra išorinė nuoroda / svetainės adresas.');
     }
     var sumLen = String(prof.summary || '').length;
-    if (sumLen === 800 || sumLen >= 1495) {
+    if (sumLen === 800 || sumLen >= 3995) {
       warns.push('Aprašymas pasiekė simbolių ribą (' + sumLen + ' simb.) – tekstas pabaigoje gali būti nukirstas.');
     }
     if (warns.length) {
@@ -420,7 +420,8 @@
     row(dlProf, 'Programos', sw.length ? sw.join(', ') : 'Nenurodyta');
     row(dlProf, 'Specializacija', prof.tag || '–');
     row(dlProf, 'Kortelės tekstas', prof.desc || '–');
-    row(dlProf, 'Aprašymas', prof.summary || '–');
+    dlProf.appendChild(el('dt', null, 'Aprašymas'));
+    dlProf.appendChild(el('dd', { style: 'white-space:pre-line' }, prof.summary || '–'));
     row(dlProf, 'Stiprybės', feats.length ? feats.join(' · ') : '–');
     wrap.appendChild(dlProf);
 

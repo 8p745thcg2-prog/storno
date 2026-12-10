@@ -153,7 +153,7 @@ function renderPage(p, baseUrl) {
         </div>
       </div>
     </div>
-    <p style="margin-top:16px">${esc(p.summary || p.desc)}</p>
+    <p style="margin-top:16px;white-space:pre-line">${esc(p.summary || p.desc)}</p>
   </section>
 
   <div class="pm-stats" style="margin-bottom:28px">
