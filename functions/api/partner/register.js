@@ -1,6 +1,7 @@
 import { registerPartnerAccount } from '../../_lib/auth.js';
+import { adminEmails } from '../../_lib/admin-auth.js';
 import { json, readJson, sameOrigin, isProduction, audit } from '../../_lib/http.js';
-import { sendMail, loginCodeMail } from '../../_lib/mail.js';
+import { sendMail, loginCodeMail, partnerRegisteredAdminMail } from '../../_lib/mail.js';
 import { verifyTurnstile, TURNSTILE_ERROR } from '../../_lib/turnstile.js';
 
 // POST /api/partner/register – naujo buhalterio / įmonės registracija ir 6 skaitmenų kodas per Resend.
@@ -22,6 +23,7 @@ export async function onRequestPost({ request, env }) {
   };
 
   if (r.ok) {
+    const email = String(body.email).trim().toLowerCase();
     await audit(env, {
       actorType: 'partner',
       actorId: r.userId || null,
@@ -31,7 +33,7 @@ export async function onRequestPost({ request, env }) {
       request,
     });
     const sent = await sendMail(env, {
-      to: String(body.email).trim().toLowerCase(),
+      to: email,
       ...loginCodeMail(r.code, { isRegistration: !!r.created }),
     });
     await audit(env, {
@@ -39,6 +41,28 @@ export async function onRequestPost({ request, env }) {
       action: sent.ok ? 'mail_register_code_ok' : `mail_register_code_fail:${sent.error}`,
       request,
     });
+    if (r.created) {
+      const origin = new URL(request.url).origin;
+      const adminSent = await sendMail(env, {
+        to: adminEmails(env),
+        idempotencyKey: `partner-registered-${r.partnerId}`,
+        ...partnerRegisteredAdminMail({
+          origin,
+          email,
+          partnerName: String(body.name || '').trim(),
+          phone: String(body.phone || '').trim(),
+          legalForm: body.legalForm || '',
+          companyCode: String(body.companyCode || '').trim(),
+        }),
+      }).catch((err) => ({ ok: false, error: err && err.message ? err.message : 'err' }));
+      await audit(env, {
+        actorType: 'system',
+        action: adminSent.ok ? 'mail_register_admin_ok' : `mail_register_admin_fail:${adminSent.error}`,
+        objectType: 'partner',
+        objectId: r.partnerId || null,
+        request,
+      });
+    }
     if (!isProduction(env)) res.devCode = r.code;
   } else if (r.tooSoon) {
     res.message = 'Kodas jau išsiųstas. Naują galima gauti po minutės.';
