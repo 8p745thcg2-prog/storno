@@ -2,6 +2,7 @@ import catalogProviders from '../../_lib/providers-catalog.js';
 import { sanitizePricing } from '../../_lib/pricing.js';
 import { isProduction } from '../../_lib/http.js';
 import { normalizeLegalForms } from '../../_lib/partner-admin.js';
+import { avatarUrlFor } from '../../_lib/avatar.js';
 
 // GET /api/providers – aktyvūs Storno buhalteriai ir buhalterinės įmonės iš D1 (+ katalogo pavyzdžiai tik testinėje aplinkoje).
 export async function onRequestGet({ env }) {
@@ -55,6 +56,7 @@ export async function onRequestGet({ env }) {
           id: p.id,
           slug: prof.slug || p.id,
           mark,
+          avatarUrl: avatarUrlFor(p.id, prof),
           name: p.name,
           legalForm: p.legal_form || 'UAB',
           companyCode: p.company_code || '',

@@ -2,6 +2,7 @@ import { requireAdmin } from '../../../_lib/admin-auth.js';
 import { json, notFound, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers } from '../../../_lib/partner-admin.js';
 import { sanitizePricing } from '../../../_lib/pricing.js';
+import { preserveAvatarMeta } from '../../../_lib/avatar.js';
 
 const VALID_PROFILE_STATUSES = ['draft', 'pending_review', 'published', 'rejected'];
 
@@ -35,6 +36,7 @@ export async function onRequestPost({ request, env, params }) {
   const d = v.data;
   if (existingProfile.termsAcceptedAt) d.profile.termsAcceptedAt = existingProfile.termsAcceptedAt;
   if (existingProfile.termsVersion) d.profile.termsVersion = existingProfile.termsVersion;
+  preserveAvatarMeta(existingProfile, d.profile);
   const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
   let nextStatus = currentStatus;
   if (VALID_PROFILE_STATUSES.includes(body.profileStatus)) {

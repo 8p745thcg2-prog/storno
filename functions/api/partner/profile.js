@@ -3,6 +3,7 @@ import { validatePartner } from '../../_lib/partner-admin.js';
 import { sanitizePricing, STORNO_CALCULATOR_VARIABLES } from '../../_lib/pricing.js';
 import { adminEmails } from '../../_lib/admin-auth.js';
 import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
+import { avatarUrlFor, preserveAvatarMeta } from '../../_lib/avatar.js';
 import { json, readJson, audit } from '../../_lib/http.js';
 
 // GET /api/partner/profile – buhalterio paskyros profilis, rekvizitai, kainodara, sutarties nustatymai ir tvirtinimo būsena.
@@ -42,6 +43,7 @@ export async function onRequestGet({ request, env }) {
     bankAccount: p.bank_account || '',
     notifyEmails,
     profile,
+    avatarUrl: avatarUrlFor(p.id, profile),
     pricing: sanitizePricing(pricing),
     pricingEntered: !!(pricing && typeof pricing === 'object' && Object.keys(pricing).length > 0),
     contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
@@ -97,6 +99,7 @@ export async function onRequestPost({ request, env }) {
   const d = v.data;
   if (existingProfile.termsAcceptedAt) d.profile.termsAcceptedAt = existingProfile.termsAcceptedAt;
   if (existingProfile.termsVersion) d.profile.termsVersion = existingProfile.termsVersion;
+  preserveAvatarMeta(existingProfile, d.profile);
   const wantsSubmit = body.submitForReview === true;
   const pricingUpdated = body.pricing !== undefined;
   let nextStatus = currentStatus;

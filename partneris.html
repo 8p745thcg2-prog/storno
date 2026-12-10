@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Buhalterio paskyra | Storno</title>
 <meta name="description" content="Storno buhalterio paskyra: profilio ir rekvizitų valdymas, kainos pagal Storno skaičiuoklės kintamuosius, standartinė sutartis ar savo PDF, klientų užklausos ir 30 d. grąžinimai.">
-<link rel="stylesheet" href="assets/typography.css?v=21">
+<link rel="stylesheet" href="assets/typography.css?v=22">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
@@ -143,6 +143,21 @@
               <p class="profile-block-desc">Šią informaciją matys potencialūs klientai jūsų kortelėje Storno buhalterių sąraše ir skaičiuoklėje.</p>
             </div>
             <span class="badge red">Viešas profilis · Matoma klientams</span>
+          </div>
+          <div class="field" style="margin-bottom:12px">
+            <label>Nuotrauka arba įmonės logotipas (nebūtina)</label>
+            <div class="avatar-upload-row">
+              <div class="avatar-preview" id="avatarPreview">S</div>
+              <div class="avatar-upload-controls">
+                <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
+                <div class="avatar-upload-actions">
+                  <button type="button" class="btn light sm" id="avatarPickBtn">Įkelti nuotrauką / logotipą</button>
+                  <button type="button" class="btn danger sm" id="avatarRemoveBtn" hidden>Pašalinti</button>
+                </div>
+                <span class="field-hint" style="margin:0">JPG, PNG arba WebP (iki 2 MB). Rodoma kortelėje ir profilyje vietoj raidės.</span>
+                <div class="msg" id="avatarMsg" style="margin-top:2px"></div>
+              </div>
+            </div>
           </div>
           <div class="field">
             <label>Specializacijos žyma<input name="tag" maxlength="60" placeholder="pvz. IV ir MB apskaita"></label>
@@ -481,7 +496,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=36" defer></script>
+<script src="assets/partneris.js?v=37" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>
