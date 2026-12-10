@@ -12,7 +12,7 @@ import { onRequestGet as me } from '../functions/api/admin/me.js';
 import { onRequestPost as logout } from '../functions/api/admin/logout.js';
 import { onRequestGet as overview } from '../functions/api/admin/overview.js';
 import { onRequestGet as listReq } from '../functions/api/admin/requests/index.js';
-import { onRequestGet as oneReq } from '../functions/api/admin/requests/[id].js';
+import { onRequestGet as oneReq, onRequestDelete as deleteReq } from '../functions/api/admin/requests/[id].js';
 import { onRequestPost as refundReq } from '../functions/api/admin/requests/[id]/refund.js';
 import { onRequestGet as listP, onRequestPost as createP } from '../functions/api/admin/partners/index.js';
 import { onRequestPost as updateP, onRequestDelete as deleteP } from '../functions/api/admin/partners/[id].js';
@@ -181,5 +181,30 @@ assert.equal(r.d.devCode, undefined);
   assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM partners WHERE id = ?').get(pid).n, 0);
   assert.equal(sqlite.prepare("SELECT partner_id FROM requests WHERE id = 'req0000001'").get().partner_id, null);
   assert.equal((await deleteP({ env: envWithR2, params: { id: pid }, request: req('/api/admin/partners/' + pid, { method: 'DELETE', token: tok }) })).status, 404);
+
+  // Testinių užklausų / sutarčių ištrynimas (neapmokėta iškart, apmokėta su ?force=1)
+  sqlite.prepare("INSERT INTO requests (id, status, summary, price_eur) VALUES ('req_test_del1', 'laukia_apmokejimo', '{\"number\":\"STORNO-T1\"}', 80)").run();
+  sqlite.prepare("INSERT INTO contracts (id, request_id, file_key) VALUES ('ctr_test_del1', 'req_test_del1', 'contracts/ctr_test_del1.bin')").run();
+  sqlite.prepare("INSERT INTO download_tokens (token_hash, contract_id, expires_at) VALUES ('th_del1', 'ctr_test_del1', '2030-01-01')").run();
+  sqlite.prepare("INSERT INTO payments (id, request_id, provider_order_id, amount_cents, status) VALUES ('pay_del1', 'req_test_del1', 'ord-del1', 8000, 'pradeta')").run();
+
+  assert.equal((await deleteReq({ env: envWithR2, params: { id: 'req_test_del1' }, request: req('/api/admin/requests/req_test_del1', { method: 'DELETE' }) })).status, 401);
+  const delReq1 = await J(await deleteReq({ env: envWithR2, params: { id: 'req_test_del1' }, request: req('/api/admin/requests/req_test_del1', { method: 'DELETE', token: tok }) }));
+  assert.equal(delReq1.s, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM requests WHERE id = 'req_test_del1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM contracts WHERE id = 'ctr_test_del1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM download_tokens WHERE token_hash = 'th_del1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM payments WHERE id = 'pay_del1'").get().n, 0);
+  assert.ok(deletedR2Keys.includes('contracts/ctr_test_del1.bin'));
+
+  // Apmokėta užklausa: be ?force=1 -> 409, su ?force=1 -> 200
+  sqlite.prepare("INSERT INTO requests (id, status, summary, price_eur) VALUES ('req_test_paid', 'apmoketa', '{\"number\":\"STORNO-T2\"}', 90)").run();
+  const delPaidBlock = await J(await deleteReq({ env: envWithR2, params: { id: 'req_test_paid' }, request: req('/api/admin/requests/req_test_paid', { method: 'DELETE', token: tok }) }));
+  assert.equal(delPaidBlock.s, 409);
+  assert.equal(delPaidBlock.d.needsForce, true);
+  const delPaidForce = await J(await deleteReq({ env: envWithR2, params: { id: 'req_test_paid' }, request: req('/api/admin/requests/req_test_paid?force=1', { method: 'DELETE', token: tok }) }));
+  assert.equal(delPaidForce.s, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM requests WHERE id = 'req_test_paid'").get().n, 0);
+  assert.equal((await deleteReq({ env: envWithR2, params: { id: 'req_test_paid' }, request: req('/api/admin/requests/req_test_paid', { method: 'DELETE', token: tok }) })).status, 404);
 }
 console.log('Visi Storno administratoriaus testai praėjo');
