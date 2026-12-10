@@ -1113,23 +1113,15 @@
       statsParts.push(`<span>Pasirinko <b>${clients}</b></span>`);
     }
 
-    const fullBio = String(p.summary || p.desc || '').replace(/\s+/g, ' ').trim();
-    const modalLimit = 300;
-    let modalBio = fullBio;
-    let modalCut = false;
-    if (fullBio.length > modalLimit) {
-      const sl = fullBio.slice(0, modalLimit);
-      const sp = sl.lastIndexOf(' ');
-      modalBio = `${(sp > modalLimit * 0.6 ? sl.slice(0, sp) : sl).replace(/[,.;:–—-]+$/, '')}…`;
-      modalCut = true;
-    }
+    const fullBio = String(p.summary || p.desc || '').trim();
     const modalProfileHref = p.slug ? `imone/${encodeURIComponent(p.slug)}` : '';
 
     modalBodyEl.innerHTML = `
       ${statsParts.length ? `<div class="pm-stats">${statsParts.join('')}</div>` : ''}
       <div>
         <div class="eyebrow">Apie buhalterį</div>
-        <p>${esc(modalBio)}${modalProfileHref ? ` <a class="provider-profile-link" href="${modalProfileHref}">${modalCut ? 'Skaityti visą profilyje →' : 'Atidaryti profilį →'}</a>` : ''}</p>
+        ${fullBio ? `<p class="pm-bio">${esc(fullBio)}</p>` : ''}
+        ${modalProfileHref ? `<p class="pm-profile-link-row"><a class="provider-profile-link" href="${modalProfileHref}">Atidaryti profilio puslapį →</a></p>` : ''}
         <ul class="pm-features">${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       </div>
       <div class="pm-specs-grid">
