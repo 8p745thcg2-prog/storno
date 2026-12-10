@@ -143,26 +143,64 @@ function optNum(v, min = 0, max = 10000) {
   return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
 }
 
-export function sanitizePricing(input) {
-  const def = defaultPricing();
+function formPrefix(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s === 'iv' || s === 'idv' || s.startsWith('individuali veikla')) return 'iv';
+  if (s === 'mb' || s.startsWith('mažoji bendrija') || s.startsWith('mazoji bendrija')) return 'mb';
+  if (s === 'uab' || s.startsWith('uždaroji akcinė') || s.startsWith('uzdaroji akcine')) return 'uab';
+  if (s === 'iį' || s === 'ii' || s.startsWith('individuali įmon') || s.startsWith('individuali imon')) return 'ii';
+  if (s === 'všį' || s === 'vsi' || s.startsWith('viešoji įstaiga') || s.startsWith('viesoji istaiga')) return 'vsi';
+  return null;
+}
+
+export function sanitizePricing(input, { servedLegalForms } = {}) {
   const src = input && typeof input === 'object' ? input : {};
   const model = src.model === 'itemized' ? 'itemized' : 'package';
   const includedMode = src.includedMode === 'combined' ? 'combined' : 'split';
+
+  const servedPrefixes = Array.isArray(servedLegalForms) && servedLegalForms.length
+    ? new Set(servedLegalForms.map(formPrefix).filter(Boolean))
+    : null;
+  const serves = (prefix) => !servedPrefixes || servedPrefixes.size === 0 || servedPrefixes.has(prefix);
+  const servesCompany = ['mb', 'uab', 'ii', 'vsi'].some(serves);
+
+  const rawVatAddon = optNum(src.vatAddon, 0, 50000);
+  const rawVatPercent = optNum(src.vatPercent, 0, 200);
+  const explicitVatMode = src.vatMode === 'fixed' || src.vatMode === 'percent' || src.vatMode === 'by_form'
+    ? src.vatMode
+    : (typeof src.customVatByForm === 'boolean' ? (src.customVatByForm ? 'by_form' : 'fixed') : null);
+
   const baseByForm = {};
   const hasBbf = !!(src.baseByForm && typeof src.baseByForm === 'object');
-  for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) {
-    if (hasBbf && src.baseByForm[item.key] === null) {
-      baseByForm[item.key] = null;
-    } else {
-      baseByForm[item.key] = num(hasBbf ? src.baseByForm[item.key] : undefined, item.defaultValue, 0, 50000);
+  const round2 = (v) => Math.round(Number(v) * 100) / 100;
+  for (const prefix of ['iv', 'mb', 'uab', 'ii', 'vsi']) {
+    const kNo = `${prefix}_no_vat`;
+    const kVat = `${prefix}_vat`;
+    if (!serves(prefix)) {
+      baseByForm[kNo] = null;
+      baseByForm[kVat] = null;
+      continue;
     }
+    const noVat = hasBbf ? optNum(src.baseByForm[kNo], 0, 50000) : null;
+    let vatVal = hasBbf ? optNum(src.baseByForm[kVat], 0, 50000) : null;
+    if (vatVal === null && noVat !== null) {
+      if (explicitVatMode === 'percent' && rawVatPercent !== null) {
+        vatVal = round2(noVat * (1 + rawVatPercent / 100));
+      } else if (explicitVatMode !== 'by_form' && rawVatAddon !== null) {
+        vatVal = round2(noVat + rawVatAddon);
+      }
+    }
+    baseByForm[kNo] = noVat;
+    baseByForm[kVat] = vatVal;
   }
+
   const srcInc = src.included && typeof src.included === 'object' ? src.included : {};
   const hasSplitInc = srcInc.purchases != null || srcInc.sales != null;
-  const legacyInvInc = srcInc.invoices != null ? Math.round(num(srcInc.invoices, 20, 0, 10000)) : null;
+  const legacyInvInc = srcInc.invoices != null ? Math.round(num(srcInc.invoices, 0, 0, 10000)) : null;
   const included = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.included) {
-    let fallback = item.defaultValue;
+    let fallback = 0;
     if (!hasSplitInc && legacyInvInc != null) {
       if (item.key === 'purchases') fallback = Math.ceil(legacyInvInc / 2);
       if (item.key === 'sales') fallback = Math.floor(legacyInvInc / 2);
@@ -172,25 +210,32 @@ export function sanitizePricing(input) {
   included.invoices = model === 'itemized' ? 0 : (included.purchases + included.sales);
 
   const srcRates = src.rates && typeof src.rates === 'object' ? src.rates : {};
-  const legacyInvRate = srcRates.invoice != null ? num(srcRates.invoice, 1.3, 0, 10000) : null;
+  const legacyInvRate = optNum(srcRates.invoice, 0, 10000);
   const rates = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.rates) {
     if (OPTIONAL_RATE_SET.has(item.key)) {
       rates[item.key] = optNum(srcRates[item.key], 0, 10000);
+    } else if (item.key === 'paidMember' && !serves('mb')) {
+      rates[item.key] = null;
+    } else if (item.key === 'purchaseInvoice' || item.key === 'saleInvoice') {
+      rates[item.key] = optNum(srcRates[item.key], 0, 10000) ?? legacyInvRate;
     } else {
-      const fallback = (item.key === 'purchaseInvoice' || item.key === 'saleInvoice') && legacyInvRate != null
-        ? legacyInvRate
-        : item.defaultValue;
-      rates[item.key] = num(srcRates[item.key], fallback, 0, 10000);
+      rates[item.key] = optNum(srcRates[item.key], 0, 10000);
     }
   }
   rates.invoice = legacyInvRate != null && srcRates.purchaseInvoice == null ? legacyInvRate : rates.purchaseInvoice;
 
   const annual = { included: Boolean(src.annual && src.annual.included) };
   for (const item of STORNO_CALCULATOR_VARIABLES.annual) {
-    annual[item.key] = item.optional
-      ? optNum(src.annual && src.annual[item.key], 0, 50000)
-      : num(src.annual && src.annual[item.key], item.defaultValue, 0, 50000);
+    if (item.key === 'ivBase' && !serves('iv')) {
+      annual[item.key] = null;
+    } else if (item.key === 'base' && !servesCompany) {
+      annual[item.key] = null;
+    } else if (item.key === 'member' && !serves('mb')) {
+      annual[item.key] = null;
+    } else {
+      annual[item.key] = optNum(src.annual && src.annual[item.key], 0, 50000);
+    }
   }
   const oneOff = {};
   for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
@@ -199,9 +244,9 @@ export function sanitizePricing(input) {
   const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat']
     .map((k) => baseByForm[k])
     .filter((v) => v !== null && Number.isFinite(v));
-  const minNoVat = noVatVals.length ? Math.min(...noVatVals) : def.minimum;
-  const base = num(src.base, baseByForm.mb_no_vat ?? noVatVals[0] ?? def.base, 0, 50000);
-  const minimum = num(src.minimum, Math.min(minNoVat, base), 0, 50000);
+  const minNoVat = noVatVals.length ? Math.min(...noVatVals) : null;
+  const base = optNum(src.base, 0, 50000) ?? (baseByForm.mb_no_vat ?? noVatVals[0] ?? null);
+  const minimum = optNum(src.minimum, 0, 50000) ?? (minNoVat !== null && base !== null ? Math.min(minNoVat, base) : (minNoVat ?? base));
   const allSameNoVat = noVatVals.length > 0 && noVatVals.every((v) => v === noVatVals[0]);
   const baseMode = src.baseMode === 'uniform' || src.baseMode === 'by_form'
     ? src.baseMode
@@ -210,16 +255,9 @@ export function sanitizePricing(input) {
     .filter((k) => baseByForm[`${k}_no_vat`] !== null && baseByForm[`${k}_vat`] !== null)
     .map((k) => baseByForm[`${k}_vat`] - baseByForm[`${k}_no_vat`]);
   const allSameDiff = diffs.length > 0 && diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
-  const vatAddon = num(src.vatAddon, Math.max(0, (diffs.length ? diffs[0] : 25) || 0), 0, 50000);
-  const vatPercent = num(src.vatPercent, 20, 0, 200);
-  let vatMode = 'fixed';
-  if (src.vatMode === 'fixed' || src.vatMode === 'percent' || src.vatMode === 'by_form') {
-    vatMode = src.vatMode;
-  } else if (typeof src.customVatByForm === 'boolean') {
-    vatMode = src.customVatByForm ? 'by_form' : 'fixed';
-  } else {
-    vatMode = allSameDiff ? 'fixed' : 'by_form';
-  }
+  const vatAddon = rawVatAddon ?? (diffs.length ? Math.max(0, round2(diffs[0])) : null);
+  const vatPercent = rawVatPercent;
+  let vatMode = explicitVatMode || (diffs.length ? (allSameDiff ? 'fixed' : 'by_form') : 'fixed');
   const customVatByForm = vatMode === 'by_form';
   return { model, includedMode, baseMode, vatMode, vatAddon, vatPercent, customVatByForm, base, minimum, baseByForm, included, rates, annual, oneOff };
 }
@@ -235,12 +273,25 @@ export function baseFormKey(legalForm, vatStatus) {
   return null;
 }
 
-export function calculateQuote(pricingRaw, input = {}) {
+export function calculateQuote(pricingRaw, input = {}, { servedLegalForms } = {}) {
   const round2 = (v) => Math.round(Number(v) * 100) / 100;
-  const p = sanitizePricing(pricingRaw);
+  const p = sanitizePricing(pricingRaw, { servedLegalForms });
   const isVatPercent = input.vat === 'Taip' && p.vatMode === 'percent';
   const key = baseFormKey(input.legalForm, isVatPercent ? 'Ne' : input.vat);
-  const basePrice = round2(key && Number.isFinite(p.baseByForm[key]) ? p.baseByForm[key] : p.base);
+
+  const servedPrefixes = Array.isArray(servedLegalForms) && servedLegalForms.length
+    ? new Set(servedLegalForms.map(formPrefix).filter(Boolean))
+    : null;
+  const reqPrefix = formPrefix(input.legalForm);
+  let unsupportedForm = false;
+  if (servedPrefixes && servedPrefixes.size > 0 && reqPrefix && !servedPrefixes.has(reqPrefix)) {
+    unsupportedForm = true;
+  }
+  if (key && p.baseByForm[key] == null) {
+    unsupportedForm = true;
+  }
+
+  const basePrice = round2(key && p.baseByForm[key] != null ? p.baseByForm[key] : (p.base ?? 0));
   const hasSplitInput = input.purchases != null || input.sales != null;
   const purchases = Math.max(0, Number(input.purchases) || 0);
   const sales = Math.max(0, Number(input.sales) || 0);
@@ -254,6 +305,7 @@ export function calculateQuote(pricingRaw, input = {}) {
   const missingServices = [];
 
   const add = (label, count, rate, inc = 0) => {
+    if (rate == null) return;
     const billable = Math.max(0, count - inc);
     if (billable > 0 && rate > 0) {
       rows.push({ label: `${label} (${billable} × ${rate.toFixed(2).replace('.', ',')} €)`, value: round2(billable * rate) });
@@ -310,35 +362,36 @@ export function calculateQuote(pricingRaw, input = {}) {
     }
   }
 
-  if (isVatPercent && p.vatPercent > 0) {
+  if (isVatPercent && p.vatPercent != null && p.vatPercent > 0) {
     const beforeVat = round2(rows.reduce((sum, r) => sum + r.value, 0));
     const vatExtra = round2(beforeVat * (p.vatPercent / 100));
     if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${p.vatPercent} %)`, value: vatExtra });
   }
 
   const subtotal = round2(rows.reduce((sum, r) => sum + r.value, 0));
-  if (subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(p.minimum - subtotal) });
+  if (p.minimum != null && subtotal < p.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(p.minimum - subtotal) });
   const monthly = round2(rows.reduce((sum, r) => sum + r.value, 0));
 
   let annual = 0;
   if (!p.annual.included) {
     const isIv = String(input.legalForm || '').toLowerCase().includes('individuali');
-    const annBase = isIv ? p.annual.ivBase : p.annual.base;
+    const annBase = isIv ? (p.annual.ivBase ?? 0) : (p.annual.base ?? 0);
     const isMb = String(input.legalForm || '').toLowerCase() === 'mb';
     const members = isMb ? Math.max(0, Number(input.members) || 0) : 0;
     const assets = Math.max(0, Number(input.assets ?? input.asset) || 0);
     const vehicles = Math.max(0, Number(input.vehicles ?? input.vehicle) || 0);
     annual = round2(
       round2(annBase) +
-      round2(members * p.annual.member) +
-      round2(employees * p.annual.employee) +
-      round2(assets * p.annual.asset) +
-      round2(vehicles * p.annual.vehicle)
+      round2(members * (p.annual.member ?? 0)) +
+      round2(employees * (p.annual.employee ?? 0)) +
+      round2(assets * (p.annual.asset ?? 0)) +
+      round2(vehicles * (p.annual.vehicle ?? 0))
     );
   }
 
   return {
-    eligible: missingServices.length === 0,
+    eligible: !unsupportedForm && missingServices.length === 0,
+    unsupportedForm,
     missingServices,
     monthly,
     annual,

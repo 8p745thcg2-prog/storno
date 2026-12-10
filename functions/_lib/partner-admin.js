@@ -100,7 +100,7 @@ export function validatePartner(body, { allowEmptyName = false } = {}) {
     },
   };
 
-  const pricing = body.pricing !== undefined ? sanitizePricing(body.pricing) : undefined;
+  const pricing = body.pricing !== undefined ? sanitizePricing(body.pricing, { servedLegalForms: profile.legalForms }) : undefined;
 
   return {
     ok: !Object.keys(errors).length,

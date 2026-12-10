@@ -1,5 +1,6 @@
 import { renderStandardContract, renderCustomOrderAppendix, validateClient, DEMO_PARTNER } from '../_lib/contract-template.js';
 import { calculateCommissionEur, calculateQuote, sanitizePricing } from '../_lib/pricing.js';
+import { normalizeLegalForms } from '../_lib/partner-admin.js';
 import { encryptField, sha256Hex, randomId, b64encode } from '../_lib/crypto.js';
 import { json, notFound, isProduction, readJson, sameOrigin, audit } from '../_lib/http.js';
 import { verifyTurnstile, TURNSTILE_ERROR } from '../_lib/turnstile.js';
@@ -85,7 +86,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
     ? 'custom_pdf'
     : (body.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard');
   const notifyList = (() => { try { return JSON.parse(partnerRow.notify_emails || '[]'); } catch { return []; } })();
-  const partnerPricing = (() => { try { return JSON.parse(partnerRow.pricing || '{}'); } catch { return {}; } })();
+  const partnerProfile = (() => { try { return JSON.parse(partnerRow.profile || '{}'); } catch { return {}; } })();
+  const servedLegalForms = normalizeLegalForms(partnerProfile.legalForms);
+  const rawPartnerPricing = (() => { try { return JSON.parse(partnerRow.pricing || '{}'); } catch { return {}; } })();
+  const partnerPricing = Object.keys(rawPartnerPricing).length
+    ? sanitizePricing(rawPartnerPricing, { servedLegalForms })
+    : {};
 
   // Tikram buhalteriui kaina, metinis mokestis, komisinis, valandinis įkainis ir vienkartinės
   // paslaugos imami iš jo tarifų D1 bazėje, o ne iš naršyklės.
@@ -103,7 +109,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!LEGAL_FORMS.includes(qi.legalForm) || !VAT_VALUES.includes(qi.vat) || badQty) {
       return json({ error: 'Patikrinkite skaičiuoklės laukus ir apskaičiuokite kainą iš naujo' }, 422);
     }
-    const q = calculateQuote(partnerPricing, {
+    if (servedLegalForms.length && !servedLegalForms.includes(qi.legalForm)) {
+      return json({ error: `Pasirinktas buhalteris neaptarnauja veiklos formos „${qi.legalForm}“.` }, 422);
+    }
+    const q = calculateQuote(rawPartnerPricing, {
       legalForm: clean(qi.legalForm, 30),
       vat: clean(qi.vat, 20),
       bankFormat: clean(qi.bankFormat, 10),
@@ -114,9 +123,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
       euReport: qi.euReport, oss: qi.oss, intrastat: qi.intrastat,
       stock: qi.stock, stockSummary: qi.stockSummary, bankPayment: qi.bankPayment,
       bClass: qi.bClass, access: qi.access, hr: qi.hr, report: qi.report,
-    });
+    }, { servedLegalForms });
     if (!q.eligible) {
-      return json({ error: `Pasirinktas buhalteris neteikia šių paslaugų: ${q.missingServices.join(', ')}` }, 422);
+      return json({
+        error: q.unsupportedForm
+          ? `Pasirinktas buhalteris neaptarnauja veiklos formos „${qi.legalForm}“ arba nenurodė jai kainos.`
+          : `Pasirinktas buhalteris neteikia šių paslaugų: ${q.missingServices.join(', ')}`,
+      }, 422);
     }
     if (!(q.monthly > 0 && q.monthly < 100000)) return json({ error: 'Neteisinga kaina' }, 400);
     if (Math.abs(q.monthly - price) > 0.01 || Math.abs(q.annual - annualEur) > 0.01) {
@@ -125,9 +138,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
     price = q.monthly;
     annualEur = q.annual;
     commissionEur = q.commissionEur;
-    const pr = sanitizePricing(partnerPricing);
-    summary.hourlyRate = pr.rates.hourly > 0 ? pr.rates.hourly : undefined;
-    summary.oneOff = pr.oneOff;
+    summary.hourlyRate = partnerPricing.rates && partnerPricing.rates.hourly > 0 ? partnerPricing.rates.hourly : undefined;
+    summary.oneOff = partnerPricing.oneOff;
   }
 
   const partnerData = {
@@ -142,6 +154,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     email: notifyList[0] || DEMO_PARTNER.email,
     phone: partnerRow.phone || DEMO_PARTNER.phone,
     bank: partnerRow.bank_account || '',
+    servedLegalForms,
     pricing: partnerPricing,
   };
 

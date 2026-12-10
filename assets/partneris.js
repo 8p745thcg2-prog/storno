@@ -1108,12 +1108,18 @@
     var activeKeys = getActiveFormDefs().map(function (d) { return d[1]; });
     var allKeys = ['iv', 'mb', 'uab', 'ii', 'vsi'];
     var baseByForm = {};
-    var vatAddonRaw = f.elements.vat_addon ? String(f.elements.vat_addon.value || '').trim() : '';
-    var vatAddon = vatAddonRaw === '' ? 0 : Math.max(0, Number(vatAddonRaw));
-    var vatPercentRaw = f.elements.vat_percent ? String(f.elements.vat_percent.value || '').trim() : '';
-    var vatPercent = vatPercentRaw === '' ? 0 : Math.max(0, Math.min(200, Number(vatPercentRaw)));
-    var uBaseRaw = f.elements.uniform_base ? String(f.elements.uniform_base.value || '').trim() : '';
-    var uBase = uBaseRaw === '' ? null : Math.max(0, Number(uBaseRaw));
+    var numOrNull = function (el, maxVal) {
+      if (!el) return null;
+      var raw = String(el.value || '').trim();
+      if (raw === '') return null;
+      var n = Number(raw);
+      if (!Number.isFinite(n)) return null;
+      var v = Math.max(0, n);
+      return maxVal != null ? Math.min(maxVal, v) : v;
+    };
+    var vatAddon = numOrNull(f.elements.vat_addon);
+    var vatPercent = numOrNull(f.elements.vat_percent, 200);
+    var uBase = numOrNull(f.elements.uniform_base);
 
     allKeys.forEach(function (k) {
       if (activeKeys.indexOf(k) === -1) {
@@ -1121,25 +1127,22 @@
         baseByForm[k + '_vat'] = null;
         return;
       }
-      var nvRaw = f.elements['bf_' + k + '_no_vat'] ? String(f.elements['bf_' + k + '_no_vat'].value || '').trim() : '';
-      var nv = baseMode === 'uniform' ? uBase : (nvRaw === '' ? null : Math.max(0, Number(nvRaw)));
+      var nv = baseMode === 'uniform' ? uBase : numOrNull(f.elements['bf_' + k + '_no_vat']);
       baseByForm[k + '_no_vat'] = nv;
       if (nv === null) {
         baseByForm[k + '_vat'] = null;
       } else if (vatMode === 'by_form') {
-        var vRaw = f.elements['bf_' + k + '_vat'] ? String(f.elements['bf_' + k + '_vat'].value || '').trim() : '';
-        baseByForm[k + '_vat'] = vRaw === '' ? null : Math.max(0, Number(vRaw));
+        baseByForm[k + '_vat'] = numOrNull(f.elements['bf_' + k + '_vat']);
       } else if (vatMode === 'percent') {
-        baseByForm[k + '_vat'] = Math.round(nv * (1 + vatPercent / 100) * 100) / 100;
+        baseByForm[k + '_vat'] = vatPercent != null ? Math.round(nv * (1 + vatPercent / 100) * 100) / 100 : null;
       } else {
-        baseByForm[k + '_vat'] = Math.round((nv + vatAddon) * 100) / 100;
+        baseByForm[k + '_vat'] = vatAddon != null ? Math.round((nv + vatAddon) * 100) / 100 : null;
       }
     });
 
     var posBases = activeKeys.map(function (k) { return baseByForm[k + '_no_vat']; }).filter(function (v) { return v != null && v > 0; });
-    var minimum = f.elements.minimum && String(f.elements.minimum.value || '').trim() !== ''
-      ? Math.max(0, Number(f.elements.minimum.value || 0))
-      : (posBases.length ? Math.min.apply(null, posBases) : 0);
+    var minRaw = numOrNull(f.elements.minimum);
+    var minimum = minRaw != null ? minRaw : (posBases.length ? Math.min.apply(null, posBases) : null);
 
     var incPurchases = model === 'itemized' ? 0 : Number(f.elements.inc_purchases && f.elements.inc_purchases.value || 0);
     var incSales = model === 'itemized' ? 0 : Number(f.elements.inc_sales && f.elements.inc_sales.value || 0);
@@ -1154,32 +1157,37 @@
           totalOps: incTotalOps,
           employees: Number(f.elements.inc_employees.value || 0),
         };
-    var rates = {};
-    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
-      rates[k] = Number(f.elements['rt_' + k] && f.elements['rt_' + k].value || 0);
-    });
+    var servesIv = activeKeys.indexOf('iv') !== -1;
+    var servesMb = activeKeys.indexOf('mb') !== -1;
+    var servesCo = ['mb', 'uab', 'ii', 'vsi'].some(function (k) { return activeKeys.indexOf(k) !== -1; });
+    var isCombined = model === 'package' && includedMode === 'combined';
+    var rates = {
+      purchaseInvoice: isCombined ? null : numOrNull(f.elements.rt_purchaseInvoice),
+      saleInvoice: isCombined ? null : numOrNull(f.elements.rt_saleInvoice),
+      extraOp: isCombined ? numOrNull(f.elements.rt_extraOp) : null,
+      bankImport: isCombined ? null : numOrNull(f.elements.rt_bankImport),
+      bankPdf: isCombined ? null : numOrNull(f.elements.rt_bankPdf),
+      employee: numOrNull(f.elements.rt_employee),
+      paidMember: servesMb ? numOrNull(f.elements.rt_paidMember) : null,
+      hourly: numOrNull(f.elements.rt_hourly),
+    };
     OPTIONAL_RATE_KEYS.forEach(function (k) {
-      var el = f.elements['rt_' + k];
-      var raw = el ? String(el.value || '').trim() : '';
-      rates[k] = raw === '' ? null : Math.max(0, Number(raw));
+      rates[k] = numOrNull(f.elements['rt_' + k]);
     });
     rates.invoice = rates.purchaseInvoice;
-    var rawZeroBase = f.elements.ann_zero_base ? String(f.elements.ann_zero_base.value || '').trim() : '';
     var annual = {
       included: f.elements.ann_included.checked,
-      ivBase: Number(f.elements.ann_iv_base && f.elements.ann_iv_base.value || 0),
-      base: Number(f.elements.ann_base.value || 0),
-      zeroBase: rawZeroBase === '' ? null : Math.max(0, Number(rawZeroBase)),
-      member: Number(f.elements.ann_member.value || 0),
-      employee: Number(f.elements.ann_employee.value || 0),
-      asset: Number(f.elements.ann_asset.value || 0),
-      vehicle: Number(f.elements.ann_vehicle.value || 0),
+      ivBase: servesIv ? numOrNull(f.elements.ann_iv_base) : null,
+      base: servesCo ? numOrNull(f.elements.ann_base) : null,
+      zeroBase: numOrNull(f.elements.ann_zero_base),
+      member: servesMb ? numOrNull(f.elements.ann_member) : null,
+      employee: numOrNull(f.elements.ann_employee),
+      asset: numOrNull(f.elements.ann_asset),
+      vehicle: numOrNull(f.elements.ann_vehicle),
     };
     var oneOff = {};
     ONE_OFF_KEYS.forEach(function (k) {
-      var el = f.elements['oo_' + k];
-      var raw = el ? String(el.value || '').trim() : '';
-      oneOff[k] = raw === '' ? null : Math.max(0, Number(raw));
+      oneOff[k] = numOrNull(f.elements['oo_' + k]);
     });
     return {
       model: model,
@@ -1189,7 +1197,7 @@
       vatAddon: vatAddon,
       vatPercent: vatPercent,
       customVatByForm: vatMode === 'by_form',
-      base: posBases.length ? posBases[0] : 0,
+      base: posBases.length ? posBases[0] : null,
       minimum: minimum,
       baseByForm: baseByForm,
       included: included,

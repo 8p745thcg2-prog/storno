@@ -299,8 +299,10 @@
       partners.forEach(function (p) {
         var bf = (p.pricing && p.pricing.baseByForm) || {};
         var lf = (p.profile && Array.isArray(p.profile.legalForms) && p.profile.legalForms.length) ? p.profile.legalForms : null;
-        var baseCells = FORM_KEYS.filter(function (fk) { return !lf || lf.indexOf(fk[0]) !== -1; }).slice(0, 2)
-          .map(function (fk) { return fk[2] + ' ' + (bf[fk[1] + '_no_vat'] ?? 0) + ' €'; }).join(' / ');
+        var baseCells = FORM_KEYS.filter(function (fk) {
+          return (!lf || lf.indexOf(fk[0]) !== -1) && bf[fk[1] + '_no_vat'] != null;
+        }).slice(0, 2)
+          .map(function (fk) { return fk[2] + ' ' + bf[fk[1] + '_no_vat'] + ' €'; }).join(' / ');
         var tr = el('tr', { class: 'row' + (currentPart === p.id ? ' active' : '') });
         tr.appendChild(el('td', null, p.name + ' (' + (p.legalForm || 'UAB') + ')'));
         tr.appendChild(el('td', null, p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė'));
@@ -597,14 +599,21 @@
       ? ['Papild. op. ' + fmtNum(rt.extraOp)]
       : ['Pirk. ' + fmtNum(rt.purchaseInvoice), 'Pard. ' + fmtNum(rt.saleInvoice), 'Bankas XML ' + fmtNum(rt.bankImport) + ' / PDF ' + fmtNum(rt.bankPdf)];
     opsParts.push('Darb. ' + fmtNum(rt.employee));
-    opsParts.push('MB narys ' + fmtNum(rt.paidMember));
+    if (!forms.length || forms.indexOf('MB') !== -1) opsParts.push('MB narys ' + fmtNum(rt.paidMember));
     opsParts.push('Val. ' + fmtNum(rt.hourly));
     row(dlPr, 'Pagrindiniai įkainiai', opsParts.join(' · '));
 
-    var annTxt = ann.included
-      ? 'Įskaičiuotos į mėnesio mokestį'
-      : 'IV ' + fmtNum(ann.ivBase) + ' · Įmonėms ' + fmtNum(ann.base) + (ann.zeroBase != null ? ' · Nulinė ' + fmtNum(ann.zeroBase) : '');
-    row(dlPr, 'Metinės ataskaitos', annTxt);
+    var servesIv = !forms.length || forms.indexOf('Individuali veikla') !== -1;
+    var servesCo = !forms.length || ['MB', 'UAB', 'IĮ', 'VšĮ'].some(function (f) { return forms.indexOf(f) !== -1; });
+    var annParts = [];
+    if (ann.included) {
+      annParts.push('Įskaičiuotos į mėnesio mokestį');
+    } else {
+      if (servesIv && ann.ivBase != null) annParts.push('IV ' + fmtNum(ann.ivBase));
+      if (servesCo && ann.base != null) annParts.push('Įmonėms ' + fmtNum(ann.base));
+      if (ann.zeroBase != null) annParts.push('Nulinė ' + fmtNum(ann.zeroBase));
+    }
+    row(dlPr, 'Metinės ataskaitos', annParts.length ? annParts.join(' · ') : 'Nenurodyta');
 
     row(dlPr, 'Papild. paslaugos (' + filledOpt.length + '/17)', filledOpt.length ? filledOpt.join(' · ') : 'Neužpildyta (0 iš 17)');
 

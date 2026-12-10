@@ -11,7 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { PDFDocument } from 'pdf-lib';
 import { b64encode, sha256Hex, decryptBytes } from '../functions/_lib/crypto.js';
 import { calculateCommissionEur, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
-import { renderStandardContract, renderCustomOrderAppendix } from '../functions/_lib/contract-template.js';
+import { renderStandardContract, renderCustomOrderAppendix, buildTariffTableRows } from '../functions/_lib/contract-template.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
 import { onRequestPost as verify } from '../functions/api/partner/verify.js';
 import { onRequestGet as getProfile, onRequestPost as saveProfile } from '../functions/api/partner/profile.js';
@@ -23,6 +23,7 @@ import { onRequestPost as payTest } from '../functions/api/partner/requests/[id]
 import { onRequestPost as refundRequest } from '../functions/api/partner/requests/[id]/refund-request.js';
 import { onRequestGet as getProviders } from '../functions/api/providers/index.js';
 import { onRequestPost as createRequest } from '../functions/api/requests.js';
+import { onRequestPost as contractPreview } from '../functions/api/contract-preview.js';
 import { onRequestPost as reviewPartner } from '../functions/api/admin/partners/[id]/review.js';
 import { onRequestGet as adminOverview } from '../functions/api/admin/overview.js';
 import { onRequestGet as adminRequests } from '../functions/api/admin/requests/index.js';
@@ -293,8 +294,8 @@ const completeRes = await saveProfile({
       submitForReview: true,
       contractMode: 'standard', name: 'Testas', companyCode: '123456', address: 'Vilnius', representative: 'Vardas Pavardė', position: 'direktorius', basis: 'įstatus',
       phone: '+37060000000',
-      profile: { tag: 'IV', desc: 'Aprašymas', summary: 'Išsamus', features: ['A'], software: ['B1'], legalForms: ['MB'] },
-      pricing: { model: 'package', vatMode: 'fixed', vatAddon: 25, minimum: 35, rates: { purchaseInvoice: 1, saleInvoice: 1, bankImport: 1, bankPdf: 1, employee: 10, paidMember: 5, hourly: 50 }, baseByForm: { iv_no_vat: 39, iv_vat: 64, mb_no_vat: 89, mb_vat: 119, uab_no_vat: 99, uab_vat: 129, ii_no_vat: 70, ii_vat: 90, vsi_no_vat: 70, vsi_vat: 90 } },
+      profile: { tag: 'IV', desc: 'Aprašymas', summary: 'Išsamus', features: ['A'], software: ['B1'], legalForms: ['Individuali veikla', 'MB'] },
+      pricing: { model: 'package', vatMode: 'fixed', vatAddon: 25, minimum: 35, included: { purchases: 10, sales: 10, bank: 20, employees: 1 }, rates: { purchaseInvoice: 1, saleInvoice: 1, bankImport: 1, bankPdf: 1, employee: 10, paidMember: 5, hourly: 50 }, annual: { included: false, ivBase: 45, base: 150 }, baseByForm: { iv_no_vat: 39, iv_vat: 64, mb_no_vat: 89, mb_vat: 119, uab_no_vat: 99, uab_vat: 129, ii_no_vat: 70, ii_vat: 90, vsi_no_vat: 70, vsi_vat: 90 } },
     },
   }),
 });
@@ -728,5 +729,113 @@ const mbOnlySubmit = await saveProfile({
   }),
 });
 assert.equal(mbOnlySubmit.status, 200);
+
+// 8. Jokių išgalvotų numatytųjų kainų ir sutarčių generavimas griežtai pagal aptarnaujamas formas
+const emptySan = sanitizePricing({});
+assert.equal(emptySan.baseByForm.iv_no_vat, null);
+assert.equal(emptySan.baseByForm.mb_no_vat, null);
+assert.equal(emptySan.baseByForm.uab_no_vat, null);
+assert.equal(emptySan.rates.purchaseInvoice, null);
+assert.equal(emptySan.rates.employee, null);
+assert.equal(emptySan.rates.hourly, null);
+assert.equal(emptySan.annual.ivBase, null);
+assert.equal(emptySan.annual.base, null);
+assert.equal(emptySan.annual.member, null);
+assert.equal(emptySan.minimum, null);
+
+// Senos DB kainodaros su likusiomis neaptarnaujamų formų reikšmėmis valymas pagal servedLegalForms
+const legacyDirty = sanitizePricing({
+  model: 'itemized',
+  baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 100, mb_vat: 125, uab_no_vat: 110, uab_vat: 135, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105 },
+  rates: { purchaseInvoice: 1.2, saleInvoice: 1, bankImport: 0.3, bankPdf: 0.5, employee: 15, paidMember: 8, hourly: 50 },
+  annual: { included: false, ivBase: 45, base: 180 },
+}, { servedLegalForms: ['MB', 'UAB'] });
+assert.equal(legacyDirty.baseByForm.iv_no_vat, null);
+assert.equal(legacyDirty.baseByForm.iv_vat, null);
+assert.equal(legacyDirty.baseByForm.ii_no_vat, null);
+assert.equal(legacyDirty.baseByForm.vsi_no_vat, null);
+assert.equal(legacyDirty.annual.ivBase, null);
+assert.equal(legacyDirty.annual.member, null);
+assert.equal(legacyDirty.baseByForm.mb_no_vat, 100);
+assert.equal(legacyDirty.baseByForm.uab_no_vat, 110);
+
+// Priedo Nr. 1 lentelė MB+UAB partneriui: jokių IV/IĮ/VšĮ ir jokių neįvestų metinių priedų
+const mbUabRows = buildTariffTableRows({
+  servedLegalForms: ['MB', 'UAB'],
+  pricing: legacyDirty,
+});
+const mbUabText = mbUabRows.map((r) => r.cells.join(' | ')).join('\n');
+assert.match(mbUabText, /Bazė: MB/);
+assert.match(mbUabText, /Bazė: UAB/);
+assert.match(mbUabText, /Metinės finansinės ataskaitos \(MB \/ UAB\)/);
+assert.doesNotMatch(mbUabText, /Individuali veikla|GPM311|Bazė: IĮ|Bazė: VšĮ|MB nario metinės|Darbuotojo metinės/);
+
+// Tik UAB partneris: nėra nei IV, nei MB, nei MB nario įkainių
+const uabOnlyPricing = sanitizePricing({
+  model: 'itemized',
+  baseByForm: { iv_no_vat: 40, mb_no_vat: 90, uab_no_vat: 120, uab_vat: 145 },
+  rates: { purchaseInvoice: 1.5, saleInvoice: 1, bankImport: 0.3, bankPdf: 0.6, employee: 18, paidMember: 8, hourly: 60 },
+  annual: { included: false, ivBase: 45, base: 200, member: 10 },
+}, { servedLegalForms: ['UAB'] });
+const uabOnlyRows = buildTariffTableRows({ servedLegalForms: ['UAB'], pricing: uabOnlyPricing });
+const uabOnlyText = uabOnlyRows.map((r) => r.cells.join(' | ')).join('\n');
+assert.match(uabOnlyText, /Bazė: UAB/);
+assert.match(uabOnlyText, /Metinės finansinės ataskaitos \(UAB\)/);
+assert.doesNotMatch(uabOnlyText, /Individuali veikla|Bazė: MB|MB nario|Bazė: IĮ|Bazė: VšĮ/);
+
+// Partneris dabar aptarnauja TIK MB ir UAB: /api/requests ir /api/contract-preview turi atmesti IV (422)
+const ivPreviewBlocked = await contractPreview({
+  env,
+  request: req('/api/contract-preview', {
+    method: 'POST',
+    body: {
+      partnerId,
+      priceEur: 40,
+      annualEur: 0,
+      quoteInput: { legalForm: 'Individuali veikla', vat: 'Ne', bankFormat: 'import', purchases: 5, sales: 5, bank: 5, employees: 0 },
+      summary: { legalForm: 'Individuali veikla', vat: 'Ne' },
+      client: sampleClient,
+    },
+  }),
+});
+assert.equal(ivPreviewBlocked.status, 422);
+
+const ivRequestBlocked = await createRequest({
+  env,
+  request: req('/api/requests', {
+    method: 'POST',
+    body: {
+      partnerId,
+      providerName: 'Testas',
+      priceEur: 100,
+      annualEur: 0,
+      quoteInput: { legalForm: 'Individuali veikla', vat: 'Ne', bankFormat: 'import', purchases: 5, sales: 5, bank: 5, employees: 0 },
+      summary: { legalForm: 'Individuali veikla', vat: 'Ne', purchases: 5, sales: 5, bank: 5, employees: 0, startDate: '2026-12-01' },
+      client: sampleClient,
+      signature: { fullName: 'Jonas Klientas', consent: true },
+    },
+  }),
+});
+assert.equal(ivRequestBlocked.status, 422);
+
+// O aptarnaujamai formai (MB) peržiūra ir sutarties PDF veikia (200)
+const mbPreviewOk = await contractPreview({
+  env,
+  request: req('/api/contract-preview', {
+    method: 'POST',
+    body: {
+      partnerId,
+      priceEur: 100,
+      annualEur: 0,
+      quoteInput: { legalForm: 'MB', vat: 'Ne', bankFormat: 'import', purchases: 0, sales: 0, bank: 0, employees: 0 },
+      summary: { legalForm: 'MB', vat: 'Ne', purchases: 0, sales: 0, bank: 0, employees: 0, startDate: '2026-12-01' },
+      client: sampleClient,
+    },
+  }),
+});
+assert.equal(mbPreviewOk.status, 200);
+assert.equal(mbPreviewOk.headers.get('Content-Type'), 'application/pdf');
+const mbPreviewDoc = await PDFDocument.load(new Uint8Array(await mbPreviewOk.arrayBuffer()));
+assert.ok(mbPreviewDoc.getPageCount() >= 2);
 
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');
