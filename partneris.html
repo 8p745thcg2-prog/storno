@@ -178,8 +178,8 @@
             </div>
           </div>
           <div class="fields cols-2" style="margin-top:12px">
-            <div class="field"><label>Trumpas aprašymas kortelėje<textarea name="desc" rows="2" placeholder="Pvz. Buhalterinės apskaitos paslaugos MB, UAB ir individualiai veiklai visoje Lietuvoje."></textarea></label></div>
-            <div class="field"><label>Išsamus aprašymas profilyje<textarea name="summary" rows="2" placeholder="Pvz. Papasakokite apie patirtį, darbo eigą, dokumentų perdavimą ir bendravimą su klientais."></textarea></label></div>
+            <div class="field"><label>Trumpas aprašymas kortelėje <small id="descCount" class="summary-meta">(0 / 260)</small><textarea name="desc" rows="2" maxlength="260" placeholder="Pvz. Buhalterinės apskaitos paslaugos MB, UAB ir individualiai veiklai visoje Lietuvoje."></textarea></label></div>
+            <div class="field"><label>Išsamus aprašymas profilyje <small id="summaryCount" class="summary-meta">(0 / 1500)</small><textarea name="summary" rows="4" maxlength="1500" placeholder="Pvz. Papasakokite apie patirtį, darbo eigą, dokumentų perdavimą ir bendravimą su klientais."></textarea></label></div>
             <div class="field"><label>Pagrindinės stiprybės (po vieną eilutėje)<textarea name="features" rows="3" placeholder="Pvz. Aiški kainodara pagal Storno kintamuosius&#10;Atsakymas ir sutarties patvirtinimas per 3 d. d."></textarea></label></div>
           </div>
         </section>
@@ -337,8 +337,8 @@
             </div>
           </section>
 
-          <details class="calc-more pricing-more" id="extraRatesDetails">
-            <summary><span>Kiti papildomų paslaugų įkainiai (nebūtina) <small id="extraRatesCount" class="summary-meta">(16 laukų · tuščia = neteikiu)</small></span></summary>
+          <details class="calc-more pricing-more" id="extraRatesDetails" open>
+            <summary><span>Papildomų paslaugų įkainiai <small id="extraRatesCount" class="summary-meta">(16 laukų · tuščia = neteikiu)</small></span></summary>
             <div class="calc-more-body">
               <p class="pricing-hint-bar"><strong>Tuščias laukas = paslaugos neteikiu</strong> (jei klientui jos reikės, jūsų profilis jam nebus rodomas). <strong>0</strong> = paslauga įskaičiuota į bazinę kainą. <strong>Skaičius &gt; 0</strong> = pridedama prie mėnesio kainos.</p>
               <div class="rate-table">
@@ -362,8 +362,8 @@
             </div>
           </details>
 
-          <details class="calc-more pricing-more">
-            <summary><span>Vienkartinių darbų kainoraštis (nebūtina) <small id="oneOffRatesCount" class="summary-meta">(tuščia = nenurodyta)</small></span></summary>
+          <details class="calc-more pricing-more" open>
+            <summary><span>Vienkartinių darbų kainoraštis <small id="oneOffRatesCount" class="summary-meta">(tuščia = nenurodyta)</small></span></summary>
             <div class="calc-more-body">
               <p class="pricing-hint-bar"><strong>Tuščias laukas = nenurodyta</strong> (į profilį ir sutartį neįtraukiama – derinama atskirai). <strong>0</strong> = įskaičiuota į mėnesio mokestį. <strong>Skaičius &gt; 0</strong> = rodoma profilyje ir įrašoma į sutartį. Mėnesinės kainos skaičiuoklėje nekeičia.</p>
               <div class="rate-table">
@@ -481,7 +481,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=33" defer></script>
+<script src="assets/partneris.js?v=34" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>

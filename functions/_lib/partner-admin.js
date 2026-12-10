@@ -79,7 +79,7 @@ export function validatePartner(body, { allowEmptyName = false } = {}) {
     mark: cleanStr(profIn.mark || name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S', 2),
     tag: cleanStr(profIn.tag ?? body.tag ?? '', 60),
     desc: cleanStr(profIn.desc ?? body.desc ?? '', 260),
-    summary: cleanStr(profIn.summary ?? body.summary ?? '', 800),
+    summary: cleanStr(profIn.summary ?? body.summary ?? '', 1500),
     features: stringArray(profIn.features ?? body.features, 6, 140),
     highlights: stringArray(profIn.highlights ?? body.highlights, 4, 160),
     software: stringArray(profIn.software ?? body.software, 20, 40),
