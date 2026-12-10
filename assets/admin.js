@@ -399,7 +399,7 @@
       warns.push('Stiprybėse yra išorinė nuoroda / svetainės adresas.');
     }
     var sumLen = String(prof.summary || '').length;
-    if (sumLen === 800 || sumLen >= 3995) {
+    if (sumLen === 800 || sumLen >= 1495) {
       warns.push('Aprašymas pasiekė simbolių ribą (' + sumLen + ' simb.) – tekstas pabaigoje gali būti nukirstas.');
     }
     if (warns.length) {
