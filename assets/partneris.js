@@ -740,7 +740,11 @@
   }
 
   if ($('legalFormsChecks')) {
-    $('legalFormsChecks').addEventListener('change', syncLegalFormsHidden);
+    $('legalFormsChecks').addEventListener('change', function () {
+      syncLegalFormsHidden();
+      syncPricingVisibility();
+      updatePricingPreview();
+    });
   }
 
   // ---------- Automatinis rekvizitų užpildymas iš Registrų centro (/api/company) ----------
@@ -877,6 +881,34 @@
     return checked && checked.value === 'combined' ? 'combined' : 'split';
   }
 
+  var FORM_DEFS = [
+    ['Individuali veikla', 'iv', 'IV'],
+    ['MB', 'mb', 'MB'],
+    ['UAB', 'uab', 'UAB'],
+    ['IĮ', 'ii', 'IĮ'],
+    ['VšĮ', 'vsi', 'VšĮ'],
+  ];
+
+  function getSelectedLegalForms() {
+    var wrap = $('legalFormsChecks');
+    if (wrap) {
+      var list = [];
+      wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+        if (cb.checked) list.push(cb.value);
+      });
+      if (list.length) return list;
+    }
+    var profForms = currentProfile && currentProfile.profile && currentProfile.profile.legalForms;
+    return Array.isArray(profForms) ? profForms : [];
+  }
+
+  function getActiveFormDefs() {
+    var sel = getSelectedLegalForms();
+    if (!sel.length) return FORM_DEFS.slice();
+    var filtered = FORM_DEFS.filter(function (d) { return sel.indexOf(d[0]) !== -1; });
+    return filtered.length ? filtered : FORM_DEFS.slice();
+  }
+
   function syncPricingVisibility() {
     var f = $('pricingForm');
     if (!f) return;
@@ -887,6 +919,17 @@
     var vatMode = getPricingVatMode();
     var incMode = getPricingIncludedMode();
     var isCombined = !isItemized && incMode === 'combined';
+    var selForms = getSelectedLegalForms();
+
+    f.querySelectorAll('[data-form]').forEach(function (node) {
+      var reqForm = node.getAttribute('data-form');
+      node.hidden = selForms.length > 0 && selForms.indexOf(reqForm) === -1;
+    });
+    f.querySelectorAll('[data-any-form]').forEach(function (node) {
+      var allowed = String(node.getAttribute('data-any-form') || '').split(',');
+      node.hidden = selForms.length > 0 && !allowed.some(function (a) { return selForms.indexOf(a) !== -1; });
+    });
+
     if ($('baseHeading')) {
       $('baseHeading').textContent = isItemized
         ? '1. Bazinė mėnesio dalis (ne PVM mokėtojui)'
@@ -1003,49 +1046,53 @@
     var includedMode = pr.includedMode === 'combined' ? 'combined' : 'split';
     var baseMode = pr.baseMode === 'uniform' ? 'uniform' : 'by_form';
     var vatMode = (pr.vatMode === 'percent' || pr.vatMode === 'by_form') ? pr.vatMode : (pr.customVatByForm ? 'by_form' : 'fixed');
-    var vatAddon = pr.vatAddon != null ? pr.vatAddon : Math.max(0, (bf.mb_vat ?? 115) - (bf.mb_no_vat ?? 90));
-    var vatPercent = pr.vatPercent != null ? pr.vatPercent : 20;
 
     f.querySelectorAll('input[name="model"]').forEach(function (r) { r.checked = r.value === model; });
     f.querySelectorAll('input[name="includedMode"]').forEach(function (r) { r.checked = r.value === includedMode; });
     f.querySelectorAll('input[name="baseMode"]').forEach(function (r) { r.checked = r.value === baseMode; });
     f.querySelectorAll('input[name="vatMode"]').forEach(function (r) { r.checked = r.value === vatMode; });
-    if (f.elements.uniform_base) f.elements.uniform_base.value = bf.mb_no_vat ?? pr.base ?? 90;
-    if (f.elements.vat_addon) f.elements.vat_addon.value = vatAddon;
-    if (f.elements.vat_percent) f.elements.vat_percent.value = vatPercent;
-    if (f.elements.minimum) f.elements.minimum.value = pr.minimum ?? 40;
-    Object.keys(bf).forEach(function (k) { if (f.elements['bf_' + k]) f.elements['bf_' + k].value = bf[k]; });
-    var legacyInvInc = inc.invoices != null ? Number(inc.invoices) : 20;
-    if (f.elements.inc_purchases) f.elements.inc_purchases.value = inc.purchases != null ? inc.purchases : Math.ceil(legacyInvInc / 2);
-    if (f.elements.inc_sales) f.elements.inc_sales.value = inc.sales != null ? inc.sales : Math.floor(legacyInvInc / 2);
-    if (f.elements.inc_bank) f.elements.inc_bank.value = inc.bank ?? 0;
-    if (f.elements.inc_totalOps) f.elements.inc_totalOps.value = inc.totalOps ?? 50;
-    if (f.elements.inc_employees) f.elements.inc_employees.value = inc.employees ?? 0;
-    ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
-      if (f.elements['rt_' + k] && rt[k] != null) f.elements['rt_' + k].value = rt[k];
-    });
-    if (f.elements.rt_purchaseInvoice && rt.purchaseInvoice == null) f.elements.rt_purchaseInvoice.value = rt.invoice ?? 1.5;
-    if (f.elements.rt_saleInvoice && rt.saleInvoice == null) f.elements.rt_saleInvoice.value = rt.invoice ?? 1.0;
-    if (f.elements.rt_extraOp && rt.extraOp == null) f.elements.rt_extraOp.value = 0.7;
-    if (f.elements.rt_hourly && rt.hourly == null) f.elements.rt_hourly.value = 60;
-    OPTIONAL_RATE_KEYS.forEach(function (k) {
-      if (!f.elements['rt_' + k]) return;
-      var v = rt[k];
-      f.elements['rt_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
-    });
+
+    // Išvalome visus skaičių laukus – jokių numatytųjų pavyzdinių skaičių
+    f.querySelectorAll('input[type="number"]').forEach(function (n) { n.value = ''; });
     f.elements.ann_included.checked = !!ann.included;
-    if (f.elements.ann_iv_base) f.elements.ann_iv_base.value = ann.ivBase ?? 45;
-    if (f.elements.ann_zero_base) f.elements.ann_zero_base.value = (ann.zeroBase === null || ann.zeroBase === undefined || ann.zeroBase === '') ? '' : String(ann.zeroBase);
-    ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) { if (f.elements['ann_' + k]) f.elements['ann_' + k].value = ann[k] ?? 0; });
-    var oo = pr.oneOff || {};
-    ONE_OFF_KEYS.forEach(function (k) {
-      if (!f.elements['oo_' + k]) return;
-      var v = oo[k];
-      f.elements['oo_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
-    });
-    if (!p.pricingEntered) {
-      // Naujas profilis: kainodaros laukai paliekami tušti, buhalteris įveda savo kainas.
-      f.querySelectorAll('input[type="number"]').forEach(function (n) { n.value = ''; });
+
+    if (p.pricingEntered) {
+      var activeKeys = getActiveFormDefs().map(function (d) { return d[1]; });
+      var firstBase = activeKeys.map(function (k) { return bf[k + '_no_vat']; }).filter(function (v) { return v != null; })[0];
+      if (f.elements.uniform_base && (pr.base != null || firstBase != null)) {
+        f.elements.uniform_base.value = firstBase != null ? firstBase : pr.base;
+      }
+      if (f.elements.vat_addon && pr.vatAddon != null) f.elements.vat_addon.value = pr.vatAddon;
+      if (f.elements.vat_percent && pr.vatPercent != null) f.elements.vat_percent.value = pr.vatPercent;
+      if (f.elements.minimum && pr.minimum != null) f.elements.minimum.value = pr.minimum;
+      activeKeys.forEach(function (k) {
+        if (f.elements['bf_' + k + '_no_vat'] && bf[k + '_no_vat'] != null) f.elements['bf_' + k + '_no_vat'].value = bf[k + '_no_vat'];
+        if (f.elements['bf_' + k + '_vat'] && bf[k + '_vat'] != null) f.elements['bf_' + k + '_vat'].value = bf[k + '_vat'];
+      });
+      if (f.elements.inc_purchases && inc.purchases != null) f.elements.inc_purchases.value = inc.purchases;
+      if (f.elements.inc_sales && inc.sales != null) f.elements.inc_sales.value = inc.sales;
+      if (f.elements.inc_bank && inc.bank != null) f.elements.inc_bank.value = inc.bank;
+      if (f.elements.inc_totalOps && inc.totalOps != null) f.elements.inc_totalOps.value = inc.totalOps;
+      if (f.elements.inc_employees && inc.employees != null) f.elements.inc_employees.value = inc.employees;
+      ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
+        if (f.elements['rt_' + k] && rt[k] != null) f.elements['rt_' + k].value = rt[k];
+      });
+      OPTIONAL_RATE_KEYS.forEach(function (k) {
+        if (!f.elements['rt_' + k]) return;
+        var v = rt[k];
+        f.elements['rt_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+      });
+      if (f.elements.ann_iv_base && ann.ivBase != null) f.elements.ann_iv_base.value = ann.ivBase;
+      if (f.elements.ann_zero_base) f.elements.ann_zero_base.value = (ann.zeroBase === null || ann.zeroBase === undefined || ann.zeroBase === '') ? '' : String(ann.zeroBase);
+      ['base', 'member', 'employee', 'asset', 'vehicle'].forEach(function (k) {
+        if (f.elements['ann_' + k] && ann[k] != null) f.elements['ann_' + k].value = ann[k];
+      });
+      var oo = pr.oneOff || {};
+      ONE_OFF_KEYS.forEach(function (k) {
+        if (!f.elements['oo_' + k]) return;
+        var v = oo[k];
+        f.elements['oo_' + k].value = (v === null || v === undefined || v === '') ? '' : String(v);
+      });
     }
     syncPricingVisibility();
     syncOptionalRateStates();
@@ -1058,19 +1105,30 @@
     var includedMode = getPricingIncludedMode();
     var baseMode = getPricingBaseMode();
     var vatMode = getPricingVatMode();
-    var forms = ['iv', 'mb', 'uab', 'ii', 'vsi'];
+    var activeKeys = getActiveFormDefs().map(function (d) { return d[1]; });
+    var allKeys = ['iv', 'mb', 'uab', 'ii', 'vsi'];
     var baseByForm = {};
-    var vatAddon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
-    var vatPercent = Math.max(0, Math.min(200, Number(f.elements.vat_percent && f.elements.vat_percent.value || 0)));
-    var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
+    var vatAddonRaw = f.elements.vat_addon ? String(f.elements.vat_addon.value || '').trim() : '';
+    var vatAddon = vatAddonRaw === '' ? 0 : Math.max(0, Number(vatAddonRaw));
+    var vatPercentRaw = f.elements.vat_percent ? String(f.elements.vat_percent.value || '').trim() : '';
+    var vatPercent = vatPercentRaw === '' ? 0 : Math.max(0, Math.min(200, Number(vatPercentRaw)));
+    var uBaseRaw = f.elements.uniform_base ? String(f.elements.uniform_base.value || '').trim() : '';
+    var uBase = uBaseRaw === '' ? null : Math.max(0, Number(uBaseRaw));
 
-    forms.forEach(function (k) {
-      var nv = baseMode === 'uniform'
-        ? uBase
-        : Math.max(0, Number(f.elements['bf_' + k + '_no_vat'] && f.elements['bf_' + k + '_no_vat'].value || 0));
+    allKeys.forEach(function (k) {
+      if (activeKeys.indexOf(k) === -1) {
+        baseByForm[k + '_no_vat'] = null;
+        baseByForm[k + '_vat'] = null;
+        return;
+      }
+      var nvRaw = f.elements['bf_' + k + '_no_vat'] ? String(f.elements['bf_' + k + '_no_vat'].value || '').trim() : '';
+      var nv = baseMode === 'uniform' ? uBase : (nvRaw === '' ? null : Math.max(0, Number(nvRaw)));
       baseByForm[k + '_no_vat'] = nv;
-      if (vatMode === 'by_form') {
-        baseByForm[k + '_vat'] = Math.max(0, Number(f.elements['bf_' + k + '_vat'] && f.elements['bf_' + k + '_vat'].value || nv));
+      if (nv === null) {
+        baseByForm[k + '_vat'] = null;
+      } else if (vatMode === 'by_form') {
+        var vRaw = f.elements['bf_' + k + '_vat'] ? String(f.elements['bf_' + k + '_vat'].value || '').trim() : '';
+        baseByForm[k + '_vat'] = vRaw === '' ? null : Math.max(0, Number(vRaw));
       } else if (vatMode === 'percent') {
         baseByForm[k + '_vat'] = Math.round(nv * (1 + vatPercent / 100) * 100) / 100;
       } else {
@@ -1078,8 +1136,8 @@
       }
     });
 
-    var posBases = forms.map(function (k) { return baseByForm[k + '_no_vat']; }).filter(function (v) { return v > 0; });
-    var minimum = f.elements.minimum
+    var posBases = activeKeys.map(function (k) { return baseByForm[k + '_no_vat']; }).filter(function (v) { return v != null && v > 0; });
+    var minimum = f.elements.minimum && String(f.elements.minimum.value || '').trim() !== ''
       ? Math.max(0, Number(f.elements.minimum.value || 0))
       : (posBases.length ? Math.min.apply(null, posBases) : 0);
 
@@ -1131,7 +1189,7 @@
       vatAddon: vatAddon,
       vatPercent: vatPercent,
       customVatByForm: vatMode === 'by_form',
-      base: baseByForm.mb_no_vat || 90,
+      base: posBases.length ? posBases[0] : 0,
       minimum: minimum,
       baseByForm: baseByForm,
       included: included,
@@ -1146,19 +1204,25 @@
     if (!box || !$('pricingForm')) return;
     var pr = readPricingFromForm();
     var bf = pr.baseByForm;
+    var activeDefs = getActiveFormDefs();
     var vatTag = pr.vatMode === 'percent' ? 'su PVM, +' + pr.vatPercent + ' %' : 'su PVM';
-    var samples = pr.baseMode === 'uniform' && pr.vatMode !== 'by_form'
-      ? [
-          { label: 'Visoms formoms (be PVM)', fee: bf.mb_no_vat },
-          { label: 'Visoms formoms (' + vatTag + ')', fee: bf.mb_vat },
-        ]
-      : [
-          { label: 'IV (be PVM)', fee: bf.iv_no_vat },
-          { label: 'IV (' + vatTag + ')', fee: bf.iv_vat },
-          { label: 'MB (be PVM)', fee: bf.mb_no_vat },
-          { label: 'MB (' + vatTag + ')', fee: bf.mb_vat },
-        ];
+    var samples = [];
+    if (pr.baseMode === 'uniform' && pr.vatMode !== 'by_form') {
+      var firstKey = activeDefs[0][1];
+      samples = [
+        { label: 'Visoms formoms (be PVM)', fee: bf[firstKey + '_no_vat'] },
+        { label: 'Visoms formoms (' + vatTag + ')', fee: bf[firstKey + '_vat'] },
+      ];
+    } else {
+      activeDefs.slice(0, 3).forEach(function (d) {
+        samples.push({ label: d[2] + ' (be PVM)', fee: bf[d[1] + '_no_vat'] });
+        samples.push({ label: d[2] + ' (' + vatTag + ')', fee: bf[d[1] + '_vat'] });
+      });
+    }
     box.innerHTML = samples.map(function (s) {
+      if (s.fee == null || !(s.fee > 0)) {
+        return '<div class="pricing-preview-item"><span>' + s.label + '</span><strong>Neįvesta</strong><small>Įveskite bazinę kainą</small></div>';
+      }
       var floorFee = Math.max(s.fee, pr.minimum || 0);
       var minComm = calcCommission(floorFee);
       var commText = minComm >= 200
@@ -1173,15 +1237,15 @@
       var f = $('pricingForm');
       var t = e.target;
       if (t && t.name === 'vatMode' && t.value === 'by_form') {
-        // Iš anksto užpildome PVM laukus pagal esamą bazinę kainą ir priemoką, kad būtų patogu pakoreguoti
         var baseMode = getPricingBaseMode();
-        var uBase = Math.max(0, Number(f.elements.uniform_base && f.elements.uniform_base.value || 0));
+        var uBaseRaw = f.elements.uniform_base ? String(f.elements.uniform_base.value || '').trim() : '';
         var addon = Math.max(0, Number(f.elements.vat_addon && f.elements.vat_addon.value || 0));
-        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) {
-          var nv = baseMode === 'uniform'
-            ? uBase
-            : Math.max(0, Number(f.elements['bf_' + k + '_no_vat'] && f.elements['bf_' + k + '_no_vat'].value || 0));
-          if (f.elements['bf_' + k + '_vat']) f.elements['bf_' + k + '_vat'].value = Math.round((nv + addon) * 100) / 100;
+        getActiveFormDefs().forEach(function (d) {
+          var k = d[1];
+          var nvRaw = baseMode === 'uniform' ? uBaseRaw : (f.elements['bf_' + k + '_no_vat'] ? String(f.elements['bf_' + k + '_no_vat'].value || '').trim() : '');
+          if (nvRaw !== '' && f.elements['bf_' + k + '_vat'] && String(f.elements['bf_' + k + '_vat'].value || '').trim() === '') {
+            f.elements['bf_' + k + '_vat'].value = Math.round((Number(nvRaw) + addon) * 100) / 100;
+          }
         });
       }
       syncPricingVisibility();
@@ -1208,6 +1272,9 @@
           missingCount++;
         }
       }
+      var activeDefs = getActiveFormDefs();
+      var activeForms = activeDefs.map(function (d) { return d[0]; });
+      var activeKeys = activeDefs.map(function (d) { return d[1]; });
       var baseMode = getPricingBaseMode();
       var vatMode = getPricingVatMode();
       var model = getPricingModel();
@@ -1215,10 +1282,10 @@
       if (baseMode === 'uniform') {
         needPos('uniform_base', 'Įveskite bazinę kainą');
       } else {
-        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_no_vat', 'Įveskite kainą'); });
+        activeKeys.forEach(function (k) { needPos('bf_' + k + '_no_vat', 'Įveskite kainą'); });
       }
       if (vatMode === 'by_form') {
-        ['iv', 'mb', 'uab', 'ii', 'vsi'].forEach(function (k) { needPos('bf_' + k + '_vat', 'Įveskite PVM kainą'); });
+        activeKeys.forEach(function (k) { needPos('bf_' + k + '_vat', 'Įveskite PVM kainą'); });
       } else if (vatMode === 'percent') {
         needPos('vat_percent', 'Įveskite %');
       }
@@ -1231,7 +1298,7 @@
         needPos('rt_bankPdf', 'Įveskite įkainį');
       }
       needPos('rt_employee', 'Įveskite įkainį');
-      needPos('rt_paidMember', 'Įveskite įkainį');
+      if (activeForms.indexOf('MB') !== -1) needPos('rt_paidMember', 'Įveskite įkainį');
       needPos('rt_hourly', 'Įveskite val. įkainį');
 
       if (firstBad) {
