@@ -601,7 +601,6 @@
           ? 'Preliminari kaina be PVM'
           : baseInfo.hint;
       const cardText = String(p.summary || p.desc || '').replace(/\s+/g, ' ').trim();
-      const profileHref = p.slug ? `imone/${encodeURIComponent(p.slug)}` : '';
       return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
         <div class="providerhead">
           <div class="monogram">${esc(p.mark)}</div>
@@ -612,7 +611,7 @@
           <span class="tag">${esc(p.tag)}</span>
         </div>
         ${cardReviewStats(p)}
-        ${(cardText || profileHref) ? `<div class="provider-desc-wrap">${cardText ? `<p class="provider-desc">${esc(cardText)}</p>` : ''}${profileHref ? `<a class="provider-profile-link" href="${profileHref}">Plačiau profilyje →</a>` : ''}</div>` : ''}
+        ${cardText ? `<p class="provider-desc">${esc(cardText)}</p>` : ''}
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
