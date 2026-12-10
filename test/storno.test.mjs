@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { PDFDocument } from 'pdf-lib';
 import { b64encode, sha256Hex, decryptBytes } from '../functions/_lib/crypto.js';
-import { calculateCommissionEur, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
+import { calculateCommissionEur, calculateEffectiveCommissionEur, getPartnerCommissionPromo, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
 import { renderStandardContract, renderCustomOrderAppendix, buildTariffTableRows } from '../functions/_lib/contract-template.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
 import { onRequestPost as verify } from '../functions/api/partner/verify.js';
@@ -468,6 +468,9 @@ assert.equal(badQtyRes.status, 422);
 const missingServiceRes = await createRequest({ env, request: req('/api/requests', { method: 'POST', body: { ...signBase, priceEur: 64, annualEur: 45, quoteInput: { ...goodQuoteInput, oss: 1 } } }) });
 assert.equal(missingServiceRes.status, 422);
 
+// Standartinio komisinio (50–200 €) patikrai nustatome registracijos datą po gruodžio 20 d.
+sqlite.prepare("UPDATE partners SET created_at = '2026-12-25T10:00:00.000Z' WHERE id = ?").run(partnerId);
+
 // Klientas pasirašo sutartį su patvirtintu buhalteriu -> Užsakymo priedas + tiesiogiai prijungtas 2 psl. PDF + 64 € komisinis
 const signRes = await createRequest({
   env,
@@ -837,5 +840,65 @@ assert.equal(mbPreviewOk.status, 200);
 assert.equal(mbPreviewOk.headers.get('Content-Type'), 'application/pdf');
 const mbPreviewDoc = await PDFDocument.load(new Uint8Array(await mbPreviewOk.arrayBuffer()));
 assert.ok(mbPreviewDoc.getPageCount() >= 2);
+
+// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-20 ir nurodytiems el. paštams – 50 € komisinis iki 2027-01-31
+{
+  const dec15 = new Date('2026-12-15T10:00:00.000Z');
+  const jan31End = new Date('2027-01-31T21:59:59.000Z'); // 2027-01-31 23:59:59 Europe/Vilnius
+  const feb01 = new Date('2027-02-01T00:00:00.000Z');
+
+  // 1. Nurodyti el. paštai (apskaita.spektras@gmail.com, buhalterijadabar@gmail.com) gauna 50 € fiksuotą komisinį iki 2027-01-31
+  for (const em of ['apskaita.spektras@gmail.com', 'buhalterijadabar@gmail.com']) {
+    const eff = calculateEffectiveCommissionEur(180, { partnerCreatedAt: '2026-12-25T10:00:00.000Z', partnerEmails: [em], now: jan31End });
+    assert.equal(eff.commissionEur, 50);
+    assert.equal(eff.standardEur, 180);
+    assert.equal(eff.promo.active, true);
+    // Po sausio 31 d. automatiškai grįžta standartinis komisinis
+    const afterExp = calculateEffectiveCommissionEur(180, { partnerCreatedAt: '2026-12-10T10:00:00.000Z', partnerEmails: [em], now: feb01 });
+    assert.equal(afterExp.commissionEur, 180);
+    assert.equal(afterExp.promo.active, false);
+  }
+
+  // 2. Bet kuris buhalteris, prisijungęs iki 2026-12-20 23:59:59 LT laiku, gauna 50 € komisinį iki 2027-01-31
+  const joinedDec20 = calculateEffectiveCommissionEur(150, { partnerCreatedAt: '2026-12-20T21:50:00.000Z', partnerEmails: ['naujas@imone.lt'], now: dec15 });
+  assert.equal(joinedDec20.commissionEur, 50);
+  assert.equal(joinedDec20.promo.active, true);
+
+  // 3. Prisijungusiam po 2026-12-20 taikomas standartinis 50–200 € komisinis
+  const joinedDec21 = calculateEffectiveCommissionEur(150, { partnerCreatedAt: '2026-12-21T08:00:00.000Z', partnerEmails: ['veliau@imone.lt'], now: dec15 });
+  assert.equal(joinedDec21.commissionEur, 150);
+  assert.equal(joinedDec21.promo.active, false);
+
+  // 4. End-to-end patikra per POST /api/requests + GET /api/partner/profile + GET /api/admin/partners
+  sqlite.prepare("UPDATE partners SET created_at = '2026-12-10T10:00:00.000Z' WHERE id = ?").run(partnerId);
+  const profPromo = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
+  assert.equal(profPromo.commissionPromo.active, true);
+  assert.equal(profPromo.commissionPromo.fixedEur, 50);
+
+  const promoSignRes = await createRequest({
+    env,
+    request: req('/api/requests', {
+      method: 'POST',
+      body: {
+        partnerId,
+        providerName: 'Ona Buhalterė (IV)',
+        priceEur: 100,
+        annualEur: 0,
+        quoteInput: { legalForm: 'MB', vat: 'Ne', bankFormat: 'import', purchases: 0, sales: 0, bank: 0, employees: 0 },
+        summary: { legalForm: 'MB', vat: 'Ne', purchases: 0, sales: 0, bank: 0, employees: 0, startDate: '2026-12-15' },
+        client: sampleClient,
+        signature: { fullName: 'Jonas Klientas', consent: true },
+      },
+    }),
+  });
+  assert.equal(promoSignRes.status, 201);
+  const promoSignData = await promoSignRes.json();
+  assert.equal(promoSignData.commissionEur, 50);
+  const promoReqRow = sqlite.prepare('SELECT commission_eur, summary FROM requests ORDER BY created_at DESC LIMIT 1').get();
+  assert.equal(promoReqRow.commission_eur, 50);
+  const promoSum = JSON.parse(promoReqRow.summary);
+  assert.equal(promoSum.commissionPromo.fixedEur, 50);
+  assert.equal(promoSum.commissionPromo.standardEur, 100);
+}
 
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

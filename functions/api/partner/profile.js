@@ -1,6 +1,6 @@
 import { requirePartner, PROFILE_STATUS_LABELS } from '../../_lib/partner.js';
 import { validatePartner, normalizeLegalForms } from '../../_lib/partner-admin.js';
-import { sanitizePricing, STORNO_CALCULATOR_VARIABLES } from '../../_lib/pricing.js';
+import { sanitizePricing, STORNO_CALCULATOR_VARIABLES, getPartnerCommissionPromo } from '../../_lib/pricing.js';
 import { adminEmails } from '../../_lib/admin-auth.js';
 import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
 import { avatarUrlFor, preserveAvatarMeta } from '../../_lib/avatar.js';
@@ -26,8 +26,18 @@ export async function onRequestGet({ request, env }) {
   try { pricing = JSON.parse(p.pricing || '{}'); } catch { pricing = {}; }
   try { notifyEmails = JSON.parse(p.notify_emails || '[]'); } catch { notifyEmails = []; }
 
+  let userEmails = [session.email].filter(Boolean);
+  try {
+    const uRes = await env.DB.prepare('SELECT email FROM partner_users WHERE partner_id = ?').bind(p.id).all();
+    userEmails = [...userEmails, ...(uRes.results || []).map((x) => x.email)];
+  } catch {}
+
   const profileStatus = p.profile_status || (p.active ? 'published' : 'draft');
   const servedLegalForms = normalizeLegalForms(profile.legalForms);
+  const commissionPromo = getPartnerCommissionPromo({
+    partnerCreatedAt: p.created_at,
+    partnerEmails: [...notifyEmails, ...userEmails],
+  });
 
   return json({
     id: p.id,
@@ -57,6 +67,7 @@ export async function onRequestGet({ request, env }) {
     reviewedAt: p.reviewed_at || null,
     reviewNote: p.review_note || null,
     createdAt: p.created_at,
+    commissionPromo,
     calculatorVariables: STORNO_CALCULATOR_VARIABLES,
   });
 }

@@ -4174,6 +4174,21 @@ dialog::backdrop {
   color: var(--text-muted);
 }
 
+.promo-banner {
+  background: var(--brand-red-soft);
+  border: 1px solid #f5c2c7;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.promo-banner strong {
+  color: var(--brand-red-dark);
+}
+
 /* Galutinė slėpimo taisyklė failo pabaigoje (be !important) */
 .hidden,
 [hidden],
@@ -4212,7 +4227,8 @@ dialog::backdrop {
 .btn.light[hidden],
 .btn.light.sm[hidden],
 .btn.accent[hidden],
-.card[hidden] {
+.card[hidden],
+.promo-banner[hidden] {
   display: none;
 }
 

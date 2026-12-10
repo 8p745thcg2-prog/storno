@@ -3,6 +3,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var currentEmail = '';
 
+  var promoEl = $('earlyPromoBanner');
+  if (promoEl && Date.now() > Date.parse('2026-12-20T21:59:59.999Z')) {
+    promoEl.hidden = true;
+  }
+
   function tsToken(form) {
     var i = form.querySelector('[name="cf-turnstile-response"]');
     return i ? i.value : '';
