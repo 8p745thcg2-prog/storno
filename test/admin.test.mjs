@@ -15,7 +15,7 @@ import { onRequestGet as listReq } from '../functions/api/admin/requests/index.j
 import { onRequestGet as oneReq } from '../functions/api/admin/requests/[id].js';
 import { onRequestPost as refundReq } from '../functions/api/admin/requests/[id]/refund.js';
 import { onRequestGet as listP, onRequestPost as createP } from '../functions/api/admin/partners/index.js';
-import { onRequestPost as updateP } from '../functions/api/admin/partners/[id].js';
+import { onRequestPost as updateP, onRequestDelete as deleteP } from '../functions/api/admin/partners/[id].js';
 
 const rfcKey = base32Encode(new TextEncoder().encode('12345678901234567890'));
 assert.equal(await totpAt(rfcKey, 1), '287082');
@@ -133,5 +133,53 @@ assert.equal(r.d.devCode, undefined);
   assert.equal((await createLoginCode(env, 'u@u.lt')).ok, true);
   assert.equal((await unlock({ env, params: { id: pid }, request: req('/x', { method: 'POST', token: tok, body: { email: 'u@u.lt' } }) })).status, 404);
   assert.equal((await unlock({ env, params: { id: 'pp' }, request: req('/x', { method: 'POST', body: { email: 'u@u.lt' } }) })).status, 401);
+
+  // Naujos registracijos užpildymo progresas, veiklos istorija ir testinio profilio šalinimas
+  const deletedR2Keys = [];
+  const envWithR2 = {
+    ...env,
+    CONTRACTS: {
+      async delete(k) { deletedR2Keys.push(k); },
+    },
+  };
+  sqlite.prepare("INSERT INTO partners (id, name, legal_form, position, basis, notify_emails, profile, pricing, template_key, profile_status, active) VALUES ('test_draft_1', '', 'Individuali veikla', NULL, NULL, '[\"naujas@test.lt\"]', '{\"avatarKey\":\"avatars/test_draft_1\"}', '{}', 'templates/test_draft_1.pdf', 'draft', 0)").run();
+  sqlite.prepare("INSERT INTO partner_users (id, partner_id, email) VALUES ('tu_1', 'test_draft_1', 'naujas@test.lt')").run();
+  sqlite.prepare("INSERT INTO sessions (id, user_id, role, expires_at, mfa_ok) VALUES ('sess_tu_1', 'tu_1', 'partner', '2030-01-01', 1)").run();
+  sqlite.prepare("INSERT INTO login_codes (email, code_hash, expires_at) VALUES ('naujas@test.lt', 'h1', '2030-01-01')").run();
+  sqlite.prepare("INSERT INTO audit_log (actor_type, actor_id, action, object_type, object_id) VALUES ('partner', 'tu_1', 'partner_registered:terms=2026-12-01', 'partner', 'test_draft_1')").run();
+
+  const listed = await J(await listP({ env: envWithR2, request: req('/api/admin/partners', { token: tok }) }));
+  assert.equal(listed.s, 200);
+  const draftP = listed.d.partners.find((x) => x.id === 'test_draft_1');
+  assert.ok(draftP);
+  assert.ok(draftP.createdAt);
+  assert.equal(draftP.completion.filled, 0);
+  assert.equal(draftP.completion.percent, 0);
+  assert.ok(draftP.completion.missing.includes('Pavadinimas / vardas'));
+  assert.equal(draftP.recentActivity[0].label, 'Užsiregistravo platformoje');
+
+  // Neautorizuotas trynimas -> 401
+  assert.equal((await deleteP({ env: envWithR2, params: { id: 'test_draft_1' }, request: req('/api/admin/partners/test_draft_1', { method: 'DELETE' }) })).status, 401);
+
+  // Testinio profilio (be užklausų) ištrynimas -> 200 + išvalomi naudotojai, sesijos, kodai ir R2 failai
+  const delDraft = await J(await deleteP({ env: envWithR2, params: { id: 'test_draft_1' }, request: req('/api/admin/partners/test_draft_1', { method: 'DELETE', token: tok }) }));
+  assert.equal(delDraft.s, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM partners WHERE id = 'test_draft_1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM partner_users WHERE partner_id = 'test_draft_1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM sessions WHERE id = 'sess_tu_1'").get().n, 0);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM login_codes WHERE email = 'naujas@test.lt'").get().n, 0);
+  assert.deepEqual(deletedR2Keys.sort(), ['avatars/test_draft_1', 'templates/test_draft_1.pdf']);
+
+  // Profilis su susieta užklausa: be ?force=1 -> 409, su ?force=1 -> 200 ir užklausa lieka archyve su partner_id = NULL
+  const delBlocked = await J(await deleteP({ env: envWithR2, params: { id: pid }, request: req('/api/admin/partners/' + pid, { method: 'DELETE', token: tok }) }));
+  assert.equal(delBlocked.s, 409);
+  assert.equal(delBlocked.d.needsForce, true);
+  assert.equal(delBlocked.d.requestCount, 1);
+
+  const delForce = await J(await deleteP({ env: envWithR2, params: { id: pid }, request: req('/api/admin/partners/' + pid + '?force=1', { method: 'DELETE', token: tok }) }));
+  assert.equal(delForce.s, 200);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM partners WHERE id = ?').get(pid).n, 0);
+  assert.equal(sqlite.prepare("SELECT partner_id FROM requests WHERE id = 'req0000001'").get().partner_id, null);
+  assert.equal((await deleteP({ env: envWithR2, params: { id: pid }, request: req('/api/admin/partners/' + pid, { method: 'DELETE', token: tok }) })).status, 404);
 }
 console.log('Visi Storno administratoriaus testai praėjo');

@@ -129,7 +129,7 @@
     api('/api/admin/overview').then(function (d) {
       if (d._status !== 200) return;
       $('kpiPartners').textContent = (d.partners.published ?? d.partners.active) + ' / ' + d.partners.total;
-      $('kpiPartnersSub').textContent = 'Laukia patvirtinimo: ' + (d.partners.pendingReview || 0) + ' · Savo PDF: ' + d.partners.customPdf;
+      $('kpiPartnersSub').textContent = 'Laukia patvirtinimo: ' + (d.partners.pendingReview || 0) + ' · Juodraščiai: ' + (d.partners.draft || 0) + ' · Savo PDF: ' + d.partners.customPdf;
       $('kpiRequests').textContent = String(d.requests.total);
       $('kpiRequestsSub').textContent = 'Užrakinta (laukia apm.): ' + (d.requests.locked ?? d.requests.waiting) + ' · Atrakinta (apm.): ' + (d.requests.unlocked ?? d.requests.paid);
       $('kpiCommPaid').textContent = eur(d.commissions.paidEur);
@@ -278,6 +278,20 @@
   }
 
   // ---------- 2. Buhalterių profilių tvirtinimas (pending_review -> published), kainodara ir sutartys ----------
+  function partnerLabel(p) {
+    if (!p) return 'Be pavadinimo';
+    if (p.name && String(p.name).trim()) return p.name;
+    if (p.users && p.users[0] && p.users[0].email) return p.users[0].email;
+    if (p.notifyEmails && p.notifyEmails[0]) return p.notifyEmails[0];
+    return 'Be pavadinimo';
+  }
+
+  function completionBadge(c) {
+    var pct = c && typeof c.percent === 'number' ? c.percent : 0;
+    var cls = pct >= 100 ? 'open' : pct >= 50 ? 'wait' : 'off';
+    return el('span', { class: 'badge ' + cls }, pct + ' %');
+  }
+
   function loadPartners(selectId, flashMsg) {
     var filterVal = $('fProfileStatus') ? $('fProfileStatus').value : '';
     var qs = filterVal ? '?profileStatus=' + encodeURIComponent(filterVal) : '';
@@ -287,7 +301,7 @@
       if (!filterVal) {
         var sel = $('fPartner'); var keep = sel.value; sel.textContent = '';
         sel.appendChild(el('option', { value: '' }, 'Visi buhalteriai'));
-        partners.forEach(function (p) { sel.appendChild(el('option', { value: p.id }, p.name)); });
+        partners.forEach(function (p) { sel.appendChild(el('option', { value: p.id }, partnerLabel(p))); });
         sel.value = keep;
       }
 
@@ -304,12 +318,34 @@
         }).slice(0, 2)
           .map(function (fk) { return fk[2] + ' ' + bf[fk[1] + '_no_vat'] + ' €'; }).join(' / ');
         var tr = el('tr', { class: 'row' + (currentPart === p.id ? ' active' : '') });
-        tr.appendChild(el('td', null, p.name + ' (' + (p.legalForm || 'UAB') + ')'));
-        tr.appendChild(el('td', null, p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė'));
+
+        var tdName = el('td');
+        var displayName = partnerLabel(p);
+        tdName.appendChild(el('div', null, displayName + (p.name ? ' (' + (p.legalForm || 'UAB') + ')' : '')));
+        var primaryEmail = (p.users && p.users[0] && p.users[0].email) || (p.notifyEmails && p.notifyEmails[0]) || '';
+        var subParts = [];
+        if (primaryEmail && primaryEmail !== displayName) subParts.push(primaryEmail);
+        subParts.push(p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė');
+        tdName.appendChild(el('span', { class: 'admin-submeta' }, subParts.join(' · ')));
+        tr.appendChild(tdName);
+
+        var tdComp = el('td');
+        var comp = p.completion || { filled: 0, total: 15, percent: 0 };
+        tdComp.appendChild(completionBadge(comp));
+        tdComp.appendChild(el('span', { class: 'admin-submeta' }, comp.filled + ' / ' + comp.total + (comp.hasAvatar ? ' · nuotr.' : '')));
+        tr.appendChild(tdComp);
+
+        var tdAct = el('td');
+        tdAct.appendChild(el('div', null, 'Reg. ' + when(p.createdAt)));
+        var actSub = p.lastActivityAt && p.lastActivityAt !== p.createdAt
+          ? (p.lastActivityLabel ? p.lastActivityLabel + ' · ' : '') + when(p.lastActivityAt)
+          : (p.lastLoginAt ? 'Prisijungė ' + when(p.lastLoginAt) : 'Dar nesijungė');
+        tdAct.appendChild(el('span', { class: 'admin-submeta' }, actSub));
+        tr.appendChild(tdAct);
+
         tr.appendChild(el('td', null, baseCells || '–'));
         var tdSt = el('td'); tdSt.appendChild(profileBadge(p.profileStatus, p.profileStatusLabel)); tr.appendChild(tdSt);
-        tr.appendChild(el('td', null, p.waiting + ' / ' + p.won));
-        tr.appendChild(el('td', null, String(p.late30)));
+        tr.appendChild(el('td', null, p.waiting + ' / ' + p.won + (p.late30 > 0 ? ' (vėl. ' + p.late30 + ')' : '')));
         tr.addEventListener('click', function () { currentPart = p.id; loadPartners(); editPartner(p); });
         tb.appendChild(tr);
       });
@@ -630,7 +666,7 @@
 
   function editPartner(p, flashMsg) {
     var box = $('partDetail'); box.textContent = '';
-    box.appendChild(el('h2', null, p ? p.name : 'Naujas buhalteris / įmonė'));
+    box.appendChild(el('h2', null, p ? partnerLabel(p) : 'Naujas buhalteris / įmonė'));
 
     var out = el('div', { class: 'msg' });
     if (flashMsg && flashMsg.text) {
@@ -680,6 +716,60 @@
       }
       revBox.appendChild(revActs);
       box.appendChild(revBox);
+
+      // Registracijos veikla ir profilio užpildymo eiga
+      var comp = p.completion || { filled: 0, total: 15, percent: 0, missing: [], sections: {} };
+      var sec = comp.sections || {};
+      var actCard = el('div', { class: 'admin-activity-card' });
+      var progHead = el('div', { class: 'admin-progress-head' });
+      progHead.appendChild(el('strong', null, 'Profilio užpildymas ir registracijos veikla'));
+      progHead.appendChild(el('span', null, comp.percent + ' % (' + comp.filled + ' / ' + comp.total + ')'));
+      actCard.appendChild(progHead);
+
+      var track = el('div', { class: 'admin-progress-track' });
+      var bar = el('div', { class: 'admin-progress-bar', style: 'width:' + Math.max(0, Math.min(100, comp.percent)) + '%' });
+      track.appendChild(bar);
+      actCard.appendChild(track);
+
+      var checks = el('div', { class: 'admin-check-grid' });
+      function addCheckPill(label, done) {
+        checks.appendChild(el('span', { class: 'admin-check-pill ' + (done ? 'is-done' : 'is-miss') }, (done ? '✓ ' : '• ') + label));
+      }
+      if (sec.details) addCheckPill('Rekvizitai ' + sec.details.filled + '/' + sec.details.total, sec.details.filled >= sec.details.total);
+      if (sec.profile) addCheckPill('Aprašymas ' + sec.profile.filled + '/' + sec.profile.total, sec.profile.filled >= sec.profile.total);
+      if (sec.pricing) addCheckPill('Kainodara ' + sec.pricing.filled + '/' + sec.pricing.total, sec.pricing.filled >= sec.pricing.total);
+      if (sec.contract && sec.contract.required) {
+        addCheckPill(sec.contract.ok ? 'Sutarties PDF įkeltas' : 'Trūksta sutarties PDF', !!sec.contract.ok);
+      } else {
+        addCheckPill('Standartinė sutartis', true);
+      }
+      addCheckPill(comp.hasAvatar ? 'Nuotrauka įkelta' : 'Be nuotraukos', !!comp.hasAvatar);
+      actCard.appendChild(checks);
+
+      if (comp.missing && comp.missing.length) {
+        actCard.appendChild(el('p', { class: 'admin-missing-line' }, 'Dar neužpildyta: ' + comp.missing.join(', ') + '.'));
+      }
+
+      var actDl = el('dl', { class: 'kv-list' });
+      row(actDl, 'Užsiregistravo', when(p.createdAt));
+      row(actDl, 'Paskutinis prisijungimas', p.lastLoginAt ? when(p.lastLoginAt) : 'Dar nesijungė');
+      row(actDl, 'Paskutinis veiksmas', p.lastActivityAt ? (p.lastActivityLabel + ' (' + when(p.lastActivityAt) + ')') : '–');
+      actCard.appendChild(actDl);
+
+      if (p.recentActivity && p.recentActivity.length) {
+        var actDetails = el('details', { class: 'calc-more', style: 'margin-top:8px' });
+        var actSum = el('summary');
+        actSum.appendChild(el('span', null, 'Veiklos istorija (' + p.recentActivity.length + ')'));
+        actDetails.appendChild(actSum);
+        var actList = el('div', { class: 'audit-log-list', style: 'margin-top:6px' });
+        p.recentActivity.forEach(function (ev) {
+          actList.appendChild(el('div', null, when(ev.at) + ' · ' + ev.label));
+        });
+        actDetails.appendChild(actList);
+        actCard.appendChild(actDetails);
+      }
+      box.appendChild(actCard);
+
       summaryRef = buildPartnerSummary(p);
       box.appendChild(summaryRef.wrap);
     }
@@ -760,6 +850,44 @@
         }
         ul.appendChild(line);
       });
+    }
+
+    if (p) {
+      var dz = el('div', { class: 'admin-danger-zone' });
+      var dzInfo = el('p', null, 'Pašalinus profilį ištrinama paskyra, prisijungimai ir įkelti failai.' + (p.totalRequests > 0 ? ' Susietų užklausų: ' + p.totalRequests + '.' : ''));
+      var delBtn = el('button', { type: 'button', class: 'btn danger sm' }, 'Ištrinti profilį');
+      function performDelete(force) {
+        delBtn.disabled = true;
+        var path = '/api/admin/partners/' + encodeURIComponent(p.id) + (force ? '?force=1' : '');
+        api(path, { method: 'DELETE' }).then(function (d) {
+          if (d._status === 409 && d.needsForce && !force) {
+            delBtn.disabled = false;
+            var warnTxt = 'Šis profilis („' + partnerLabel(p) + '“) turi susietų įrašų (užklausų: ' + (d.requestCount || 0) +
+              (d.paidCount > 0 ? ', iš jų apmokėtų: ' + d.paidCount : '') + ').\n\n' +
+              'Ar tikrai norite visam laikui ištrinti profilį? Susietos užklausos liks archyve be priskirto profilio.';
+            if (window.confirm(warnTxt)) performDelete(true);
+            return;
+          }
+          if (d._status !== 200) {
+            msg(out, 'bad', d.error || 'Nepavyko ištrinti profilio.');
+            delBtn.disabled = false;
+            return;
+          }
+          var removedName = partnerLabel(p);
+          currentPart = null;
+          box.textContent = '';
+          box.appendChild(el('div', { class: 'msg ok' }, 'Profilis „' + removedName + '“ pašalintas.'));
+          loadOverview();
+          loadPartners();
+        });
+      }
+      delBtn.addEventListener('click', function () {
+        if (!window.confirm('Ar tikrai norite visam laikui ištrinti profilį „' + partnerLabel(p) + '“? Šio veiksmo atšaukti nepavyks.')) return;
+        performDelete(false);
+      });
+      dz.appendChild(dzInfo);
+      dz.appendChild(delBtn);
+      box.appendChild(dz);
     }
 
     f.addEventListener('submit', function (e) {
