@@ -1198,6 +1198,25 @@ h4 {
   color: #d97706;
 }
 
+.provider-desc {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.provider-profile-link {
+  color: var(--brand-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.provider-profile-link:hover {
+  color: var(--brand-red);
+}
+
 .provider > ul {
   list-style: none;
   margin: 0;

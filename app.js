@@ -568,6 +568,15 @@
       return parts.length ? `<div class="review-stats">${parts.join(' · ')}</div>` : '';
     }
 
+    function excerpt(text, maxLen) {
+      const clean = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!clean || clean.length <= maxLen) return { text: clean, cut: false };
+      const sliced = clean.slice(0, maxLen);
+      const lastSpace = sliced.lastIndexOf(' ');
+      const out = (lastSpace > maxLen * 0.6 ? sliced.slice(0, lastSpace) : sliced).replace(/[,.;:–—-]+$/, '');
+      return { text: `${out}…`, cut: true };
+    }
+
     const showPrice = hasLiveInput || hasQuote;
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
@@ -580,6 +589,8 @@
         : hasLiveInput
           ? 'Preliminari kaina be PVM'
           : baseHint;
+      const cardDesc = excerpt(p.desc || p.summary, 110);
+      const profileHref = p.slug ? `imone/${encodeURIComponent(p.slug)}` : '';
       return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
         <div class="providerhead">
           <div class="monogram">${esc(p.mark)}</div>
@@ -590,6 +601,7 @@
           <span class="tag">${esc(p.tag)}</span>
         </div>
         ${cardReviewStats(p)}
+        ${(cardDesc.text || profileHref) ? `<p class="provider-desc">${esc(cardDesc.text)}${profileHref ? ` <a class="provider-profile-link" href="${profileHref}">Plačiau profilyje →</a>` : ''}</p>` : ''}
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
@@ -1041,11 +1053,23 @@
       statsParts.push(`<span>Pasirinko <b>${clients}</b></span>`);
     }
 
+    const fullBio = String(p.summary || p.desc || '').replace(/\s+/g, ' ').trim();
+    const modalLimit = 300;
+    let modalBio = fullBio;
+    let modalCut = false;
+    if (fullBio.length > modalLimit) {
+      const sl = fullBio.slice(0, modalLimit);
+      const sp = sl.lastIndexOf(' ');
+      modalBio = `${(sp > modalLimit * 0.6 ? sl.slice(0, sp) : sl).replace(/[,.;:–—-]+$/, '')}…`;
+      modalCut = true;
+    }
+    const modalProfileHref = p.slug ? `imone/${encodeURIComponent(p.slug)}` : '';
+
     modalBodyEl.innerHTML = `
       ${statsParts.length ? `<div class="pm-stats">${statsParts.join('')}</div>` : ''}
       <div>
         <div class="eyebrow">Apie buhalterį</div>
-        <p style="white-space:pre-line">${esc(p.summary || p.desc)}</p>
+        <p>${esc(modalBio)}${modalProfileHref ? ` <a class="provider-profile-link" href="${modalProfileHref}">${modalCut ? 'Skaityti visą profilyje →' : 'Atidaryti profilį →'}</a>` : ''}</p>
         <ul class="pm-features">${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       </div>
       <div class="pm-specs-grid">
