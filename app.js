@@ -1121,7 +1121,6 @@
       <div>
         <div class="eyebrow">Apie buhalterį</div>
         ${fullBio ? `<p class="pm-bio">${esc(fullBio)}</p>` : ''}
-        ${modalProfileHref ? `<p class="pm-profile-link-row"><a class="provider-profile-link" href="${modalProfileHref}">Atidaryti profilio puslapį →</a></p>` : ''}
         <ul class="pm-features">${(p.features || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       </div>
       <div class="pm-specs-grid">
@@ -1189,6 +1188,7 @@
       </div>
       ${offeredChips ? `<div class="pm-spec-item"><h4>Teikiamos papildomos paslaugos</h4><div class="pm-chips">${offeredChips}</div></div>` : ''}
       ${revs > 0 && p.source === 'db' ? '<div id="pm-reviews-box" class="pm-reviews-box"></div>' : ''}
+      ${modalProfileHref ? `<div class="pm-profile-actions"><a class="btn light" href="${modalProfileHref}">Atidaryti profilio puslapį →</a></div>` : ''}
     `;
 
     modalEl.hidden = false;

@@ -1883,8 +1883,12 @@ dialog::backdrop {
   margin: 0;
 }
 
-.pm-profile-link-row {
-  margin: 8px 0 0;
+.pm-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .pm-features {
