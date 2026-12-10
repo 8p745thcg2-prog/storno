@@ -84,9 +84,6 @@ function renderPage(p, baseUrl) {
     .filter(([, key]) => bf[`${key}_no_vat`] != null && Number(bf[`${key}_no_vat`]) > 0)
     .map(([, key, short, full]) => ({ short, full, val: Number(bf[`${key}_no_vat`]) }));
   const minStartingPrice = startingPrices.length ? Math.min(...startingPrices.map((x) => x.val)) : null;
-  const sidebarMiniPricesHtml = startingPrices
-    .map((x) => `<div class="profile-mini-price-row"><span>${esc(x.full)}</span><b>nuo ${x.val} € / mėn.</b></div>`)
-    .join('\n          ');
   const formChipsHtml = legalFormsList.length
     ? legalFormsList.map((f) => `<span class="pm-chip">${esc(f)}</span>`).join('')
     : '';
@@ -180,7 +177,7 @@ function renderPage(p, baseUrl) {
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/typography.css?v=33">
+<link rel="stylesheet" href="/assets/typography.css?v=35">
 </head>
 <body>
 <header class="site-header">
@@ -205,71 +202,54 @@ function renderPage(p, baseUrl) {
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap profile-wrap">
   <div class="profile-page">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
 
     <header class="profile-header-card">
-      <div class="profile-header-identity">
-        ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
-        <div>
-          <h1>${esc(p.name)}</h1>
-          <div class="profile-header-meta">
-            ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
-            <span class="tag">${esc(p.tag)}</span>
-            ${hasReviews ? `<span class="profile-meta-pill">★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
-            ${clientsCount > 0 ? `<span class="profile-meta-pill">Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
+      <div class="profile-header-top">
+        <div class="profile-header-identity">
+          ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+          <div>
+            <h1>${esc(p.name)}</h1>
+            <div class="profile-header-meta">
+              ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
+              <span class="tag">${esc(p.tag)}</span>
+              ${hasReviews ? `<span class="profile-meta-pill">★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
+              ${clientsCount > 0 ? `<span class="profile-meta-pill">Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
+            </div>
           </div>
         </div>
+        <div class="profile-header-cta">
+          ${minStartingPrice != null ? `<div class="profile-header-price"><small>Bazinė kaina nuo</small><strong>${minStartingPrice} € / mėn.</strong><small>be PVM</small></div>` : ''}
+          <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti tikslią kainą</a>
+        </div>
       </div>
-      <div class="profile-header-cta">
-        ${minStartingPrice != null ? `<div class="profile-header-price"><small>Bazinė kaina nuo</small><strong>${minStartingPrice} € / mėn.</strong><small>be PVM</small></div>` : ''}
-        <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti tikslią kainą</a>
+
+      <div class="profile-facts-bar">
+        <div class="profile-fact-col">
+          <div class="profile-fact-label">Aptarnaujamos veiklos formos</div>
+          <div class="pm-chips">${formChipsHtml || '<span class="pm-chip">–</span>'}</div>
+        </div>
+        <div class="profile-fact-col">
+          <div class="profile-fact-label">Apskaitos programos</div>
+          <div class="pm-chips">${softwareChips || '<span class="pm-chip">–</span>'}</div>
+        </div>
+        <div class="profile-fact-col">
+          <div class="profile-fact-label">Darbo tvarka</div>
+          <p class="profile-work-inline">${esc(ws.documents || 'Elektroninis dokumentų pateikimas.')} ${esc(ws.communication || 'Atsakymas per 3 darbo dienas.')}</p>
+        </div>
       </div>
     </header>
 
-    <div class="profile-layout">
-      <div class="profile-main">
-        <article class="card">
-          <div class="eyebrow">Apie buhalterį</div>
-          <h2>Paslaugos ir patirtis</h2>
-          <p class="profile-bio-text">${esc(p.summary || p.desc)}</p>
-          ${allStrengths.length ? `<ul class="profile-strengths">${featuresHtml}</ul>` : ''}
-        </article>
-      </div>
+    <article class="card">
+      <div class="eyebrow">Apie buhalterį</div>
+      <h2>Paslaugos ir patirtis</h2>
+      <p class="profile-bio-text">${esc(p.summary || p.desc)}</p>
+      ${allStrengths.length ? `<ul class="profile-strengths">${featuresHtml}</ul>` : ''}
+    </article>
 
-      <aside class="profile-sidebar">
-        <div class="card profile-sidebar-card">
-          ${sidebarMiniPricesHtml ? `<div class="profile-fact-group">
-            <div class="profile-fact-label">Bazinė kaina (be PVM)</div>
-            <div class="profile-mini-prices">
-              ${sidebarMiniPricesHtml}
-            </div>
-          </div>` : ''}
-          ${formChipsHtml ? `<div class="profile-fact-group">
-            <div class="profile-fact-label">Aptarnaujamos veiklos formos</div>
-            <div class="pm-chips">${formChipsHtml}</div>
-          </div>` : ''}
-          ${softwareChips ? `<div class="profile-fact-group">
-            <div class="profile-fact-label">Apskaitos programos</div>
-            <div class="pm-chips">${softwareChips}</div>
-          </div>` : ''}
-          <div class="profile-fact-group">
-            <div class="profile-fact-label">Darbo tvarka</div>
-            <ul class="profile-work-list">
-              <li>${esc(ws.documents || 'Elektroninis dokumentų pateikimas.')}</li>
-              <li>${esc(ws.communication || 'Atsakymas per 3 darbo dienas.')}</li>
-              <li>Sutartis pasirašoma kvalifikuotu el. parašu</li>
-            </ul>
-          </div>
-          <div class="profile-sidebar-footer">
-            Kainų skaičiuoklė ir sutarčių pasirašymas klientams yra visiškai nemokami.
-          </div>
-        </div>
-      </aside>
-    </div>
-
-    <section class="card profile-pricing-card">
+    <section class="card">
       <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
       <h2>Įkainiai pagal kintamuosius</h2>
       <div class="profile-pricing-split">
