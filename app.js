@@ -1104,10 +1104,15 @@
         <div class="pm-panel">
           <h4>Baziniai tarifai pagal veiklos formą</h4>
           <dl class="pm-rates">
-            <div><dt>IV be PVM / su PVM</dt><dd>${bf.iv_no_vat ?? 40} € / ${bf.iv_vat ?? 65} €</dd></div>
-            <div><dt>MB be PVM / su PVM</dt><dd>${bf.mb_no_vat ?? 90} € / ${bf.mb_vat ?? 115} €</dd></div>
-            <div><dt>UAB be PVM / su PVM</dt><dd>${bf.uab_no_vat ?? 110} € / ${bf.uab_vat ?? 135} €</dd></div>
-            <div><dt>IĮ be PVM / su PVM</dt><dd>${bf.ii_no_vat ?? 75} € / ${bf.ii_vat ?? 100} €</dd></div>
+            ${[
+              ['Individuali veikla', 'iv', 'IV', 40, 65],
+              ['MB', 'mb', 'MB', 90, 115],
+              ['UAB', 'uab', 'UAB', 110, 135],
+              ['IĮ', 'ii', 'IĮ', 75, 100],
+              ['VšĮ', 'vsi', 'VšĮ', 80, 105],
+            ].filter(([form]) => !Array.isArray(p.legalForms) || !p.legalForms.length || p.legalForms.includes(form))
+              .map(([, key, short, dNo, dVat]) => `<div><dt>${short} be PVM / su PVM</dt><dd>${bf[`${key}_no_vat`] ?? dNo} € / ${bf[`${key}_vat`] ?? dVat} €</dd></div>`)
+              .join('')}
           </dl>
         </div>
         <div class="pm-panel">
@@ -1119,7 +1124,7 @@
               : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${eur(pr.rates.purchaseInvoice)} / ${eur(pr.rates.saleInvoice)}</dd></div>
                  <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>`}
             <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
-            <div><dt>Metinės (IV / įmonėms)</dt><dd>${ann.included ? 'Įskaičiuota' : `${ann.ivBase} € / ${ann.base} €`}</dd></div>
+            <div><dt>${ann.included ? 'Metinės deklaracijos' : (!Array.isArray(p.legalForms) || p.legalForms.includes('Individuali veikla') ? 'Metinės (IV / įmonėms)' : 'Metinės (įmonėms)')}</dt><dd>${ann.included ? 'Įskaičiuota' : (!Array.isArray(p.legalForms) || p.legalForms.includes('Individuali veikla') ? `${ann.ivBase} € / ${ann.base} €` : `${ann.base} €`)}</dd></div>
             ${pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
             ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : eur(pr.oneOff.hireFire)}</dd></div>` : ''}
             ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : eur(pr.oneOff.interimReport)}</dd></div>` : ''}
