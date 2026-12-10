@@ -149,8 +149,13 @@ export function sanitizePricing(input) {
   const model = src.model === 'itemized' ? 'itemized' : 'package';
   const includedMode = src.includedMode === 'combined' ? 'combined' : 'split';
   const baseByForm = {};
+  const hasBbf = !!(src.baseByForm && typeof src.baseByForm === 'object');
   for (const item of STORNO_CALCULATOR_VARIABLES.baseByForm) {
-    baseByForm[item.key] = num(src.baseByForm && src.baseByForm[item.key], item.defaultValue, 0, 50000);
+    if (hasBbf && src.baseByForm[item.key] === null) {
+      baseByForm[item.key] = null;
+    } else {
+      baseByForm[item.key] = num(hasBbf ? src.baseByForm[item.key] : undefined, item.defaultValue, 0, 50000);
+    }
   }
   const srcInc = src.included && typeof src.included === 'object' ? src.included : {};
   const hasSplitInc = srcInc.purchases != null || srcInc.sales != null;
@@ -191,22 +196,21 @@ export function sanitizePricing(input) {
   for (const item of STORNO_CALCULATOR_VARIABLES.oneOff) {
     oneOff[item.key] = optNum(src.oneOff && src.oneOff[item.key], 0, 50000);
   }
-  const base = num(src.base, baseByForm.mb_no_vat || def.base, 0, 50000);
-  const minimum = num(src.minimum, Math.min(baseByForm.iv_no_vat || 40, base), 0, 50000);
-  const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat'].map((k) => baseByForm[k]);
-  const allSameNoVat = noVatVals.every((v) => v === noVatVals[0]);
+  const noVatVals = ['iv_no_vat', 'mb_no_vat', 'uab_no_vat', 'ii_no_vat', 'vsi_no_vat']
+    .map((k) => baseByForm[k])
+    .filter((v) => v !== null && Number.isFinite(v));
+  const minNoVat = noVatVals.length ? Math.min(...noVatVals) : def.minimum;
+  const base = num(src.base, baseByForm.mb_no_vat ?? noVatVals[0] ?? def.base, 0, 50000);
+  const minimum = num(src.minimum, Math.min(minNoVat, base), 0, 50000);
+  const allSameNoVat = noVatVals.length > 0 && noVatVals.every((v) => v === noVatVals[0]);
   const baseMode = src.baseMode === 'uniform' || src.baseMode === 'by_form'
     ? src.baseMode
     : (allSameNoVat ? 'uniform' : 'by_form');
-  const diffs = [
-    baseByForm.iv_vat - baseByForm.iv_no_vat,
-    baseByForm.mb_vat - baseByForm.mb_no_vat,
-    baseByForm.uab_vat - baseByForm.uab_no_vat,
-    baseByForm.ii_vat - baseByForm.ii_no_vat,
-    baseByForm.vsi_vat - baseByForm.vsi_no_vat,
-  ];
-  const allSameDiff = diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
-  const vatAddon = num(src.vatAddon, Math.max(0, diffs[0] || 25), 0, 50000);
+  const diffs = ['iv', 'mb', 'uab', 'ii', 'vsi']
+    .filter((k) => baseByForm[`${k}_no_vat`] !== null && baseByForm[`${k}_vat`] !== null)
+    .map((k) => baseByForm[`${k}_vat`] - baseByForm[`${k}_no_vat`]);
+  const allSameDiff = diffs.length > 0 && diffs.every((d) => Math.abs(d - diffs[0]) < 0.01);
+  const vatAddon = num(src.vatAddon, Math.max(0, (diffs.length ? diffs[0] : 25) || 0), 0, 50000);
   const vatPercent = num(src.vatPercent, 20, 0, 200);
   let vatMode = 'fixed';
   if (src.vatMode === 'fixed' || src.vatMode === 'percent' || src.vatMode === 'by_form') {

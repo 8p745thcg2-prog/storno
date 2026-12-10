@@ -687,4 +687,46 @@ const admDel = await adminDeleteAvatar({
 });
 assert.equal(admDel.status, 200);
 
+// 7. Neaptarnaujamų formų kainos lieka null (be numatytųjų reikšmių) ir pateikimas nereikalauja IV/IĮ/VšĮ kainų
+const mbUabSanitized = sanitizePricing({
+  model: 'itemized',
+  baseMode: 'by_form',
+  vatMode: 'fixed',
+  vatAddon: 25,
+  baseByForm: {
+    iv_no_vat: null, iv_vat: null,
+    mb_no_vat: 100, mb_vat: 125,
+    uab_no_vat: 110, uab_vat: 135,
+    ii_no_vat: null, ii_vat: null,
+    vsi_no_vat: null, vsi_vat: null,
+  },
+  rates: { purchaseInvoice: 1.2, saleInvoice: 1, bankImport: 0.3, bankPdf: 0.5, employee: 15, paidMember: 8, hourly: 50 },
+});
+assert.equal(mbUabSanitized.baseByForm.iv_no_vat, null);
+assert.equal(mbUabSanitized.baseByForm.ii_no_vat, null);
+assert.equal(mbUabSanitized.baseByForm.vsi_no_vat, null);
+assert.equal(mbUabSanitized.minimum, 100);
+assert.equal(mbUabSanitized.base, 100);
+
+const mbOnlySubmit = await saveProfile({
+  env,
+  request: req('/api/partner/profile', {
+    method: 'POST',
+    token,
+    body: {
+      submitForReview: true,
+      profile: {
+        tag: 'MB ir UAB apskaita',
+        desc: 'Tik MB ir UAB',
+        summary: 'Tik MB ir UAB apskaita',
+        features: ['Aiški kainodara'],
+        software: ['Rivilė GAMA'],
+        legalForms: ['MB', 'UAB'],
+      },
+      pricing: mbUabSanitized,
+    },
+  }),
+});
+assert.equal(mbOnlySubmit.status, 200);
+
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

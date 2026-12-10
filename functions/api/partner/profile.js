@@ -137,7 +137,17 @@ export async function onRequestPost({ request, env }) {
     const pos = (x) => Number(x) > 0;
     const pneed = (ok, label, input) => need(ok, 'Kainodara: ' + label, 'price:' + input);
     pneed(pos(pr.minimum), 'minimalus mėnesio mokestis', 'minimum');
-    [['iv', 'IV'], ['mb', 'MB'], ['uab', 'UAB'], ['ii', 'IĮ'], ['vsi', 'VšĮ']].forEach(([k, n]) => {
+    const servedForms = Array.isArray(pf.legalForms) && pf.legalForms.length
+      ? pf.legalForms
+      : ['Individuali veikla', 'MB', 'UAB', 'IĮ', 'VšĮ'];
+    const formChecks = [
+      ['Individuali veikla', 'iv', 'IV'],
+      ['MB', 'mb', 'MB'],
+      ['UAB', 'uab', 'UAB'],
+      ['IĮ', 'ii', 'IĮ'],
+      ['VšĮ', 'vsi', 'VšĮ'],
+    ].filter(([formName]) => servedForms.includes(formName));
+    formChecks.forEach(([, k, n]) => {
       pneed(pos(rbf[k + '_no_vat']), 'bazinė kaina ' + n + ' (ne PVM mokėtojui)', 'bf_' + k + '_no_vat');
       if (pr.vatMode === 'by_form') pneed(pos(rbf[k + '_vat']), 'bazinė kaina ' + n + ' (PVM mokėtojui)', 'bf_' + k + '_vat');
     });
@@ -152,7 +162,7 @@ export async function onRequestPost({ request, env }) {
       pneed(pos(rt.bankPdf), 'banko operacija (PDF)', 'rt_bankPdf');
     }
     pneed(pos(rt.employee), 'darbuotojas', 'rt_employee');
-    pneed(pos(rt.paidMember), 'MB narys su išmokomis', 'rt_paidMember');
+    if (servedForms.includes('MB')) pneed(pos(rt.paidMember), 'MB narys su išmokomis', 'rt_paidMember');
     pneed(pos(rt.hourly), 'papildomi darbai / konsultacijos', 'rt_hourly');
     need(!(d.contractMode === 'custom_pdf' && !existing.template_name), 'Sutarties PDF dokumentas (pasirinkote savo sąlygas – būtina įkelti failą)', 'contract_file');
     if (missing.length) return json({ error: 'Profilis neužpildytas. Trūksta: ' + missing.join('; ') + '.', missing, missingFields }, 422);
