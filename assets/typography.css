@@ -1626,13 +1626,13 @@ dialog::backdrop {
 }
 
 .pm-monogram {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
   background: var(--brand-ink);
   color: #ffffff;
   font-family: var(--font-heading);
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1651,6 +1651,13 @@ dialog::backdrop {
 
 .company-card .providerhead {
   gap: 14px;
+}
+
+.company-card .monogram {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  font-size: 1.3rem;
 }
 
 .company-card .monogram.has-avatar {
@@ -1674,10 +1681,10 @@ dialog::backdrop {
 }
 
 .page-hero .pm-monogram {
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   border-radius: 16px;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
 }
 
 .page-hero .pm-monogram.has-avatar {
@@ -1687,11 +1694,13 @@ dialog::backdrop {
 }
 
 @media (max-width: 640px) {
+  .pm-monogram,
   .pm-monogram.has-avatar {
-    width: 60px;
-    height: 60px;
+    width: 56px;
+    height: 56px;
   }
 
+  .page-hero .pm-monogram,
   .page-hero .pm-monogram.has-avatar {
     width: 68px;
     height: 68px;
