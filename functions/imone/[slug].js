@@ -80,11 +80,16 @@ function renderPage(p, baseUrl) {
   const formsToShow = legalFormsList.length
     ? servedFormMeta.filter(([form]) => legalFormsList.includes(form))
     : servedFormMeta;
-  const statsPriceHtml = formsToShow
+  const startingPrices = formsToShow
     .filter(([, key]) => bf[`${key}_no_vat`] != null && Number(bf[`${key}_no_vat`]) > 0)
-    .slice(0, 2)
-    .map(([, key, short]) => `<span>${short} nuo <b>${bf[`${key}_no_vat`]} € / mėn.</b></span>`)
-    .join('\n    ');
+    .map(([, key, short, full]) => ({ short, full, val: Number(bf[`${key}_no_vat`]) }));
+  const minStartingPrice = startingPrices.length ? Math.min(...startingPrices.map((x) => x.val)) : null;
+  const sidebarMiniPricesHtml = startingPrices
+    .map((x) => `<div class="profile-mini-price-row"><span>${esc(x.full)}</span><b>nuo ${x.val} € / mėn.</b></div>`)
+    .join('\n          ');
+  const formChipsHtml = legalFormsList.length
+    ? legalFormsList.map((f) => `<span class="pm-chip">${esc(f)}</span>`).join('')
+    : '';
   const isVatPct = pr.vatMode === 'percent' && pr.vatPercent != null && pr.vatPercent > 0;
   const baseRatesHtml = formsToShow
     .filter(([, key]) => bf[`${key}_no_vat`] != null || bf[`${key}_vat`] != null)
@@ -101,24 +106,36 @@ function renderPage(p, baseUrl) {
   const servesCo = formsToShow.some(([form]) => ['MB', 'UAB', 'IĮ', 'VšĮ'].includes(form));
   const servesMb = formsToShow.some(([form]) => form === 'MB');
   const annRowHtml = (() => {
-    if (ann.included) return '<div><dt>Metinės deklaracijos</dt><dd>Įskaičiuotos į mėnesio kainą</dd></div>';
+    if (ann.included) return '<div><dt>Metinės deklaracijos</dt><dd>Įskaičiuota</dd></div>';
     const parts = [];
     if (servesIv && ann.ivBase != null) parts.push(['IV', `${ann.ivBase} €`]);
     if (servesCo && ann.base != null) parts.push(['įmonėms', `${ann.base} €`]);
     if (!parts.length) return '';
-    return `<div><dt>Metinės deklaracijos (${parts.map((x) => x[0]).join(' / ')})</dt><dd>${parts.map((x) => x[1]).join(' / ')}</dd></div>`;
+    return `<div><dt>Metinės (${parts.map((x) => x[0]).join(' / ')})</dt><dd>${parts.map((x) => x[1]).join(' / ')}</dd></div>`;
   })();
   const offeredOptionalChips = OPTIONAL_SERVICE_LABELS
     .filter(([k]) => rt[k] !== null && rt[k] !== undefined)
     .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${rt[k] === 0 ? 'įskaičiuota' : fmtEur(rt[k])})</span>`)
     .join('');
   const opsRows = pr.model === 'package' && pr.includedMode === 'combined'
-    ? `${pr.included.totalOps > 0 ? `<div><dt>Įskaičiuota operacijų (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>` : ''}
-          ${rt.extraOp != null ? `<div><dt>Papildoma operacija virš limito</dt><dd>${fmtEur(rt.extraOp)}</dd></div>` : ''}`
+    ? `${pr.included.totalOps > 0 ? `<div><dt>Įskaičiuota op. (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>` : ''}
+          ${rt.extraOp != null ? `<div><dt>Papildoma operacija</dt><dd>${fmtEur(rt.extraOp)}</dd></div>` : ''}`
     : `${(rt.purchaseInvoice != null || rt.saleInvoice != null) ? `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${rt.purchaseInvoice != null ? fmtEur(rt.purchaseInvoice) : '–'} / ${rt.saleInvoice != null ? fmtEur(rt.saleInvoice) : '–'}</dd></div>` : ''}
-          ${(rt.bankImport != null || rt.bankPdf != null) ? `<div><dt>Banko operacija (XML / PDF)</dt><dd>${rt.bankImport != null ? fmtEur(rt.bankImport) : '–'} / ${rt.bankPdf != null ? fmtEur(rt.bankPdf) : '–'}</dd></div>` : ''}`;
-  const empRowHtml = rt.employee != null ? `<div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>` : '';
-  const mbMemberRowHtml = servesMb && rt.paidMember != null ? `<div><dt>MB nario išmokų apskaita</dt><dd>${fmtEur(rt.paidMember)} / mėn.</dd></div>` : '';
+          ${(rt.bankImport != null || rt.bankPdf != null) ? `<div><dt>Banko op. (XML / PDF)</dt><dd>${rt.bankImport != null ? fmtEur(rt.bankImport) : '–'} / ${rt.bankPdf != null ? fmtEur(rt.bankPdf) : '–'}</dd></div>` : ''}`;
+  const empRowHtml = rt.employee != null ? `<div><dt>Darbuotojas / mėn.</dt><dd>${fmtEur(rt.employee)}</dd></div>` : '';
+  const mbMemberRowHtml = servesMb && rt.paidMember != null ? `<div><dt>MB nario išmokos / mėn.</dt><dd>${fmtEur(rt.paidMember)}</dd></div>` : '';
+  const variableRatesHtml = [
+    opsRows,
+    empRowHtml,
+    mbMemberRowHtml,
+    annRowHtml,
+    !ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : '',
+    rt.hourly != null && rt.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : '',
+    pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : '',
+    pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : '',
+    pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : '',
+    pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties / įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : '',
+  ].filter((x) => x && x.trim()).join('\n          ');
 
   const reviewsSectionHtml = reviewList.length
     ? `<section class="section">
@@ -163,7 +180,7 @@ function renderPage(p, baseUrl) {
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/typography.css?v=32">
+<link rel="stylesheet" href="/assets/typography.css?v=33">
 </head>
 <body>
 <header class="site-header">
@@ -189,66 +206,97 @@ function renderPage(p, baseUrl) {
 </header>
 
 <main class="wrap">
-  <section class="page-hero profile-hero">
+  <div class="profile-page">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
-    <div class="profile-hero-grid">
-      <div class="profile-hero-main">
-        <div class="providerhead">
-          ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
-          <div>
-            <h1>${esc(p.name)}</h1>
-            <div class="provider-badges" style="margin-top:8px">
-              ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
-              <span class="tag">${esc(p.tag)}</span>
-            </div>
+
+    <header class="profile-header-card">
+      <div class="profile-header-identity">
+        ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+        <div>
+          <h1>${esc(p.name)}</h1>
+          <div class="profile-header-meta">
+            ${p.isSample ? '<span class="tag sample-tag">Pavyzdinis profilis</span>' : ''}
+            <span class="tag">${esc(p.tag)}</span>
+            ${hasReviews ? `<span class="profile-meta-pill">★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
+            ${clientsCount > 0 ? `<span class="profile-meta-pill">Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
           </div>
         </div>
-        <p style="margin-top:16px;white-space:pre-line">${esc(p.summary || p.desc)}</p>
-        ${(hasReviews || clientsCount > 0 || statsPriceHtml) ? `<div class="pm-stats" style="margin-top:20px">
-          ${hasReviews ? `<span>★ <b>${ratingStr}</b> (${fmtReviewsWord(p.reviews)})</span>` : ''}
-          ${clientsCount > 0 ? `<span>Pasirinko <b>${fmtClientsWord(clientsCount)}</b></span>` : ''}
-          ${statsPriceHtml}
-        </div>` : ''}
       </div>
-      <aside class="card profile-hero-aside">
-        <div class="eyebrow">Stiprybės ir darbo tvarka</div>
-        <h2>Apie paslaugų teikėją</h2>
-        <ul class="pm-features">${featuresHtml}</ul>
-        <p style="margin-top:14px;color:var(--text-secondary)"><strong>Programos:</strong></p>
-        <div class="pm-chips">${softwareChips}</div>
-        <p class="pm-footnote">Aptarnaujamos formos: ${esc(legalFormsStr)}. ${esc(ws.communication || '')}</p>
+      <div class="profile-header-cta">
+        ${minStartingPrice != null ? `<div class="profile-header-price"><small>Bazinė kaina nuo</small><strong>${minStartingPrice} € / mėn.</strong><small>be PVM</small></div>` : ''}
+        <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti tikslią kainą</a>
+      </div>
+    </header>
+
+    <div class="profile-layout">
+      <div class="profile-main">
+        <article class="card">
+          <div class="eyebrow">Apie buhalterį</div>
+          <h2>Paslaugos ir patirtis</h2>
+          <p class="profile-bio-text">${esc(p.summary || p.desc)}</p>
+          ${allStrengths.length ? `<ul class="profile-strengths">${featuresHtml}</ul>` : ''}
+        </article>
+      </div>
+
+      <aside class="profile-sidebar">
+        <div class="card profile-sidebar-card">
+          ${sidebarMiniPricesHtml ? `<div class="profile-fact-group">
+            <div class="profile-fact-label">Bazinė kaina (be PVM)</div>
+            <div class="profile-mini-prices">
+              ${sidebarMiniPricesHtml}
+            </div>
+          </div>` : ''}
+          ${formChipsHtml ? `<div class="profile-fact-group">
+            <div class="profile-fact-label">Aptarnaujamos veiklos formos</div>
+            <div class="pm-chips">${formChipsHtml}</div>
+          </div>` : ''}
+          ${softwareChips ? `<div class="profile-fact-group">
+            <div class="profile-fact-label">Apskaitos programos</div>
+            <div class="pm-chips">${softwareChips}</div>
+          </div>` : ''}
+          <div class="profile-fact-group">
+            <div class="profile-fact-label">Darbo tvarka</div>
+            <ul class="profile-work-list">
+              <li>${esc(ws.documents || 'Elektroninis dokumentų pateikimas.')}</li>
+              <li>${esc(ws.communication || 'Atsakymas per 3 darbo dienas.')}</li>
+              <li>Sutartis pasirašoma kvalifikuotu el. parašu</li>
+            </ul>
+          </div>
+          <div class="profile-sidebar-footer">
+            Kainų skaičiuoklė ir sutarčių pasirašymas klientams yra visiškai nemokami.
+          </div>
+        </div>
       </aside>
     </div>
-  </section>
 
-  <section class="section">
-    <div class="card">
+    <section class="card profile-pricing-card">
       <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
       <h2>Įkainiai pagal kintamuosius</h2>
-      <dl class="pm-rates profile-rates-grid">
-        ${baseRatesHtml}
-        ${opsRows}
-        ${empRowHtml}
-        ${mbMemberRowHtml}
-        ${annRowHtml}
-        ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
-        ${rt.hourly != null && rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
-        ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
-        ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
-        ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
-        ${pr.oneOff && pr.oneOff.docPrep != null ? `<div><dt>Sutarties ar įsakymo paruošimas</dt><dd>${pr.oneOff.docPrep === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.docPrep)}</dd></div>` : ''}
-      </dl>
-      ${offeredOptionalChips ? `<p style="margin-top:16px;color:var(--text-secondary)"><strong>Teikiamos papildomos paslaugos:</strong></p><div class="pm-chips">${offeredOptionalChips}</div>` : ''}
-    </div>
-  </section>
+      <div class="profile-pricing-split">
+        ${baseRatesHtml ? `<div class="profile-rate-panel">
+          <h3>Baziniai mėnesio tarifai</h3>
+          <dl class="pm-rates">
+            ${baseRatesHtml}
+          </dl>
+        </div>` : ''}
+        ${variableRatesHtml ? `<div class="profile-rate-panel">
+          <h3>Kintamųjų ir papildomi įkainiai</h3>
+          <dl class="pm-rates">
+            ${variableRatesHtml}
+          </dl>
+        </div>` : ''}
+      </div>
+      ${offeredOptionalChips ? `<div class="profile-optional-block"><h3>Teikiamos papildomos paslaugos</h3><div class="pm-chips">${offeredOptionalChips}</div></div>` : ''}
+    </section>
+  </div>
 
   ${reviewsSectionHtml}
 
   <div class="closing-cta">
     <div>
       <div class="eyebrow">Pasirašymas internetu</div>
-      <h2>Apskaičiuokite tikslią kainą su ${esc(p.name)}</h2>
-      <p>Užpildykite Storno skaičiuoklę, palyginkite kainą su kitais buhalteriais ir pasirašykite sutartį kvalifikuotu el. parašu.</p>
+      <h2>Sužinokite tikslią kainą pagal savo apimtis</h2>
+      <p>Užpildykite Storno skaičiuoklę, palyginkite ${esc(p.name)} su kitais buhalteriais ir pasirašykite sutartį el. parašu.</p>
     </div>
     <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti kainą</a>
   </div>
