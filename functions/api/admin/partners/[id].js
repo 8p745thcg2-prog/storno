@@ -71,3 +71,71 @@ export async function onRequestPost({ request, env, params }) {
   await audit(env, { actorType: 'admin', actorId: session.adminId, action: 'partner_updated', objectType: 'partner', objectId: params.id, request });
   return json({ ok: true, profileStatus: nextStatus });
 }
+
+// DELETE /api/admin/partners/:id – pašalina buhalterio profilį (pvz., testinį ar nebaigtą registraciją).
+// Jei profilis turi susietų užklausų / sąskaitų, be ?force=1 grąžina 409, kad nebūtų ištrintas netyčia.
+export async function onRequestDelete({ request, env, params }) {
+  const { session, error } = await requireAdmin(request, env, { write: true });
+  if (error) return error;
+  const id = String(params.id || '');
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return notFound();
+  const existing = await env.DB.prepare('SELECT id, name, profile, template_key FROM partners WHERE id = ?').bind(id).first();
+  if (!existing) return notFound();
+
+  const url = new URL(request.url);
+  const force = url.searchParams.get('force') === '1';
+
+  const reqCounts = await env.DB.prepare(
+    "SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('apmoketa','pasirasyta') THEN 1 ELSE 0 END) AS paid FROM requests WHERE partner_id = ?"
+  ).bind(id).first();
+  const invCounts = await env.DB.prepare(
+    'SELECT COUNT(*) AS total FROM invoices WHERE partner_id = ?'
+  ).bind(id).first();
+
+  const requestCount = Number((reqCounts && reqCounts.total) || 0);
+  const paidCount = Number((reqCounts && reqCounts.paid) || 0);
+  const invoiceCount = Number((invCounts && invCounts.total) || 0);
+
+  if (!force && (requestCount > 0 || invoiceCount > 0)) {
+    return json({
+      error: `Šis profilis turi susietų įrašų (užklausų: ${requestCount}${paidCount > 0 ? `, iš jų apmokėtų: ${paidCount}` : ''}${invoiceCount > 0 ? `, sąskaitų: ${invoiceCount}` : ''}). Patvirtinkite pakartotinai, jei tikrai norite ištrinti.`,
+      needsForce: true,
+      requestCount,
+      paidCount,
+      invoiceCount,
+    }, 409);
+  }
+
+  let existingProfile = {};
+  try { existingProfile = JSON.parse(existing.profile || '{}'); } catch { existingProfile = {}; }
+
+  const stmts = [
+    env.DB.prepare("DELETE FROM sessions WHERE role = 'partner' AND user_id IN (SELECT id FROM partner_users WHERE partner_id = ?)").bind(id),
+    env.DB.prepare('DELETE FROM login_codes WHERE email IN (SELECT email FROM partner_users WHERE partner_id = ?)').bind(id),
+    env.DB.prepare('UPDATE requests SET partner_id = NULL WHERE partner_id = ?').bind(id),
+    env.DB.prepare("DELETE FROM reviews WHERE partner_id = ? AND kind = 'partner'").bind(id),
+    env.DB.prepare('UPDATE reviews SET partner_id = NULL WHERE partner_id = ?').bind(id),
+    env.DB.prepare('UPDATE review_invites SET partner_id = NULL WHERE partner_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM invoices WHERE partner_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM partner_users WHERE partner_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM partners WHERE id = ?').bind(id),
+  ];
+  await env.DB.batch(stmts);
+
+  if (env.CONTRACTS) {
+    if (existing.template_key) await env.CONTRACTS.delete(existing.template_key).catch(() => {});
+    if (existingProfile.avatarKey) await env.CONTRACTS.delete(existingProfile.avatarKey).catch(() => {});
+  }
+
+  const label = String(existing.name || id).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80);
+  await audit(env, {
+    actorType: 'admin',
+    actorId: session.adminId,
+    action: `${force ? 'partner_deleted_force' : 'partner_deleted'}:${label}`,
+    objectType: 'partner',
+    objectId: id,
+    request,
+  });
+
+  return json({ ok: true, deletedId: id });
+}
