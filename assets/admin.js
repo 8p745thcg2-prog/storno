@@ -298,10 +298,13 @@
       }
       partners.forEach(function (p) {
         var bf = (p.pricing && p.pricing.baseByForm) || {};
+        var lf = (p.profile && Array.isArray(p.profile.legalForms) && p.profile.legalForms.length) ? p.profile.legalForms : null;
+        var baseCells = FORM_KEYS.filter(function (fk) { return !lf || lf.indexOf(fk[0]) !== -1; }).slice(0, 2)
+          .map(function (fk) { return fk[2] + ' ' + (bf[fk[1] + '_no_vat'] ?? 0) + ' €'; }).join(' / ');
         var tr = el('tr', { class: 'row' + (currentPart === p.id ? ' active' : '') });
         tr.appendChild(el('td', null, p.name + ' (' + (p.legalForm || 'UAB') + ')'));
         tr.appendChild(el('td', null, p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė'));
-        tr.appendChild(el('td', null, 'IV ' + (bf.iv_no_vat ?? 40) + ' € / MB ' + (bf.mb_no_vat ?? 90) + ' €'));
+        tr.appendChild(el('td', null, baseCells || '–'));
         var tdSt = el('td'); tdSt.appendChild(profileBadge(p.profileStatus, p.profileStatusLabel)); tr.appendChild(tdSt);
         tr.appendChild(el('td', null, p.waiting + ' / ' + p.won));
         tr.appendChild(el('td', null, String(p.late30)));

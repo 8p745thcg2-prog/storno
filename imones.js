@@ -53,7 +53,20 @@
     const featuresHtml = (p.features || []).map((f) => `<li>${esc(f)}</li>`).join('');
     const softwareStr = Array.isArray(p.software) && p.software.length ? p.software.join(', ') : '';
     const bf = (p.pricing && p.pricing.baseByForm) || {};
-    const pricingSummary = `IV nuo ${bf.iv_no_vat ?? 40} € · MB nuo ${bf.mb_no_vat ?? 90} € / mėn.`;
+    const formMeta = [
+      ['Individuali veikla', 'iv_no_vat', 'IV', 40],
+      ['MB', 'mb_no_vat', 'MB', 90],
+      ['UAB', 'uab_no_vat', 'UAB', 110],
+      ['IĮ', 'ii_no_vat', 'IĮ', 75],
+      ['VšĮ', 'vsi_no_vat', 'VšĮ', 80],
+    ];
+    const served = Array.isArray(p.legalForms) && p.legalForms.length
+      ? formMeta.filter(([form]) => p.legalForms.includes(form))
+      : formMeta.slice(0, 2);
+    const pricingSummary = (served.length ? served : formMeta.slice(0, 2))
+      .slice(0, 2)
+      .map(([, key, short, defVal]) => `${short} nuo ${bf[key] ?? defVal} €`)
+      .join(' · ') + ' / mėn.';
     return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
       <div class="providerhead">
         ${p.avatarUrl ? `<div class="monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>` : `<div class="monogram">${esc(p.mark)}</div>`}
