@@ -326,6 +326,155 @@
     return inp;
   }
 
+  var OPT_RATES = [
+    ['svs', 'SVS PVM'],
+    ['cash', 'Kasa'],
+    ['register', 'Kasos ap.'],
+    ['asset', 'Ilg. turtas'],
+    ['vehicle', 'Kuras'],
+    ['trip', 'Komandiruotės'],
+    ['fx', 'Ne EUR'],
+    ['euReport', 'ES (FR0564)'],
+    ['oss', 'OSS/IOSS'],
+    ['intrastat', 'Intrastat'],
+    ['stockSummary', 'Sandėlis (sum.)'],
+    ['stock', 'Sandėlis (kiek.)'],
+    ['bankPayment', 'Pavedimas'],
+    ['bClass', 'B klasė'],
+    ['access', 'Prieiga'],
+    ['hr', 'Personalo dok.'],
+    ['report', 'Valdymo atask.'],
+  ];
+  var ONE_OFF_RATES = [
+    ['hireFire', 'Priėmimas / atleidimas'],
+    ['interimReport', 'Tarpinis balansas'],
+    ['extraDeclaration', 'Papild. deklaracija'],
+    ['docPrep', 'Sutartis / įsakymas'],
+  ];
+  var FORM_KEYS = [
+    ['Individuali veikla', 'iv', 'IV'],
+    ['MB', 'mb', 'MB'],
+    ['UAB', 'uab', 'UAB'],
+    ['IĮ', 'ii', 'IĮ'],
+    ['VšĮ', 'vsi', 'VšĮ'],
+  ];
+
+  function fmtNum(n) {
+    if (n == null || n === '') return '–';
+    var v = Number(n);
+    if (!Number.isFinite(v)) return '–';
+    return (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, '')).replace('.', ',') + ' €';
+  }
+
+  function buildPartnerSummary(p) {
+    var wrap = el('div', { style: 'margin:0 0 18px' });
+    var prof = (p && p.profile) || {};
+    var pr = (p && p.pricing) || {};
+    var bf = pr.baseByForm || {};
+    var inc = pr.included || {};
+    var rt = pr.rates || {};
+    var ann = pr.annual || {};
+    var oo = pr.oneOff || {};
+    var forms = Array.isArray(prof.legalForms) ? prof.legalForms : [];
+    var sw = Array.isArray(prof.software) ? prof.software : [];
+    var feats = Array.isArray(prof.features) ? prof.features : [];
+
+    var filledOpt = [];
+    OPT_RATES.forEach(function (pair) {
+      var v = rt[pair[0]];
+      if (v !== null && v !== undefined) {
+        filledOpt.push(pair[1] + ': ' + (Number(v) === 0 ? '0 € (įsk.)' : fmtNum(v)));
+      }
+    });
+
+    // Automatinė greita patikra
+    var warns = [];
+    if (filledOpt.length === 0) warns.push('Neužpildyta nė viena papildoma paslauga (0/17) – klientams su papildomais poreikiais profilis nebus rodomas.');
+    if (pr.model === 'package' && pr.base === 90 && pr.minimum === 90 && pr.vatAddon === 30
+      && inc.purchases === 15 && inc.sales === 15 && inc.bank === 50
+      && rt.purchaseInvoice === 1.5 && rt.saleInvoice === 1.5 && rt.employee === 30 && rt.hourly === 40) {
+      warns.push('Kainodara sutampa su numatytąja pavyzdine – verta pasitikslinti, ar buhalteris įvedė savo kainas.');
+    }
+    if (feats.some(function (x) { return /(https?:\/\/|www\.|\.[a-z]{2,}\b)/i.test(String(x || '')); })) {
+      warns.push('Stiprybėse yra išorinė nuoroda / svetainės adresas.');
+    }
+    if (String(prof.summary || '').length >= 795) {
+      warns.push('Aprašymas pasiekė 800 simbolių ribą – tekstas pabaigoje gali būti nukirstas.');
+    }
+    if (warns.length) {
+      var wBox = el('div', { class: 'msg warn', style: 'margin:0 0 12px;white-space:pre-line' }, warns.map(function (w) { return '• ' + w; }).join('\n'));
+      wrap.appendChild(wBox);
+    }
+
+    // 1. Profilio suvestinė
+    var hProf = el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px' });
+    hProf.appendChild(el('h3', { style: 'margin:0' }, 'Profilio suvestinė'));
+    if (prof.slug && p.profileStatus === 'published') {
+      hProf.appendChild(el('a', { href: '/imone/' + encodeURIComponent(prof.slug), target: '_blank', rel: 'noopener', style: 'font-size:13px;text-decoration:underline' }, 'Atidaryti viešą profilį ↗'));
+    }
+    wrap.appendChild(hProf);
+
+    var dlProf = el('dl', { class: 'kv-list' });
+    row(dlProf, 'Veiklos formos', forms.length ? forms.join(', ') : 'Nenurodyta');
+    row(dlProf, 'Programos', sw.length ? sw.join(', ') : 'Nenurodyta');
+    row(dlProf, 'Specializacija', prof.tag || '–');
+    row(dlProf, 'Kortelės tekstas', prof.desc || '–');
+    row(dlProf, 'Aprašymas', prof.summary || '–');
+    row(dlProf, 'Stiprybės', feats.length ? feats.join(' · ') : '–');
+    wrap.appendChild(dlProf);
+
+    // 2. Glausta kainodara
+    wrap.appendChild(el('h3', { style: 'margin:14px 0 6px' }, 'Kainodaros suvestinė'));
+    var dlPr = el('dl', { class: 'kv-list' });
+    row(dlPr, 'Modelis', pr.model === 'itemized' ? 'Nuo 1 vnt. (už kiekvieną dokumentą)' : 'Paketas (į bazę įeina dokumentai)');
+
+    var activeForms = FORM_KEYS.filter(function (f) { return !forms.length || forms.indexOf(f[0]) !== -1; });
+    var baseTxt = pr.baseMode === 'uniform'
+      ? 'Vienoda: ' + fmtNum(pr.base)
+      : activeForms.map(function (f) { return f[2] + ': ' + fmtNum(bf[f[1] + '_no_vat']); }).join(' · ');
+    row(dlPr, 'Bazinė (be PVM)', baseTxt + ' (min. ' + fmtNum(pr.minimum) + ')');
+
+    var vatTxt = pr.vatMode === 'percent'
+      ? '+' + (pr.vatPercent || 0) + ' %'
+      : pr.vatMode === 'by_form'
+        ? activeForms.map(function (f) { return f[2] + ': ' + fmtNum(bf[f[1] + '_vat']); }).join(' · ')
+        : '+' + fmtNum(pr.vatAddon) + '/mėn.';
+    row(dlPr, 'PVM mokėtojui', vatTxt);
+
+    if (pr.model !== 'itemized') {
+      var incTxt = pr.includedMode === 'combined'
+        ? (inc.totalOps || 0) + ' operacijų kartu'
+        : (inc.purchases || 0) + ' pirk., ' + (inc.sales || 0) + ' pard., ' + (inc.bank || 0) + ' banko';
+      incTxt += ', ' + (inc.employees || 0) + ' darb.';
+      row(dlPr, 'Įskaičiuota į bazę', incTxt);
+    }
+
+    var opsParts = pr.includedMode === 'combined'
+      ? ['Papild. op. ' + fmtNum(rt.extraOp)]
+      : ['Pirk. ' + fmtNum(rt.purchaseInvoice), 'Pard. ' + fmtNum(rt.saleInvoice), 'Bankas XML ' + fmtNum(rt.bankImport) + ' / PDF ' + fmtNum(rt.bankPdf)];
+    opsParts.push('Darb. ' + fmtNum(rt.employee));
+    opsParts.push('MB narys ' + fmtNum(rt.paidMember));
+    opsParts.push('Val. ' + fmtNum(rt.hourly));
+    row(dlPr, 'Pagrindiniai įkainiai', opsParts.join(' · '));
+
+    var annTxt = ann.included
+      ? 'Įskaičiuotos į mėnesio mokestį'
+      : 'IV ' + fmtNum(ann.ivBase) + ' · Įmonėms ' + fmtNum(ann.base) + (ann.zeroBase != null ? ' · Nulinė ' + fmtNum(ann.zeroBase) : '');
+    row(dlPr, 'Metinės ataskaitos', annTxt);
+
+    row(dlPr, 'Papild. paslaugos (' + filledOpt.length + '/17)', filledOpt.length ? filledOpt.join(' · ') : 'Neužpildyta (0 iš 17)');
+
+    var filledOo = [];
+    ONE_OFF_RATES.forEach(function (pair) {
+      var v = oo[pair[0]];
+      if (v !== null && v !== undefined) filledOo.push(pair[1] + ': ' + (Number(v) === 0 ? '0 € (įsk.)' : fmtNum(v)));
+    });
+    row(dlPr, 'Vienkartiniai darbai', filledOo.length ? filledOo.join(' · ') : 'Nenurodyta');
+    wrap.appendChild(dlPr);
+
+    return wrap;
+  }
+
   function editPartner(p) {
     var box = $('partDetail'); box.textContent = '';
     box.appendChild(el('h2', null, p ? p.name : 'Naujas buhalteris / įmonė'));
@@ -374,9 +523,11 @@
       }
       revBox.appendChild(revActs);
       box.appendChild(revBox);
+      box.appendChild(buildPartnerSummary(p));
     }
 
     var f = el('form'); box.appendChild(f);
+    if (p) f.appendChild(el('h3', { style: 'margin:6px 0 10px' }, 'Rekvizitai ir nustatymai'));
     var g = el('div', { class: 'fields cols-2' }); f.appendChild(g);
     addField(g, 'Pavadinimas / Vardas Pavardė', 'name', p && p.name);
     var lfWrap = el('div', { class: 'field' });
@@ -400,13 +551,17 @@
     addField(f, 'El. paštai pranešimams', 'notifyEmails', p && p.notifyEmails.join(', '), 'Keli adresai – per kablelį.');
     addField(f, 'Prisijungiančių naudotojų el. paštai', 'userEmails', p && p.users.map(function (u) { return u.email; }).join(', '), 'Šiais adresais buhalteris prisijungs 6 skaitmenų kodu.');
 
-    // Kainodaros JSON redagavimas
-    var prWrap = el('div', { class: 'field', style: 'margin-top:12px' });
-    prWrap.appendChild(el('label', null, 'Kainodara pagal Storno kintamuosius (JSON)'));
-    var prTa = el('textarea', { name: 'pricingJson', rows: '6' });
+    // Techninis kainodaros JSON (suskleistas, kad netrukdytų peržiūrai)
+    var prDetails = el('details', { class: 'calc-more', style: 'margin-top:12px' });
+    var prSum = el('summary');
+    prSum.appendChild(el('span', null, 'Techninis kainodaros JSON (redagavimui)'));
+    prDetails.appendChild(prSum);
+    var prBody = el('div', { class: 'calc-more-body' });
+    var prTa = el('textarea', { name: 'pricingJson', rows: '8' });
     prTa.value = JSON.stringify((p && p.pricing) || {}, null, 2);
-    prWrap.appendChild(prTa);
-    f.appendChild(prWrap);
+    prBody.appendChild(prTa);
+    prDetails.appendChild(prBody);
+    f.appendChild(prDetails);
 
     if (p && p.templateName) {
       box.appendChild(el('p', { class: 'field-hint' }, 'Įkeltas PDF failas: ' + p.templateName));
