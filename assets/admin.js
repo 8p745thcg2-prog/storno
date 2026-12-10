@@ -553,6 +553,35 @@
     addField(f, 'El. paštai pranešimams', 'notifyEmails', p && p.notifyEmails.join(', '), 'Keli adresai – per kablelį.');
     addField(f, 'Prisijungiančių naudotojų el. paštai', 'userEmails', p && p.users.map(function (u) { return u.email; }).join(', '), 'Šiais adresais buhalteris prisijungs 6 skaitmenų kodu.');
 
+    // Profilio tekstų redagavimas (kortelė, išsamus aprašymas, stiprybės)
+    var profObj = (p && p.profile) || {};
+    var txtDetails = el('details', { class: 'calc-more', style: 'margin-top:12px' });
+    var txtSum = el('summary');
+    txtSum.appendChild(el('span', null, 'Redaguoti profilio tekstus (aprašymą, stiprybes)'));
+    txtDetails.appendChild(txtSum);
+    var txtBody = el('div', { class: 'calc-more-body' });
+    addField(txtBody, 'Specializacijos žyma', 'profTag', profObj.tag || '');
+    var descWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    descWrap.appendChild(el('label', null, 'Trumpas aprašymas kortelėje (iki 260 simb.)'));
+    var descTa = el('textarea', { name: 'profDesc', rows: '2', maxlength: '260' });
+    descTa.value = profObj.desc || '';
+    descWrap.appendChild(descTa);
+    txtBody.appendChild(descWrap);
+    var sumWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    sumWrap.appendChild(el('label', null, 'Išsamus aprašymas profilyje (iki 1500 simb.)'));
+    var sumTa = el('textarea', { name: 'profSummary', rows: '6', maxlength: '1500' });
+    sumTa.value = profObj.summary || '';
+    sumWrap.appendChild(sumTa);
+    txtBody.appendChild(sumWrap);
+    var featWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    featWrap.appendChild(el('label', null, 'Pagrindinės stiprybės (po vieną eilutėje)'));
+    var featTa = el('textarea', { name: 'profFeatures', rows: '3' });
+    featTa.value = (Array.isArray(profObj.features) ? profObj.features : []).join('\n');
+    featWrap.appendChild(featTa);
+    txtBody.appendChild(featWrap);
+    txtDetails.appendChild(txtBody);
+    f.appendChild(txtDetails);
+
     // Techninis kainodaros JSON (suskleistas, kad netrukdytų peržiūrai)
     var prDetails = el('details', { class: 'calc-more', style: 'margin-top:12px' });
     var prSum = el('summary');
@@ -621,6 +650,12 @@
         contractMode: f.elements.contractMode.value,
         notifyEmails: f.elements.notifyEmails.value,
         userEmails: f.elements.userEmails.value,
+        profile: {
+          tag: f.elements.profTag.value.trim(),
+          desc: descTa.value.trim(),
+          summary: sumTa.value.trim(),
+          features: featTa.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
+        },
         pricing: pricingObj,
         profileStatus: chosenStatus,
         active: chosenStatus === 'published',

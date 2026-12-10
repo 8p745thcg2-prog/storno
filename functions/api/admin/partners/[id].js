@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env, params }) {
 
   let body;
   try { body = await readJson(request, 32 * 1024); } catch { return json({ error: 'Netinkami duomenys' }, 400); }
+  const existingProfile = (() => { try { return JSON.parse(existing.profile || '{}'); } catch { return {}; } })();
   const v = validatePartner({
     ...body,
     legalForm: body.legalForm ?? existing.legal_form,
@@ -26,12 +27,14 @@ export async function onRequestPost({ request, env, params }) {
     phone: body.phone ?? existing.phone,
     bankAccount: body.bankAccount ?? existing.bank_account,
     contractMode: body.contractMode ?? existing.contract_mode,
-    profile: body.profile !== undefined ? body.profile : JSON.parse(existing.profile || '{}'),
+    profile: body.profile !== undefined ? { ...existingProfile, ...body.profile } : existingProfile,
     pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
   });
   if (!v.ok) return json({ error: 'Patikrinkite laukus', fields: v.errors }, 422);
 
   const d = v.data;
+  if (existingProfile.termsAcceptedAt) d.profile.termsAcceptedAt = existingProfile.termsAcceptedAt;
+  if (existingProfile.termsVersion) d.profile.termsVersion = existingProfile.termsVersion;
   const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
   let nextStatus = currentStatus;
   if (VALID_PROFILE_STATUSES.includes(body.profileStatus)) {
