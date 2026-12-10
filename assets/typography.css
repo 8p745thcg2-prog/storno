@@ -1622,16 +1622,17 @@ dialog::backdrop {
 .pm-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .pm-monogram {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 12px;
   background: var(--brand-ink);
   color: #ffffff;
   font-family: var(--font-heading);
+  font-size: 1.15rem;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1639,21 +1640,62 @@ dialog::backdrop {
 }
 
 .monogram.has-avatar {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   padding: 0;
 }
 
+.company-card .providerhead {
+  gap: 14px;
+}
+
+.company-card .monogram.has-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+}
+
 .pm-monogram.has-avatar {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   padding: 0;
+}
+
+.page-hero .providerhead {
+  gap: 18px;
+}
+
+.page-hero .pm-monogram {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  font-size: 1.5rem;
+}
+
+.page-hero .pm-monogram.has-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 16px;
+}
+
+@media (max-width: 640px) {
+  .pm-monogram.has-avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .page-hero .pm-monogram.has-avatar {
+    width: 68px;
+    height: 68px;
+  }
 }
 
 .monogram.has-avatar img,
