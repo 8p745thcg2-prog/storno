@@ -1817,6 +1817,15 @@ dialog::backdrop {
   max-width: 60%;
 }
 
+.pm-bio {
+  white-space: pre-line;
+  margin: 0;
+}
+
+.pm-profile-link-row {
+  margin: 8px 0 0;
+}
+
 .pm-features {
   margin: 12px 0 0;
   padding-left: 18px;
