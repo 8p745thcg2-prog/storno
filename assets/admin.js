@@ -278,7 +278,7 @@
   }
 
   // ---------- 2. Buhalterių profilių tvirtinimas (pending_review -> published), kainodara ir sutartys ----------
-  function loadPartners(selectId) {
+  function loadPartners(selectId, flashMsg) {
     var filterVal = $('fProfileStatus') ? $('fProfileStatus').value : '';
     var qs = filterVal ? '?profileStatus=' + encodeURIComponent(filterVal) : '';
     api('/api/admin/partners' + qs).then(function (d) {
@@ -311,7 +311,7 @@
       if (selectId) {
         currentPart = selectId;
         var found = partners.filter(function (x) { return x.id === selectId; })[0];
-        if (found) editPartner(found);
+        if (found) editPartner(found, flashMsg);
       }
     });
   }
@@ -487,15 +487,82 @@
     avRow.appendChild(avCtrl);
     wrap.appendChild(avRow);
 
-    var dlProf = el('dl', { class: 'kv-list' });
-    row(dlProf, 'Veiklos formos', forms.length ? forms.join(', ') : 'Nenurodyta');
-    row(dlProf, 'Programos', sw.length ? sw.join(', ') : 'Nenurodyta');
-    row(dlProf, 'Specializacija', prof.tag || '–');
-    row(dlProf, 'Kortelės tekstas', prof.desc || '–');
-    dlProf.appendChild(el('dt', null, 'Aprašymas'));
-    dlProf.appendChild(el('dd', { style: 'white-space:pre-line' }, prof.summary || '–'));
-    row(dlProf, 'Stiprybės', feats.length ? feats.join(' · ') : '–');
-    wrap.appendChild(dlProf);
+    // Profilio tekstų tiesioginis redagavimas (matoma iškart be išskleidimo)
+    var profEditBox = el('div', { style: 'margin:10px 0 14px' });
+    var profGrid = el('div', { class: 'fields cols-2' });
+    var tagIn = addField(profGrid, 'Specializacijos žyma', 'editTag', prof.tag || '');
+    tagIn.maxLength = 60;
+    var formsIn = addField(profGrid, 'Aptarnaujamos veiklos formos', 'editLegalForms', forms.join(', '), 'Per kablelį, pvz. MB, UAB');
+    var swIn = addField(profGrid, 'Apskaitos programos', 'editSoftware', sw.join(', '), 'Per kablelį, pvz. Rivilė GAMA, Centas');
+    profEditBox.appendChild(profGrid);
+
+    var descWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    var descCount = el('small', { class: 'summary-meta' }, '(' + String(prof.desc || '').length + ' / 260)');
+    var descLbl = el('label', null, 'Trumpas aprašymas kortelėje ');
+    descLbl.appendChild(descCount);
+    descWrap.appendChild(descLbl);
+    var descTa = el('textarea', { name: 'editDesc', rows: '2', maxlength: '260' });
+    descTa.value = prof.desc || '';
+    descTa.addEventListener('input', function () { descCount.textContent = '(' + descTa.value.length + ' / 260)'; });
+    descWrap.appendChild(descTa);
+    profEditBox.appendChild(descWrap);
+
+    var sumWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    var sumCount = el('small', { class: 'summary-meta' }, '(' + String(prof.summary || '').length + ' / 1500)');
+    var sumLbl = el('label', null, 'Išsamus aprašymas profilyje ');
+    sumLbl.appendChild(sumCount);
+    sumWrap.appendChild(sumLbl);
+    var sumTa = el('textarea', { name: 'editSummary', rows: '6', maxlength: '1500' });
+    sumTa.value = prof.summary || '';
+    sumTa.addEventListener('input', function () { sumCount.textContent = '(' + sumTa.value.length + ' / 1500)'; });
+    sumWrap.appendChild(sumTa);
+    profEditBox.appendChild(sumWrap);
+
+    var featWrap = el('div', { class: 'field', style: 'margin-top:10px' });
+    featWrap.appendChild(el('label', null, 'Pagrindinės stiprybės (po vieną eilutėje)'));
+    var featTa = el('textarea', { name: 'editFeatures', rows: '3' });
+    featTa.value = feats.join('\n');
+    featWrap.appendChild(featTa);
+    profEditBox.appendChild(featWrap);
+
+    function readProfileEdits() {
+      return {
+        tag: tagIn.value.trim(),
+        legalForms: formsIn.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+        software: swIn.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean),
+        desc: descTa.value.trim(),
+        summary: sumTa.value.trim(),
+        features: featTa.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
+      };
+    }
+
+    var saveTxtRow = el('div', { class: 'actions-row', style: 'margin-top:10px' });
+    var saveTxtBtn = el('button', { type: 'button', class: 'btn accent sm' }, 'Išsaugoti profilio tekstus');
+    var saveTxtMsg = el('div', { class: 'msg', style: 'margin-top:6px' });
+    saveTxtBtn.addEventListener('click', function () {
+      saveTxtBtn.disabled = true;
+      api('/api/admin/partners/' + encodeURIComponent(p.id), {
+        method: 'POST',
+        body: {
+          name: p.name,
+          companyCode: p.companyCode,
+          notifyEmails: p.notifyEmails,
+          profile: readProfileEdits(),
+        },
+      }).then(function (d) {
+        if (d._status !== 200) {
+          var fErr = d.fields ? ' ' + Object.values(d.fields).join('. ') : '';
+          msg(saveTxtMsg, 'bad', (d.error || 'Klaida') + fErr);
+          return;
+        }
+        loadOverview();
+        loadPartners(p.id, { kind: 'ok', text: 'Profilio tekstai išsaugoti.' });
+      }).finally(function () { saveTxtBtn.disabled = false; });
+    });
+    saveTxtRow.appendChild(saveTxtBtn);
+    profEditBox.appendChild(saveTxtRow);
+    profEditBox.appendChild(saveTxtMsg);
+    wrap.appendChild(profEditBox);
 
     // 2. Glausta kainodara
     wrap.appendChild(el('h3', { style: 'margin:14px 0 6px' }, 'Kainodaros suvestinė'));
@@ -546,15 +613,20 @@
     row(dlPr, 'Vienkartiniai darbai', filledOo.length ? filledOo.join(' · ') : 'Nenurodyta');
     wrap.appendChild(dlPr);
 
-    return wrap;
+    return { wrap: wrap, readProfileEdits: readProfileEdits };
   }
 
-  function editPartner(p) {
+  function editPartner(p, flashMsg) {
     var box = $('partDetail'); box.textContent = '';
     box.appendChild(el('h2', null, p ? p.name : 'Naujas buhalteris / įmonė'));
 
     var out = el('div', { class: 'msg' });
+    if (flashMsg && flashMsg.text) {
+      var topFlash = el('div', { class: 'msg ' + (flashMsg.kind || 'ok'), style: 'margin:8px 0 12px' }, flashMsg.text);
+      box.appendChild(topFlash);
+    }
 
+    var summaryRef = null;
     if (p) {
       var revBox = el('div', { class: 'notice-box', style: 'margin:10px 0 16px' });
       revBox.appendChild(el('div', null, 'Profilio tvirtinimo būsena (pending_review → published): '));
@@ -575,9 +647,8 @@
           body: { action: action, note: noteIn.value.trim() },
         }).then(function (d) {
           if (d._status !== 200) { msg(out, 'bad', d.error || 'Klaida'); return; }
-          msg(out, 'ok', labelOk);
           loadOverview();
-          loadPartners(p.id);
+          loadPartners(p.id, { kind: 'ok', text: labelOk });
         });
       }
       if (p.profileStatus !== 'published') {
@@ -597,7 +668,8 @@
       }
       revBox.appendChild(revActs);
       box.appendChild(revBox);
-      box.appendChild(buildPartnerSummary(p));
+      summaryRef = buildPartnerSummary(p);
+      box.appendChild(summaryRef.wrap);
     }
 
     var f = el('form'); box.appendChild(f);
@@ -624,35 +696,6 @@
 
     addField(f, 'El. paštai pranešimams', 'notifyEmails', p && p.notifyEmails.join(', '), 'Keli adresai – per kablelį.');
     addField(f, 'Prisijungiančių naudotojų el. paštai', 'userEmails', p && p.users.map(function (u) { return u.email; }).join(', '), 'Šiais adresais buhalteris prisijungs 6 skaitmenų kodu.');
-
-    // Profilio tekstų redagavimas (kortelė, išsamus aprašymas, stiprybės)
-    var profObj = (p && p.profile) || {};
-    var txtDetails = el('details', { class: 'calc-more', style: 'margin-top:12px' });
-    var txtSum = el('summary');
-    txtSum.appendChild(el('span', null, 'Redaguoti profilio tekstus (aprašymą, stiprybes)'));
-    txtDetails.appendChild(txtSum);
-    var txtBody = el('div', { class: 'calc-more-body' });
-    addField(txtBody, 'Specializacijos žyma', 'profTag', profObj.tag || '');
-    var descWrap = el('div', { class: 'field', style: 'margin-top:10px' });
-    descWrap.appendChild(el('label', null, 'Trumpas aprašymas kortelėje (iki 260 simb.)'));
-    var descTa = el('textarea', { name: 'profDesc', rows: '2', maxlength: '260' });
-    descTa.value = profObj.desc || '';
-    descWrap.appendChild(descTa);
-    txtBody.appendChild(descWrap);
-    var sumWrap = el('div', { class: 'field', style: 'margin-top:10px' });
-    sumWrap.appendChild(el('label', null, 'Išsamus aprašymas profilyje (iki 1500 simb.)'));
-    var sumTa = el('textarea', { name: 'profSummary', rows: '6', maxlength: '1500' });
-    sumTa.value = profObj.summary || '';
-    sumWrap.appendChild(sumTa);
-    txtBody.appendChild(sumWrap);
-    var featWrap = el('div', { class: 'field', style: 'margin-top:10px' });
-    featWrap.appendChild(el('label', null, 'Pagrindinės stiprybės (po vieną eilutėje)'));
-    var featTa = el('textarea', { name: 'profFeatures', rows: '3' });
-    featTa.value = (Array.isArray(profObj.features) ? profObj.features : []).join('\n');
-    featWrap.appendChild(featTa);
-    txtBody.appendChild(featWrap);
-    txtDetails.appendChild(txtBody);
-    f.appendChild(txtDetails);
 
     // Techninis kainodaros JSON (suskleistas, kad netrukdytų peržiūrai)
     var prDetails = el('details', { class: 'calc-more', style: 'margin-top:12px' });
@@ -698,7 +741,7 @@
             ub.disabled = true;
             api('/api/admin/partners/' + encodeURIComponent(p.id) + '/unlock', { method: 'POST', body: { email: u.email } }).then(function (d) {
               if (d._status !== 200) { msg(out, 'bad', d.error || 'Klaida'); ub.disabled = false; return; }
-              msg(out, 'ok', u.email + ' atrakinta.'); loadPartners(p.id);
+              loadPartners(p.id, { kind: 'ok', text: u.email + ' atrakinta.' });
             });
           });
           line.appendChild(ub);
@@ -722,12 +765,7 @@
         contractMode: f.elements.contractMode.value,
         notifyEmails: f.elements.notifyEmails.value,
         userEmails: f.elements.userEmails.value,
-        profile: {
-          tag: f.elements.profTag.value.trim(),
-          desc: descTa.value.trim(),
-          summary: sumTa.value.trim(),
-          features: featTa.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean),
-        },
+        profile: summaryRef ? summaryRef.readProfileEdits() : undefined,
         pricing: pricingObj,
         profileStatus: chosenStatus,
         active: chosenStatus === 'published',
@@ -738,9 +776,8 @@
           msg(out, 'bad', (d.error || 'Klaida') + fErr);
           return;
         }
-        msg(out, d.warning ? 'warn' : 'ok', d.warning || 'Išsaugota.');
         loadOverview();
-        loadPartners(p ? p.id : d.id);
+        loadPartners(p ? p.id : d.id, { kind: d.warning ? 'warn' : 'ok', text: d.warning || 'Pakeitimai išsaugoti.' });
       }).finally(function () { saveBtn.disabled = false; });
     });
   }
