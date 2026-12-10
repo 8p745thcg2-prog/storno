@@ -93,7 +93,9 @@ export function newRequestMail({ origin, requestId, summary, priceEur, commissio
       title: 'Klientas pasirašė sutartį per Storno',
       lines: [
         `Sutarties Nr. ${summary.number}. Kliento mėnesio kaina pagal skaičiuoklę: ${formatEur(priceEur)}.`,
-        `Vienkartinis Storno komisinis (skaičiuoklės mėn. kaina, 50–200 € rėžis): ${formatEur(comm)}.`,
+        summary && summary.commissionPromo
+          ? `Vienkartinis Storno komisinis (pasiūlymas iki sausio 31 d.): ${formatEur(comm)}${summary.commissionPromo.standardEur > comm ? ` (vietoje ${formatEur(summary.commissionPromo.standardEur)})` : ''}.`
+          : `Vienkartinis Storno komisinis (skaičiuoklės mėn. kaina, 50–200 € rėžis): ${formatEur(comm)}.`,
         ...facts,
         `Kliento kontaktai ir pasirašyta sutartis atrakinami apmokėjus komisinį. Atsakyti reikia iki ${when}.`,
       ],

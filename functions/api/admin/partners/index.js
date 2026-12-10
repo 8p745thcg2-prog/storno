@@ -3,7 +3,7 @@ import { PROFILE_STATUS_LABELS } from '../../../_lib/partner.js';
 import { randomId } from '../../../_lib/crypto.js';
 import { json, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers, normalizeLegalForms } from '../../../_lib/partner-admin.js';
-import { sanitizePricing } from '../../../_lib/pricing.js';
+import { sanitizePricing, getPartnerCommissionPromo } from '../../../_lib/pricing.js';
 import { avatarUrlFor } from '../../../_lib/avatar.js';
 import { failsLastDay } from '../../../_lib/auth.js';
 
@@ -201,6 +201,11 @@ export async function onRequestGet({ request, env }) {
       const lastActivityLabel = latestAct
         ? latestAct.label
         : (lastLoginAt ? 'Prisijungė prie paskyros' : 'Užsiregistravo');
+      const notifyEmails = (() => { try { return JSON.parse(p.notify_emails || '[]'); } catch { return []; } })();
+      const commissionPromo = getPartnerCommissionPromo({
+        partnerCreatedAt: p.created_at,
+        partnerEmails: [...notifyEmails, ...pUsers.map((u) => u.email)],
+      });
       return {
         id: p.id,
         name: p.name,
@@ -213,7 +218,7 @@ export async function onRequestGet({ request, env }) {
         basis: p.basis || '',
         phone: p.phone || '',
         bankAccount: p.bank_account || '',
-        notifyEmails: JSON.parse(p.notify_emails || '[]'),
+        notifyEmails,
         profile,
         avatarUrl,
         pricing: sanitizePricing(pricing, { servedLegalForms }),
@@ -227,6 +232,7 @@ export async function onRequestGet({ request, env }) {
         reviewedAt: p.reviewed_at || null,
         reviewNote: p.review_note || null,
         createdAt: p.created_at || null,
+        commissionPromo,
         lastLoginAt,
         lastActivityAt,
         lastActivityLabel,

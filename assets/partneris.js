@@ -340,7 +340,10 @@
       row(dl, 'Sąskaitos per mėn.', String(r.summary.invoices ?? '–'));
       row(dl, 'Situacija', r.summary.situation);
       row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
-      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + ' (skaičiuoklės mėn. kaina, 50–200 € rėžis)');
+      var commNote = r.summary && r.summary.commissionPromo
+        ? ' (pasiūlymas iki sausio 31 d.' + (r.summary.commissionPromo.standardEur > r.commissionEur ? ', vietoje ' + eur(r.summary.commissionPromo.standardEur) : '') + ')'
+        : ' (skaičiuoklės mėn. kaina, 50–200 € rėžis)';
+      row(dl, 'Storno vienkartinis komisinis', eur(r.commissionEur) + commNote);
       row(dl, 'Sutarties tipas', r.contractMode === 'custom_pdf' ? 'Savo PDF + Storno užsakymo priedas' : 'Storno standartinė sutartis');
       if (r.status === 'laukia_apmokejimo') row(dl, 'Atsakyti iki', when(r.deadlineAt));
       if (r.refundDeadlineAt) row(dl, '30 d. grąžinimo garantija iki', when(r.refundDeadlineAt));
@@ -475,6 +478,8 @@
       if (p._status === 401) { setToken(''); return showLogin(); }
       if (p._status !== 200) return;
       profileData = p;
+      var promoBanner = $('partnerPromoBanner');
+      if (promoBanner) promoBanner.hidden = !(p.commissionPromo && p.commissionPromo.active);
       renderProfileStatusBanner(p);
       populateProfileForm(p);
       populatePricingForm(p);

@@ -10,12 +10,52 @@ export const COMMISSION_MIN_EUR = 50;
 export const COMMISSION_MAX_EUR = 200;
 export const REFUND_WINDOW_DAYS = 30;
 
+// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-20 23:59:59 (Europe/Vilnius, UTC+2)
+// ir nurodytiems partneriams taikomas 50 € fiksuotas komisinis už sutartis iki 2027-01-31 23:59:59 (Europe/Vilnius, UTC+2).
+export const EARLY_PROMO_COMMISSION_EUR = 50;
+export const EARLY_PROMO_JOIN_UNTIL_ISO = '2026-12-20T21:59:59.999Z';
+export const EARLY_PROMO_VALID_UNTIL_ISO = '2027-01-31T21:59:59.999Z';
+export const EARLY_PROMO_EXPLICIT_EMAILS = [
+  'apskaita.spektras@gmail.com',
+  'buhalterijadabar@gmail.com',
+];
+const EARLY_PROMO_EMAIL_SET = new Set(EARLY_PROMO_EXPLICIT_EMAILS.map((e) => e.toLowerCase()));
+
 // Storno komisinio formulė: 1 mėnesio kliento mokesčio dydžio vienkartinis
 // komisinis, ribojamas 50 € minimumu ir 200 € maksimumu.
 export function calculateCommissionEur(monthlyClientFee) {
   const fee = Number(monthlyClientFee);
   if (!Number.isFinite(fee) || fee <= 0) return COMMISSION_MIN_EUR;
   return Math.round(Math.min(COMMISSION_MAX_EUR, Math.max(COMMISSION_MIN_EUR, fee)) * 100) / 100;
+}
+
+export function getPartnerCommissionPromo({ partnerCreatedAt = null, partnerEmails = [], now = new Date() } = {}) {
+  const nowMs = (now instanceof Date ? now : new Date(now)).getTime();
+  const joinUntilMs = Date.parse(EARLY_PROMO_JOIN_UNTIL_ISO);
+  const validUntilMs = Date.parse(EARLY_PROMO_VALID_UNTIL_ISO);
+  const normalizedEmails = Array.isArray(partnerEmails)
+    ? partnerEmails.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  const matchesExplicit = normalizedEmails.some((e) => EARLY_PROMO_EMAIL_SET.has(e));
+  const createdMs = partnerCreatedAt ? Date.parse(partnerCreatedAt) : NaN;
+  const joinedInTime = Number.isFinite(createdMs) && createdMs <= joinUntilMs;
+  const eligible = matchesExplicit || joinedInTime;
+  const active = eligible && Number.isFinite(nowMs) && nowMs <= validUntilMs;
+  return {
+    active,
+    eligible,
+    fixedEur: EARLY_PROMO_COMMISSION_EUR,
+    joinUntil: '2026-12-20',
+    validUntil: '2027-01-31',
+    label: 'Tik 50 € fiksuotas komisinis už pasirašytą sutartį (vietoje 50–200 €) iki sausio 31 d.',
+  };
+}
+
+export function calculateEffectiveCommissionEur(monthlyClientFee, opts = {}) {
+  const standardEur = calculateCommissionEur(monthlyClientFee);
+  const promo = getPartnerCommissionPromo(opts);
+  const commissionEur = promo.active ? Math.min(standardEur, promo.fixedEur) : standardEur;
+  return { commissionEur, standardEur, promo };
 }
 
 // 30 dienų grąžinimo garantijos pabaigos data nuo apmokėjimo / pasirašymo momento.

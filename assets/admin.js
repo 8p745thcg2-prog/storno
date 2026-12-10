@@ -241,7 +241,10 @@
       var dl = el('dl', { class: 'kv-list' }); box.appendChild(dl);
       row(dl, 'Buhalteris / įmonė', r.partnerName);
       row(dl, 'Kliento mėnesio kaina', eur(r.priceEur) + ' be PVM');
-      row(dl, 'Storno komisinis (50–200 €)', eur(r.commissionEur));
+      var adminCommNote = r.summary && r.summary.commissionPromo
+        ? ' (akcija iki 01-31' + (r.summary.commissionPromo.standardEur > r.commissionEur ? ', vietoje ' + eur(r.summary.commissionPromo.standardEur) : '') + ')'
+        : '';
+      row(dl, 'Storno komisinis', eur(r.commissionEur) + adminCommNote);
       row(dl, 'Atrakinimo būsena', r.unlocked ? 'Atrakinta – komisinis apmokėtas (kliento duomenys ir PDF prieinami buhalteriui)' : (r.unlockStatusLabel || 'Užrakinta – laukia komisinio apmokėjimo'));
       row(dl, 'Sutarties variantas', r.contractMode === 'custom_pdf' ? 'Savo PDF (' + (r.contract.templateName || '–') + ') + užsakymo priedas' : 'Storno standartinė sutartis');
       row(dl, 'Gauta', when(r.createdAt));
@@ -404,6 +407,7 @@
         var subParts = [];
         if (primaryEmail && primaryEmail !== displayName) subParts.push(primaryEmail);
         subParts.push(p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė');
+        if (p.commissionPromo && p.commissionPromo.active) subParts.push('50 € komisinis iki 01-31');
         tdName.appendChild(el('span', { class: 'admin-submeta' }, subParts.join(' · ')));
         tr.appendChild(tdName);
 

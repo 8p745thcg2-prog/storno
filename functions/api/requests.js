@@ -1,5 +1,5 @@
 import { renderStandardContract, renderCustomOrderAppendix, validateClient, DEMO_PARTNER } from '../_lib/contract-template.js';
-import { calculateCommissionEur, calculateQuote, sanitizePricing } from '../_lib/pricing.js';
+import { calculateCommissionEur, calculateEffectiveCommissionEur, calculateQuote, sanitizePricing } from '../_lib/pricing.js';
 import { normalizeLegalForms } from '../_lib/partner-admin.js';
 import { encryptField, sha256Hex, randomId, b64encode } from '../_lib/crypto.js';
 import { json, notFound, isProduction, readJson, sameOrigin, audit } from '../_lib/http.js';
@@ -137,7 +137,23 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
     price = q.monthly;
     annualEur = q.annual;
-    commissionEur = q.commissionEur;
+    let userEmails = [];
+    try {
+      const uRes = await env.DB.prepare('SELECT email FROM partner_users WHERE partner_id = ?').bind(partnerId).all();
+      userEmails = (uRes.results || []).map((x) => x.email);
+    } catch {}
+    const eff = calculateEffectiveCommissionEur(q.monthly, {
+      partnerCreatedAt: partnerRow.created_at,
+      partnerEmails: [...notifyList, ...userEmails],
+    });
+    commissionEur = eff.commissionEur;
+    if (eff.promo && eff.promo.active) {
+      summary.commissionPromo = {
+        fixedEur: eff.commissionEur,
+        standardEur: eff.standardEur,
+        validUntil: eff.promo.validUntil,
+      };
+    }
     summary.hourlyRate = partnerPricing.rates && partnerPricing.rates.hourly > 0 ? partnerPricing.rates.hourly : undefined;
     summary.oneOff = partnerPricing.oneOff;
   }
