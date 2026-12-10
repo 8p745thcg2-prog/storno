@@ -177,7 +177,7 @@ function renderPage(p, baseUrl) {
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/typography.css?v=35">
+<link rel="stylesheet" href="/assets/typography.css?v=36">
 </head>
 <body>
 <header class="site-header">
@@ -202,7 +202,7 @@ function renderPage(p, baseUrl) {
   </div>
 </header>
 
-<main class="wrap profile-wrap">
+<main class="wrap">
   <div class="profile-page">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
 
@@ -242,32 +242,34 @@ function renderPage(p, baseUrl) {
       </div>
     </header>
 
-    <article class="card">
-      <div class="eyebrow">Apie buhalterį</div>
-      <h2>Paslaugos ir patirtis</h2>
-      <p class="profile-bio-text">${esc(p.summary || p.desc)}</p>
-      ${allStrengths.length ? `<ul class="profile-strengths">${featuresHtml}</ul>` : ''}
-    </article>
+    <div class="profile-content-grid">
+      <article class="card">
+        <div class="eyebrow">Apie buhalterį</div>
+        <h2>Paslaugos ir patirtis</h2>
+        <p class="profile-bio-text">${esc(p.summary || p.desc)}</p>
+        ${allStrengths.length ? `<ul class="profile-strengths">${featuresHtml}</ul>` : ''}
+      </article>
 
-    <section class="card">
-      <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
-      <h2>Įkainiai pagal kintamuosius</h2>
-      <div class="profile-pricing-split">
-        ${baseRatesHtml ? `<div class="profile-rate-panel">
-          <h3>Baziniai mėnesio tarifai</h3>
-          <dl class="pm-rates">
-            ${baseRatesHtml}
-          </dl>
-        </div>` : ''}
-        ${variableRatesHtml ? `<div class="profile-rate-panel">
-          <h3>Kintamųjų ir papildomi įkainiai</h3>
-          <dl class="pm-rates">
-            ${variableRatesHtml}
-          </dl>
-        </div>` : ''}
-      </div>
-      ${offeredOptionalChips ? `<div class="profile-optional-block"><h3>Teikiamos papildomos paslaugos</h3><div class="pm-chips">${offeredOptionalChips}</div></div>` : ''}
-    </section>
+      <section class="card">
+        <div class="eyebrow">Kainodara Storno skaičiuoklėje (be PVM)</div>
+        <h2>Įkainiai pagal kintamuosius</h2>
+        <div class="profile-pricing-stack">
+          ${baseRatesHtml ? `<div class="profile-rate-panel">
+            <h3>Baziniai mėnesio tarifai</h3>
+            <dl class="pm-rates">
+              ${baseRatesHtml}
+            </dl>
+          </div>` : ''}
+          ${variableRatesHtml ? `<div class="profile-rate-panel">
+            <h3>Kintamųjų ir papildomi įkainiai</h3>
+            <dl class="pm-rates">
+              ${variableRatesHtml}
+            </dl>
+          </div>` : ''}
+        </div>
+        ${offeredOptionalChips ? `<div class="profile-optional-block"><h3>Teikiamos papildomos paslaugos</h3><div class="pm-chips">${offeredOptionalChips}</div></div>` : ''}
+      </section>
+    </div>
   </div>
 
   ${reviewsSectionHtml}
