@@ -4,6 +4,7 @@ import { randomId } from '../../../_lib/crypto.js';
 import { json, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers } from '../../../_lib/partner-admin.js';
 import { sanitizePricing } from '../../../_lib/pricing.js';
+import { avatarUrlFor } from '../../../_lib/avatar.js';
 import { failsLastDay } from '../../../_lib/auth.js';
 
 const VALID_PROFILE_STATUSES = ['draft', 'pending_review', 'published', 'rejected'];
@@ -58,6 +59,7 @@ export async function onRequestGet({ request, env }) {
         bankAccount: p.bank_account || '',
         notifyEmails: JSON.parse(p.notify_emails || '[]'),
         profile,
+        avatarUrl: avatarUrlFor(p.id, profile),
         pricing: sanitizePricing(pricing),
         contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
         templateName: p.template_name || null,

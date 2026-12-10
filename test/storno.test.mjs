@@ -614,4 +614,77 @@ try {
   globalThis.fetch = origFetch;
 }
 
+// 6. Profilio nuotraukos / logotipo įkėlimas, apsauga nuo SVG, išsaugojimas atnaujinant profilį ir pašalinimas
+const { onRequestPost: uploadAvatar, onRequestDelete: deleteAvatar } = await import('../functions/api/partner/avatar.js');
+const { onRequestPost: adminUploadAvatar, onRequestDelete: adminDeleteAvatar } = await import('../functions/api/admin/partners/[id]/avatar.js');
+const { onRequestGet: getAvatar } = await import('../functions/api/providers/[id]/avatar.js');
+
+// SVG / netikras failas -> 422
+const badSvg = await uploadAvatar({
+  env,
+  request: req('/api/partner/avatar', {
+    method: 'POST',
+    token,
+    body: { contentBase64: 'data:image/svg+xml;base64,' + Buffer.from('<svg onload="alert(1)"></svg>').toString('base64') },
+  }),
+});
+assert.equal(badSvg.status, 422);
+
+// Tikras 1x1 PNG -> 201, viešai pasiekiamas, išlieka išsaugojus profilį
+const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const okAv = await uploadAvatar({
+  env,
+  request: req('/api/partner/avatar', {
+    method: 'POST',
+    token,
+    body: { contentBase64: 'data:image/png;base64,' + tinyPng.toString('base64') },
+  }),
+});
+assert.equal(okAv.status, 201);
+const okAvData = await okAv.json();
+assert.match(okAvData.avatarUrl, /^\/api\/providers\/[^/]+\/avatar\?v=/);
+assert.equal(okAvData.avatarType, 'image/png');
+
+// Išsaugojus profilį nuotrauka neišsitrina
+const resaveProf = await saveProfile({
+  env,
+  request: req('/api/partner/profile', { method: 'POST', token, body: { phone: '+370 641 11306' } }),
+});
+assert.equal(resaveProf.status, 200);
+const profAfter = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();
+assert.equal(profAfter.avatarUrl, okAvData.avatarUrl);
+
+// Viešas avataro gavimas ir /api/providers
+const pubAv = await getAvatar({ env, params: { id: partnerId }, request: req(okAvData.avatarUrl) });
+assert.equal(pubAv.status, 200);
+assert.equal(pubAv.headers.get('Content-Type'), 'image/png');
+assert.equal(pubAv.headers.get('X-Content-Type-Options'), 'nosniff');
+assert.match(pubAv.headers.get('Cache-Control'), /immutable/);
+const provAfterAv = await (await listProviders({ env: prodEnv })).json();
+assert.equal(provAfterAv.providers[0].avatarUrl, okAvData.avatarUrl);
+
+// Pašalinimas -> 404
+const delAv = await deleteAvatar({ env, request: req('/api/partner/avatar', { method: 'DELETE', token }) });
+assert.equal(delAv.status, 200);
+const goneAv = await getAvatar({ env, params: { id: partnerId }, request: req(okAvData.avatarUrl) });
+assert.equal(goneAv.status, 404);
+
+// Administratorė gali įkelti ir pašalinti nuotrauką
+const admAv = await adminUploadAvatar({
+  env,
+  params: { id: partnerId },
+  request: req(`/api/admin/partners/${partnerId}/avatar`, {
+    method: 'POST',
+    token: adminToken,
+    body: { contentBase64: 'data:image/png;base64,' + tinyPng.toString('base64') },
+  }),
+});
+assert.equal(admAv.status, 201);
+const admDel = await adminDeleteAvatar({
+  env,
+  params: { id: partnerId },
+  request: req(`/api/admin/partners/${partnerId}/avatar`, { method: 'DELETE', token: adminToken }),
+});
+assert.equal(admDel.status, 200);
+
 console.log('Visi Storno platformos, profilių tvirtinimo ir komisinio atrakinimo testai praėjo');

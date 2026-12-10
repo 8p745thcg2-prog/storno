@@ -415,6 +415,78 @@
     }
     wrap.appendChild(hProf);
 
+    // Nuotraukos / logotipo peržiūra ir valdymas administratorei
+    var avRow = el('div', { class: 'avatar-upload-row', style: 'margin-bottom:12px' });
+    var avPrev = el('div', { class: 'avatar-preview' + (p.avatarUrl ? ' has-avatar' : '') });
+    if (p.avatarUrl) {
+      avPrev.appendChild(el('img', { src: p.avatarUrl, alt: p.name || 'Nuotrauka' }));
+    } else {
+      avPrev.textContent = prof.mark || (p.name || 'S').slice(0, 1).toUpperCase();
+    }
+    avRow.appendChild(avPrev);
+    var avCtrl = el('div', { class: 'avatar-upload-controls' });
+    var avFile = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: 'hidden' });
+    var avActs = el('div', { class: 'avatar-upload-actions' });
+    var avPick = el('button', { type: 'button', class: 'btn light sm' }, p.avatarUrl ? 'Pakeisti nuotrauką' : 'Įkelti nuotrauką / logotipą');
+    var avDel = el('button', { type: 'button', class: 'btn danger sm' }, 'Pašalinti');
+    if (!p.avatarUrl) avDel.hidden = true;
+    var avMsg = el('div', { class: 'msg', style: 'margin-top:2px' });
+    avPick.addEventListener('click', function () { avFile.click(); });
+    avFile.addEventListener('change', function () {
+      var file = avFile.files && avFile.files[0];
+      avFile.value = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) { msg(avMsg, 'bad', 'Tik JPG, PNG arba WebP.'); return; }
+      avPick.disabled = true;
+      msg(avMsg, '', 'Įkeliama…');
+      var reader = new FileReader();
+      reader.onerror = function () { msg(avMsg, 'bad', 'Nepavyko nuskaityti failo.'); avPick.disabled = false; };
+      reader.onload = function () {
+        var rawUrl = String(reader.result || '');
+        var img = new Image();
+        function uploadDataUrl(dataUrl) {
+          api('/api/admin/partners/' + encodeURIComponent(p.id) + '/avatar', { method: 'POST', body: { contentBase64: dataUrl } }).then(function (d) {
+            if (d._status !== 201 && d._status !== 200) { msg(avMsg, 'bad', d.error || 'Klaida'); return; }
+            msg(avMsg, 'ok', 'Nuotrauka išsaugota.');
+            loadPartners(p.id);
+          }).finally(function () { avPick.disabled = false; });
+        }
+        img.onerror = function () { uploadDataUrl(rawUrl); };
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            var sc = Math.min(1, 480 / Math.max(w || 1, h || 1));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * sc));
+            c.height = Math.max(1, Math.round(h * sc));
+            var ctx = c.getContext('2d');
+            if (!ctx) { uploadDataUrl(rawUrl); return; }
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            var outUrl = c.toDataURL('image/webp', 0.88);
+            uploadDataUrl(outUrl && outUrl.indexOf('data:image/webp') === 0 ? outUrl : c.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
+          } catch (e) { uploadDataUrl(rawUrl); }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+    avDel.addEventListener('click', function () {
+      avDel.disabled = true;
+      api('/api/admin/partners/' + encodeURIComponent(p.id) + '/avatar', { method: 'DELETE' }).then(function (d) {
+        if (d._status !== 200) { msg(avMsg, 'bad', d.error || 'Klaida'); avDel.disabled = false; return; }
+        msg(avMsg, 'ok', 'Nuotrauka pašalinta.');
+        loadPartners(p.id);
+      });
+    });
+    avActs.appendChild(avPick);
+    avActs.appendChild(avDel);
+    avCtrl.appendChild(avFile);
+    avCtrl.appendChild(avActs);
+    avCtrl.appendChild(el('span', { class: 'field-hint', style: 'margin:0' }, p.avatarUrl ? 'Įkelta profilio nuotrauka / logotipas.' : 'Nuotrauka neįkelta (rodoma raidės monograma).'));
+    avCtrl.appendChild(avMsg);
+    avRow.appendChild(avCtrl);
+    wrap.appendChild(avRow);
+
     var dlProf = el('dl', { class: 'kv-list' });
     row(dlProf, 'Veiklos formos', forms.length ? forms.join(', ') : 'Nenurodyta');
     row(dlProf, 'Programos', sw.length ? sw.join(', ') : 'Nenurodyta');

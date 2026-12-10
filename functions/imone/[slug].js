@@ -2,6 +2,7 @@ import providers from '../_lib/providers-catalog.js';
 import { sanitizePricing } from '../_lib/pricing.js';
 import { isProduction } from '../_lib/http.js';
 import { normalizeLegalForms } from '../_lib/partner-admin.js';
+import { avatarUrlFor } from '../_lib/avatar.js';
 
 const OPTIONAL_SERVICE_LABELS = [
   ['svs', 'SVS PVM'],
@@ -115,7 +116,7 @@ function renderPage(p, baseUrl) {
 <meta property="og:locale" content="lt_LT">
 <meta property="og:site_name" content="Storno">
 <meta property="og:url" content="${url}">
-<link rel="stylesheet" href="/assets/typography.css?v=15">
+<link rel="stylesheet" href="/assets/typography.css?v=22">
 </head>
 <body>
 <header class="site-header">
@@ -144,7 +145,7 @@ function renderPage(p, baseUrl) {
   <section class="page-hero">
     <a class="backlink" href="/imones.html">← Visi Storno buhalteriai</a>
     <div class="providerhead" style="margin-top:8px">
-      <div class="pm-monogram">${esc(p.mark)}</div>
+      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
       <div>
         <h1>${esc(p.name)}</h1>
         <div class="provider-badges" style="margin-top:8px">
@@ -309,6 +310,7 @@ async function findPublishedDbProvider(env, slug) {
             id: row.id,
             slug: rowSlug,
             mark,
+            avatarUrl: avatarUrlFor(row.id, prof),
             name: row.name,
             tag: prof.tag || 'Buhalterinė apskaita',
             desc: prof.desc || `${row.name} – buhalterinės apskaitos paslaugos per Storno.`,
