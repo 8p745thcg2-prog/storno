@@ -655,6 +655,11 @@ h4 {
   font-size: var(--text-lead);
 }
 
+.page-hero.profile-hero h1,
+.page-hero.profile-hero p {
+  max-width: none;
+}
+
 .hero-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -1142,13 +1147,13 @@ h4 {
 }
 
 .monogram {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: var(--brand-ink);
   color: #ffffff;
   font-family: var(--font-heading);
-  font-size: var(--text-sm);
+  font-size: 0.8125rem;
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -1622,18 +1627,18 @@ dialog::backdrop {
 .pm-head {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .pm-monogram {
-  width: 64px;
-  height: 64px;
-  margin-top: 3px;
-  border-radius: 14px;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 9px;
   background: var(--brand-ink);
   color: #ffffff;
   font-family: var(--font-heading);
-  font-size: 1.35rem;
+  font-size: 0.95rem;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1641,9 +1646,9 @@ dialog::backdrop {
 }
 
 .monogram.has-avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -1652,29 +1657,29 @@ dialog::backdrop {
 
 .company-card .providerhead {
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .company-card .monogram {
-  width: 64px;
-  height: 64px;
-  margin-top: 3px;
-  border-radius: 14px;
-  font-size: 1.3rem;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 9px;
+  font-size: 0.95rem;
 }
 
 .company-card .monogram.has-avatar {
-  width: 64px;
-  height: 64px;
-  margin-top: 3px;
-  border-radius: 14px;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 9px;
 }
 
 .pm-monogram.has-avatar {
-  width: 64px;
-  height: 64px;
-  margin-top: 3px;
-  border-radius: 14px;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  border-radius: 9px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -1683,37 +1688,37 @@ dialog::backdrop {
 
 .page-hero .providerhead {
   align-items: flex-start;
-  gap: 18px;
+  gap: 14px;
 }
 
 .page-hero .pm-monogram {
-  width: 78px;
-  height: 78px;
-  margin-top: 4px;
-  border-radius: 16px;
-  font-size: 1.75rem;
+  width: 40px;
+  height: 40px;
+  margin-top: 3px;
+  border-radius: 10px;
+  font-size: 1.15rem;
 }
 
 .page-hero .pm-monogram.has-avatar {
-  width: 78px;
-  height: 78px;
-  margin-top: 4px;
-  border-radius: 16px;
+  width: 40px;
+  height: 40px;
+  margin-top: 3px;
+  border-radius: 10px;
 }
 
 @media (max-width: 640px) {
   .pm-monogram,
   .pm-monogram.has-avatar {
-    width: 54px;
-    height: 54px;
-    margin-top: 2px;
+    width: 30px;
+    height: 30px;
+    margin-top: 1px;
   }
 
   .page-hero .pm-monogram,
   .page-hero .pm-monogram.has-avatar {
-    width: 64px;
-    height: 64px;
-    margin-top: 3px;
+    width: 34px;
+    height: 34px;
+    margin-top: 2px;
   }
 }
 
