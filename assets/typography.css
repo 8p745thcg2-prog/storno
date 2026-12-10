@@ -1794,8 +1794,8 @@ dialog::backdrop {
 .pm-rates > div {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 12px;
   font-size: var(--text-sm);
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border-subtle);
@@ -1804,7 +1804,7 @@ dialog::backdrop {
 .pm-rates dt {
   color: var(--text-secondary);
   text-align: left;
-  flex: 1 1 auto;
+  flex: 1 1 45%;
   min-width: 0;
 }
 
@@ -1813,8 +1813,8 @@ dialog::backdrop {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  flex: 0 0 auto;
-  max-width: 50%;
+  flex: 0 1 auto;
+  max-width: 60%;
 }
 
 .pm-features {
