@@ -590,6 +590,12 @@
       return { min, hint };
     }
 
+    function avatarMarkup(p, cls = 'monogram') {
+      return p.avatarUrl
+        ? `<div class="${cls} has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>`
+        : `<div class="${cls}">${esc(p.mark)}</div>`;
+    }
+
     const showPrice = hasLiveInput || hasQuote;
     grid.innerHTML = visibleList.map((p) => {
       const priceVal = estimate(p.i);
@@ -603,7 +609,7 @@
       const cardText = String(p.summary || p.desc || '').replace(/\s+/g, ' ').trim();
       return `<article class="provider${isSelected ? ' is-selected' : ''}" data-provider="${p.i}">
         <div class="providerhead">
-          <div class="monogram">${esc(p.mark)}</div>
+          ${avatarMarkup(p, 'monogram')}
           <h3>${esc(p.name)}</h3>
         </div>
         <div class="provider-badges">
@@ -1042,7 +1048,7 @@
     const ann = pr.annual || {};
 
     modalCardEl.querySelector('.pm-head').innerHTML = `
-      <div class="pm-monogram">${esc(p.mark)}</div>
+      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
       <div>
         <h2 id="provider-modal-title">${esc(p.name)}</h2>
         <span class="tag">${esc(p.tag)}</span>
@@ -1170,7 +1176,7 @@
     lastTriggerEl = triggerEl || null;
     ensureModal();
     modalCardEl.querySelector('.pm-head').innerHTML = `
-      <div class="pm-monogram">${esc(p.mark)}</div>
+      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
       <div>
         <h2 id="provider-modal-title">${esc(p.name)}</h2>
         <span class="tag">Kaip apskaičiuota kaina</span>

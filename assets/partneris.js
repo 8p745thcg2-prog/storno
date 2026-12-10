@@ -521,6 +521,114 @@
     f.elements.features.value = (prof.features || []).join('\n');
     setSoftwareChecks(prof.software || []);
     setLegalFormsChecks(prof.legalForms || []);
+    renderAvatarPreview(p.avatarUrl, prof.mark || (p.name || 'S').replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S');
+  }
+
+  function renderAvatarPreview(url, mark) {
+    var box = $('avatarPreview');
+    var rm = $('avatarRemoveBtn');
+    var pick = $('avatarPickBtn');
+    if (box) {
+      box.textContent = '';
+      if (url) {
+        box.classList.add('has-avatar');
+        var img = document.createElement('img');
+        img.src = url;
+        img.alt = 'Profilio nuotrauka';
+        box.appendChild(img);
+      } else {
+        box.classList.remove('has-avatar');
+        box.textContent = mark || 'S';
+      }
+    }
+    if (rm) rm.hidden = !url;
+    if (pick) pick.textContent = url ? 'Pakeisti nuotrauką / logotipą' : 'Įkelti nuotrauką / logotipą';
+  }
+
+  function resizeImageToDataUrl(file, maxSide) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Nepavyko nuskaityti failo.')); };
+      reader.onload = function () {
+        var rawUrl = String(reader.result || '');
+        var img = new Image();
+        img.onerror = function () { resolve(rawUrl); };
+        img.onload = function () {
+          try {
+            var w = img.naturalWidth || img.width;
+            var h = img.naturalHeight || img.height;
+            if (!w || !h) { resolve(rawUrl); return; }
+            var scale = Math.min(1, maxSide / Math.max(w, h));
+            var tw = Math.max(1, Math.round(w * scale));
+            var th = Math.max(1, Math.round(h * scale));
+            var canvas = document.createElement('canvas');
+            canvas.width = tw;
+            canvas.height = th;
+            var ctx = canvas.getContext('2d');
+            if (!ctx) { resolve(rawUrl); return; }
+            ctx.drawImage(img, 0, 0, tw, th);
+            var out = canvas.toDataURL('image/webp', 0.88);
+            if (out && out.indexOf('data:image/webp') === 0) { resolve(out); return; }
+            var fallbackType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+            resolve(canvas.toDataURL(fallbackType, 0.88));
+          } catch (e) {
+            resolve(rawUrl);
+          }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if ($('avatarPickBtn') && $('avatarFile')) {
+    $('avatarPickBtn').addEventListener('click', function () { $('avatarFile').click(); });
+    $('avatarFile').addEventListener('change', function () {
+      var file = $('avatarFile').files && $('avatarFile').files[0];
+      $('avatarFile').value = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+        msg($('avatarMsg'), 'bad', 'Palaikomi tik JPG, PNG arba WebP paveikslėliai.');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        msg($('avatarMsg'), 'bad', 'Failas per didelis (iki 10 MB).');
+        return;
+      }
+      var btn = $('avatarPickBtn');
+      btn.disabled = true;
+      msg($('avatarMsg'), '', 'Įkeliama…');
+      resizeImageToDataUrl(file, 480).then(function (dataUrl) {
+        return api('/api/partner/avatar', { method: 'POST', body: { contentBase64: dataUrl } });
+      }).then(function (d) {
+        if (d._status !== 201 && d._status !== 200) {
+          msg($('avatarMsg'), 'bad', d.error || 'Nepavyko įkelti nuotraukos.');
+          return;
+        }
+        renderAvatarPreview(d.avatarUrl, currentProfile && currentProfile.profile && currentProfile.profile.mark);
+        if (currentProfile) currentProfile.avatarUrl = d.avatarUrl;
+        msg($('avatarMsg'), 'ok', 'Nuotrauka įkelta ir išsaugota.');
+      }).catch(function () {
+        msg($('avatarMsg'), 'bad', 'Nepavyko apdoroti paveikslėlio.');
+      }).finally(function () { btn.disabled = false; });
+    });
+  }
+
+  if ($('avatarRemoveBtn')) {
+    $('avatarRemoveBtn').addEventListener('click', function () {
+      var btn = $('avatarRemoveBtn');
+      btn.disabled = true;
+      api('/api/partner/avatar', { method: 'DELETE' }).then(function (d) {
+        if (d._status !== 200) {
+          msg($('avatarMsg'), 'bad', d.error || 'Nepavyko pašalinti nuotraukos.');
+          return;
+        }
+        var mark = (currentProfile && currentProfile.profile && currentProfile.profile.mark) || 'S';
+        renderAvatarPreview(null, mark);
+        if (currentProfile) currentProfile.avatarUrl = null;
+        msg($('avatarMsg'), 'ok', 'Nuotrauka pašalinta.');
+      }).finally(function () { btn.disabled = false; });
+    });
   }
 
   function updateCharCounts() {

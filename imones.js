@@ -56,7 +56,7 @@
     const pricingSummary = `IV nuo ${bf.iv_no_vat ?? 40} € · MB nuo ${bf.mb_no_vat ?? 90} € / mėn.`;
     return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
       <div class="providerhead">
-        <div class="monogram">${esc(p.mark)}</div>
+        ${p.avatarUrl ? `<div class="monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>` : `<div class="monogram">${esc(p.mark)}</div>`}
         <div>
           <h2>${esc(p.name)}</h2>
           <div class="provider-badges" style="margin-top:6px">
