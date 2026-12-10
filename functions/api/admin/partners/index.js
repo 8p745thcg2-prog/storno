@@ -2,7 +2,7 @@ import { requireAdmin } from '../../../_lib/admin-auth.js';
 import { PROFILE_STATUS_LABELS } from '../../../_lib/partner.js';
 import { randomId } from '../../../_lib/crypto.js';
 import { json, readJson, audit } from '../../../_lib/http.js';
-import { validatePartner, syncUsers } from '../../../_lib/partner-admin.js';
+import { validatePartner, syncUsers, normalizeLegalForms } from '../../../_lib/partner-admin.js';
 import { sanitizePricing } from '../../../_lib/pricing.js';
 import { avatarUrlFor } from '../../../_lib/avatar.js';
 import { failsLastDay } from '../../../_lib/auth.js';
@@ -45,6 +45,7 @@ export async function onRequestGet({ request, env }) {
       try { profile = JSON.parse(p.profile || '{}'); } catch { profile = {}; }
       try { pricing = JSON.parse(p.pricing || '{}'); } catch { pricing = {}; }
       const profileStatus = p.profile_status || (p.active ? 'published' : 'draft');
+      const servedLegalForms = normalizeLegalForms(profile.legalForms);
       return {
         id: p.id,
         name: p.name,
@@ -60,7 +61,7 @@ export async function onRequestGet({ request, env }) {
         notifyEmails: JSON.parse(p.notify_emails || '[]'),
         profile,
         avatarUrl: avatarUrlFor(p.id, profile),
-        pricing: sanitizePricing(pricing),
+        pricing: sanitizePricing(pricing, { servedLegalForms }),
         contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
         templateName: p.template_name || null,
         templateSha256: p.template_sha256 || null,

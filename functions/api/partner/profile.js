@@ -1,5 +1,5 @@
 import { requirePartner, PROFILE_STATUS_LABELS } from '../../_lib/partner.js';
-import { validatePartner } from '../../_lib/partner-admin.js';
+import { validatePartner, normalizeLegalForms } from '../../_lib/partner-admin.js';
 import { sanitizePricing, STORNO_CALCULATOR_VARIABLES } from '../../_lib/pricing.js';
 import { adminEmails } from '../../_lib/admin-auth.js';
 import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
@@ -27,6 +27,7 @@ export async function onRequestGet({ request, env }) {
   try { notifyEmails = JSON.parse(p.notify_emails || '[]'); } catch { notifyEmails = []; }
 
   const profileStatus = p.profile_status || (p.active ? 'published' : 'draft');
+  const servedLegalForms = normalizeLegalForms(profile.legalForms);
 
   return json({
     id: p.id,
@@ -44,7 +45,7 @@ export async function onRequestGet({ request, env }) {
     notifyEmails,
     profile,
     avatarUrl: avatarUrlFor(p.id, profile),
-    pricing: sanitizePricing(pricing),
+    pricing: sanitizePricing(pricing, { servedLegalForms }),
     pricingEntered: !!(pricing && typeof pricing === 'object' && Object.keys(pricing).length > 0),
     contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
     templateName: p.template_name || null,

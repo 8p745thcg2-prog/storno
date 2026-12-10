@@ -49,7 +49,11 @@
     // kad klientas ekrane matytų tą pačią kainą, kurią serveris įrašys į sutartį.
     const inc = pr.included || {};
     const ann = pr.annual || { included: false };
-    const optRate = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+    const optRate = (v) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
     const normForm = (raw) => {
       const s = String(raw || '').trim();
       if (!s) return '';
@@ -62,43 +66,61 @@
       return s;
     };
     const normForms = Array.isArray(p.legalForms) ? [...new Set(p.legalForms.map(normForm).filter(Boolean))] : [];
+    const serves = (formName) => !normForms.length || normForms.includes(formName);
+    const rawBf = (pr.baseByForm && typeof pr.baseByForm === 'object') ? pr.baseByForm : {};
+    const bf = {};
+    [
+      ['Individuali veikla', 'iv'],
+      ['MB', 'mb'],
+      ['UAB', 'uab'],
+      ['IĮ', 'ii'],
+      ['VšĮ', 'vsi'],
+    ].forEach(([formName, k]) => {
+      if (!serves(formName)) {
+        bf[`${k}_no_vat`] = null;
+        bf[`${k}_vat`] = null;
+      } else {
+        bf[`${k}_no_vat`] = optRate(rawBf[`${k}_no_vat`]);
+        bf[`${k}_vat`] = optRate(rawBf[`${k}_vat`]);
+      }
+    });
+    const servesIv = serves('Individuali veikla');
+    const servesMb = serves('MB');
+    const servesCo = ['MB', 'UAB', 'IĮ', 'VšĮ'].some(serves);
     return {
       ...p,
       id: p.id || `storno-cat-${idx + 1}`,
       contractMode: p.contractMode === 'custom_pdf' ? 'custom_pdf' : 'standard',
-      software: Array.isArray(p.software) ? p.software : ['B1', 'Rivilė'],
-      legalForms: normForms.length ? normForms : ['Individuali veikla', 'MB', 'UAB'],
+      software: Array.isArray(p.software) ? p.software : [],
+      legalForms: normForms,
       features: Array.isArray(p.features) ? p.features : [],
       pricing: {
         model: pr.model === 'itemized' ? 'itemized' : 'package',
         includedMode: pr.includedMode === 'combined' ? 'combined' : 'split',
         vatMode: pr.vatMode === 'percent' || pr.vatMode === 'by_form' ? pr.vatMode : 'fixed',
-        vatAddon: Number(pr.vatAddon ?? 25),
-        vatPercent: Number(pr.vatPercent ?? 20),
-        base: Number(pr.base ?? 90),
-        minimum: Number(pr.minimum ?? 40),
-        baseByForm: pr.baseByForm || {
-          iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 115,
-          uab_no_vat: 110, uab_vat: 135, ii_no_vat: 75, ii_vat: 100, vsi_no_vat: 80, vsi_vat: 105,
-        },
+        vatAddon: optRate(pr.vatAddon),
+        vatPercent: optRate(pr.vatPercent),
+        base: optRate(pr.base),
+        minimum: optRate(pr.minimum),
+        baseByForm: bf,
         included: {
-          purchases: pr.model === 'itemized' ? 0 : Number(inc.purchases ?? (inc.invoices != null ? Math.ceil(Number(inc.invoices) / 2) : 10)),
-          sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 10)),
-          invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 20),
-          bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 20),
-          totalOps: pr.model === 'itemized' ? 0 : Number(inc.totalOps ?? 50),
-          employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 1),
+          purchases: pr.model === 'itemized' ? 0 : Number(inc.purchases ?? (inc.invoices != null ? Math.ceil(Number(inc.invoices) / 2) : 0)),
+          sales: pr.model === 'itemized' ? 0 : Number(inc.sales ?? (inc.invoices != null ? Math.floor(Number(inc.invoices) / 2) : 0)),
+          invoices: pr.model === 'itemized' ? 0 : Number(inc.invoices ?? 0),
+          bank: pr.model === 'itemized' ? 0 : Number(inc.bank ?? 0),
+          totalOps: pr.model === 'itemized' ? 0 : Number(inc.totalOps ?? 0),
+          employees: pr.model === 'itemized' ? 0 : Number(inc.employees ?? 0),
         },
         rates: {
-          purchaseInvoice: Number(rates.purchaseInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.5),
-          saleInvoice: Number(rates.saleInvoice ?? rates.invoice ?? pr.invoiceRate ?? 1.0),
-          extraOp: Number(rates.extraOp ?? 0.7),
-          invoice: Number(rates.invoice ?? rates.purchaseInvoice ?? pr.invoiceRate ?? 1.3),
-          bankImport: Number(rates.bankImport ?? pr.bankImportRate ?? 0.3),
-          bankPdf: Number(rates.bankPdf ?? pr.bankPdfRate ?? 0.65),
-          employee: Number(rates.employee ?? pr.employeeRate ?? 18),
-          paidMember: Number(rates.paidMember ?? 8),
-          hourly: Number(rates.hourly ?? 60),
+          purchaseInvoice: optRate(rates.purchaseInvoice ?? rates.invoice ?? pr.invoiceRate),
+          saleInvoice: optRate(rates.saleInvoice ?? rates.invoice ?? pr.invoiceRate),
+          extraOp: optRate(rates.extraOp),
+          invoice: optRate(rates.invoice ?? rates.purchaseInvoice ?? pr.invoiceRate),
+          bankImport: optRate(rates.bankImport ?? pr.bankImportRate),
+          bankPdf: optRate(rates.bankPdf ?? pr.bankPdfRate),
+          employee: optRate(rates.employee ?? pr.employeeRate),
+          paidMember: servesMb ? optRate(rates.paidMember) : null,
+          hourly: optRate(rates.hourly),
           svs: optRate(rates.svs),
           cash: optRate(rates.cash),
           register: optRate(rates.register),
@@ -119,12 +141,13 @@
         },
         annual: {
           included: Boolean(ann.included),
-          ivBase: Number(ann.ivBase ?? 45),
-          base: Number(ann.base ?? 150),
-          member: Number(ann.member ?? 8),
-          employee: Number(ann.employee ?? 4),
-          asset: Number(ann.asset ?? 2),
-          vehicle: Number(ann.vehicle ?? 15),
+          ivBase: servesIv ? optRate(ann.ivBase) : null,
+          base: servesCo ? optRate(ann.base) : null,
+          zeroBase: optRate(ann.zeroBase),
+          member: servesMb ? optRate(ann.member) : null,
+          employee: optRate(ann.employee),
+          asset: optRate(ann.asset),
+          vehicle: optRate(ann.vehicle),
         },
         oneOff: {
           hireFire: optRate(pr.oneOff && pr.oneOff.hireFire),
@@ -188,14 +211,14 @@
     const p = providers[i];
     const original = p.pricing;
     const t = historyOnly()
-      ? { ...original, model: 'historical', included: { purchases: 0, sales: 0, invoices: 0, bank: 0, totalOps: 0, employees: 0 }, annual: { ...original.annual, included: false, base: original.annual.base || 150, ivBase: original.annual.ivBase || 45 } }
+      ? { ...original, model: 'historical', included: { purchases: 0, sales: 0, invoices: 0, bank: 0, totalOps: 0, employees: 0 }, annual: { ...original.annual, included: false } }
       : original;
     const d = quoteData();
     const isVatPercent = !historyOnly() && $('vat').value === 'Taip' && t.vatMode === 'percent';
     const formKey = baseFormKey($('type').value, isVatPercent ? 'Ne' : $('vat').value);
-    const basePrice = round2(!historyOnly() && formKey && Number.isFinite(t.baseByForm[formKey])
+    const basePrice = round2(!historyOnly() && formKey && t.baseByForm[formKey] != null && Number.isFinite(t.baseByForm[formKey])
       ? t.baseByForm[formKey]
-      : t.base);
+      : (t.base ?? 0));
 
     const baseLabel = historyOnly()
       ? 'Ankstesnio laikotarpio tvarkymo bazinis mokestis'
@@ -220,7 +243,7 @@
     if (t.model === 'package' && t.includedMode === 'combined') {
       const totalOps = d.purchases + d.sales + d.bank;
       const extraOps = Math.max(0, totalOps - (t.included.totalOps || 0));
-      if (extraOps > 0 && t.rates.extraOp > 0) {
+      if (extraOps > 0 && t.rates.extraOp != null && t.rates.extraOp > 0) {
         rows.push({ label: `Papildomos operacijos virš limito (${extraOps} × ${eur(t.rates.extraOp)})`, value: round2(extraOps * t.rates.extraOp) });
       }
     } else {
@@ -251,22 +274,23 @@
       ['svs', 'SVS Lietuvoje PVM priežiūra'],
     ].forEach(([key, label]) => add(key, label, t.rates[key], 0, true));
 
-    if (isVatPercent && t.vatPercent > 0) {
+    if (isVatPercent && t.vatPercent != null && t.vatPercent > 0) {
       const beforeVat = round2(rows.reduce((s, r) => s + r.value, 0));
       const vatExtra = round2(beforeVat * (t.vatPercent / 100));
       if (vatExtra > 0) rows.push({ label: `PVM mokėtojo priedas (+${t.vatPercent} %)`, value: vatExtra });
     }
 
     const subtotal = round2(rows.reduce((s, r) => s + r.value, 0));
-    if (subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(t.minimum - subtotal) });
+    if (t.minimum != null && subtotal < t.minimum) rows.push({ label: 'Priedas iki minimalaus mokesčio', value: round2(t.minimum - subtotal) });
 
     const isIv = $('type').value.toLowerCase().includes('individuali');
-    const annBaseVal = round2(isIv ? (t.annual.ivBase ?? 45) : (t.annual.base ?? 150));
+    const annBaseRaw = isIv ? t.annual.ivBase : t.annual.base;
+    const annBaseVal = annBaseRaw != null ? round2(annBaseRaw) : 0;
     const annBaseLabel = isIv
       ? 'Metinė deklaracija (IV, GPM311)'
       : (historyOnly() ? `Metinių ataskaitų bazė (${historicalYears()} m.)` : 'Metinių finansinių ataskaitų bazė');
 
-    const annualRows = t.annual.included
+    const annualRows = t.annual.included || annBaseRaw == null
       ? []
       : [{ label: annBaseLabel, value: round2(annBaseVal * (historyOnly() ? historicalYears() : 1)) }];
 
@@ -278,13 +302,13 @@
         ['Transporto metinės paslaugos', yes('has-vehicles') ? amount('vehicles') : 0, t.annual.vehicle],
       ];
       parts.forEach(([label, n, rate]) => {
-        if (n > 0 && rate > 0) annualRows.push({ label: `${label} (${n} × ${eur(rate)})`, value: round2(n * rate) });
+        if (n > 0 && rate != null && rate > 0) annualRows.push({ label: `${label} (${n} × ${eur(rate)})`, value: round2(n * rate) });
       });
     }
 
     const monthly = round2(rows.reduce((s, r) => s + r.value, 0));
     const annual = round2(annualRows.reduce((s, r) => s + r.value, 0));
-    return { monthly, annual, rows, annualRows, tariff: t };
+    return { monthly, annual, rows, annualRows, annualSpecified: t.annual.included || annBaseRaw != null || annualRows.length > 0, tariff: t };
   }
 
   function estimate(i = 0) {
@@ -364,7 +388,9 @@
       ? 'Įskaičiuota į mėnesio kainą'
       : !showPrice
         ? '–'
-        : eur(q.annual) + (historyOnly() ? ' už laikotarpį' : ' / metus');
+        : !q.annualSpecified
+          ? 'Derinama atskirai'
+          : eur(q.annual) + (historyOnly() ? ' už laikotarpį' : ' / metus');
     return `<div class="annual-price"><span>${label}</span><b>${val}</b></div>` +
       (hasQuote && issues.length ? `<div class="quote-note">${issues.slice(0, 2).map(esc).join('<br>')}</div>` : '');
   }
@@ -378,10 +404,13 @@
           ? `Planas su bendru operacijų limitu. Įskaičiuota: iki ${q.tariff.included.totalOps} op. kartu, ${q.tariff.included.employees} darb.`
           : `Planas su įskaičiuotais kiekiais. Įskaičiuota: ${q.tariff.included.purchases} pirk., ${q.tariff.included.sales} pard., ${q.tariff.included.bank} banko op., ${q.tariff.included.employees} darb.`);
     const periodLabel = historyOnly() ? 'Iš viso už laikotarpį' : 'Iš viso / mėn.';
+    const annText = q.tariff.annual.included
+      ? 'įskaičiuotos'
+      : (q.annualSpecified ? eur(q.annual) : 'derinamos atskirai');
     return `<p>${incDesc}</p>` +
       `<table>${q.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td></tr>`).join('')}` +
       `<tr class="price-breakdown-total"><td><strong>${periodLabel}</strong></td><td><strong>${eur(total)}</strong></td></tr></table>` +
-      `<p>Metinės deklaracijos: ${q.tariff.annual.included ? 'įskaičiuotos' : eur(q.annual)}.</p>` +
+      `<p>Metinės deklaracijos: ${annText}.</p>` +
       `<p>Visi įkainiai nurodyti be PVM.</p>`;
   }
 
@@ -474,13 +503,21 @@
   function filteredProviders() {
     const contractFilter = $('filter-contract') ? $('filter-contract').value : '';
     const formVal = $('type').value;
+    const vatVal = $('vat').value;
     const d = quoteData();
     let list = providers.map((p, i) => ({ ...p, i })).filter((p) => {
       if ($('situation').value !== 'new' && $('keep-software').value === 'keep' && $('software').value) {
         if (!matchesSoftware(p.software, $('software').value)) return false;
       }
-      if (formVal && Array.isArray(p.legalForms) && p.legalForms.length && !p.legalForms.includes(formVal)) {
-        return false;
+      if (formVal) {
+        if (Array.isArray(p.legalForms) && p.legalForms.length && !p.legalForms.includes(formVal)) {
+          return false;
+        }
+        const isVatPct = vatVal === 'Taip' && p.pricing && p.pricing.vatMode === 'percent';
+        const fk = baseFormKey(formVal, isVatPct ? 'Ne' : (vatVal || 'Ne'));
+        if (fk && p.pricing && p.pricing.baseByForm && p.pricing.baseByForm[fk] == null) {
+          return false;
+        }
       }
       if (contractFilter && p.contractMode !== contractFilter) return false;
       if (missingServicesForProvider(p, d).length > 0) return false;
@@ -577,14 +614,19 @@
     ];
     function basePriceInfo(p) {
       const bf = p.pricing && p.pricing.baseByForm;
-      if (!bf) return { min: p.pricing.base, hint: `Nuo ${p.pricing.base} € / mėn.` };
       const served = Array.isArray(p.legalForms) && p.legalForms.length
         ? FORM_PRICE_META.filter(([form]) => p.legalForms.includes(form))
         : FORM_PRICE_META;
-      const entries = (served.length ? served : FORM_PRICE_META)
+      const entries = (bf ? served : [])
+        .filter(([, key]) => bf[key] != null)
         .map(([, key, short]) => ({ short, val: Number(bf[key]) }))
         .filter((x) => Number.isFinite(x.val) && x.val > 0);
-      if (!entries.length) return { min: p.pricing.base, hint: `Nuo ${p.pricing.base} € / mėn.` };
+      if (!entries.length) {
+        if (p.pricing && p.pricing.base != null && p.pricing.base > 0) {
+          return { min: p.pricing.base, hint: `Nuo ${p.pricing.base} € / mėn.` };
+        }
+        return { min: null, hint: 'Kaina nenurodyta' };
+      }
       const min = Math.min(...entries.map((x) => x.val));
       const hint = entries.slice(0, 2).map((x) => `${x.short} nuo ${x.val} €`).join(' · ');
       return { min, hint };
@@ -621,8 +663,8 @@
         <ul>${p.features.slice(0, 3).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
         <div class="price">
           <div class="price-main">
-            <strong>${showPrice ? eur(priceVal) : `nuo ${baseInfo.min} €`}</strong>
-            <span>${showPrice ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : ' / mėn.'}</span>
+            <strong>${showPrice ? eur(priceVal) : (baseInfo.min != null ? `nuo ${baseInfo.min} €` : '–')}</strong>
+            <span>${showPrice ? (historyOnly() ? ' už laikotarpį' : ' / mėn.') : (baseInfo.min != null ? ' / mėn.' : '')}</span>
           </div>
           <small>${esc(priceCaption)}</small>
           ${annualMarkup(p.i)}
@@ -718,7 +760,9 @@
     const scopeLine = `veiklos forma – ${esc($('type').value || 'nenurodyta')}; PVM statusas – ${esc($('vat').value || 'nenurodytas')}; veiklos sritis – ${esc($('industry').value || 'nenurodyta')}; darbuotojai – ${qd.employees}; pirkimo sąskaitos – ${qd.purchases}, pardavimo sąskaitos – ${qd.sales}, banko išrašo operacijos – ${qd.bank}${qd.bankPayment > 0 ? `, banko pavedimų suvedimas – ${qd.bankPayment}` : ''} ${historyOnly() ? 'per visą laikotarpį' : 'per mėnesį'}${extraScope ? `; papildomos paslaugos – ${esc(extraScope)}` : ''}`;
     const annualLine = q.tariff.annual.included
       ? 'Metinių finansinių ataskaitų ir deklaracijų parengimas įskaičiuotas į mėnesio mokestį.'
-      : `Metinių finansinių ataskaitų ir deklaracijų parengimo mokestis – ${eur(q.annual)} (be PVM).`;
+      : q.annualSpecified
+        ? `Metinių finansinių ataskaitų ir deklaracijų parengimo mokestis – ${eur(q.annual)} (be PVM).`
+        : 'Metinių finansinių ataskaitų ir deklaracijų parengimas derinamas atskirai.';
     const hourlyRate = Number(p.pricing && p.pricing.rates && p.pricing.rates.hourly || 0);
     const hourlyLine = hourlyRate > 0 ? ` Papildomų darbų ir konsultacijų valandinis įkainis – ${eur(hourlyRate)}/val. (be PVM).` : '';
 
@@ -1104,28 +1148,46 @@
         <div class="pm-panel">
           <h4>Baziniai tarifai pagal veiklos formą</h4>
           <dl class="pm-rates">
-            ${[
-              ['Individuali veikla', 'iv', 'IV', 40, 65],
-              ['MB', 'mb', 'MB', 90, 115],
-              ['UAB', 'uab', 'UAB', 110, 135],
-              ['IĮ', 'ii', 'IĮ', 75, 100],
-              ['VšĮ', 'vsi', 'VšĮ', 80, 105],
-            ].filter(([form]) => !Array.isArray(p.legalForms) || !p.legalForms.length || p.legalForms.includes(form))
-              .map(([, key, short, dNo, dVat]) => `<div><dt>${short} be PVM / su PVM</dt><dd>${bf[`${key}_no_vat`] ?? dNo} € / ${bf[`${key}_vat`] ?? dVat} €</dd></div>`)
-              .join('')}
+            ${(() => {
+              const isVatPct = pr.vatMode === 'percent' && pr.vatPercent != null && pr.vatPercent > 0;
+              return [
+                ['Individuali veikla', 'iv', 'IV'],
+                ['MB', 'mb', 'MB'],
+                ['UAB', 'uab', 'UAB'],
+                ['IĮ', 'ii', 'IĮ'],
+                ['VšĮ', 'vsi', 'VšĮ'],
+              ].filter(([form]) => !Array.isArray(p.legalForms) || !p.legalForms.length || p.legalForms.includes(form))
+                .filter(([, key]) => bf[`${key}_no_vat`] != null || bf[`${key}_vat`] != null)
+                .map(([, key, short]) => {
+                  const noV = bf[`${key}_no_vat`];
+                  const vatV = bf[`${key}_vat`];
+                  if (isVatPct) return `<div><dt>${short} be PVM</dt><dd>${noV != null ? `${noV} €` : '–'} (su PVM +${pr.vatPercent} %)</dd></div>`;
+                  return `<div><dt>${short} be PVM / su PVM</dt><dd>${noV != null ? `${noV} €` : '–'} / ${vatV != null ? `${vatV} €` : '–'}</dd></div>`;
+                }).join('');
+            })()}
           </dl>
         </div>
         <div class="pm-panel">
           <h4>Kintamųjų įkainiai (be PVM)</h4>
           <dl class="pm-rates">
             ${pr.model === 'package' && pr.includedMode === 'combined'
-              ? `<div><dt>Įskaičiuota op. (kartu)</dt><dd>iki ${pr.included.totalOps} vnt.</dd></div>
-                 <div><dt>Papildoma operacija</dt><dd>${eur(pr.rates.extraOp)}</dd></div>`
-              : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${eur(pr.rates.purchaseInvoice)} / ${eur(pr.rates.saleInvoice)}</dd></div>
-                 <div><dt>Banko op. (XML / PDF)</dt><dd>${eur(pr.rates.bankImport)} / ${eur(pr.rates.bankPdf)}</dd></div>`}
-            <div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>
-            <div><dt>${ann.included ? 'Metinės deklaracijos' : (!Array.isArray(p.legalForms) || p.legalForms.includes('Individuali veikla') ? 'Metinės (IV / įmonėms)' : 'Metinės (įmonėms)')}</dt><dd>${ann.included ? 'Įskaičiuota' : (!Array.isArray(p.legalForms) || p.legalForms.includes('Individuali veikla') ? `${ann.ivBase} € / ${ann.base} €` : `${ann.base} €`)}</dd></div>
-            ${pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
+              ? `${pr.included.totalOps > 0 ? `<div><dt>Įskaičiuota op. (kartu)</dt><dd>iki ${pr.included.totalOps} vnt.</dd></div>` : ''}
+                 ${pr.rates.extraOp != null ? `<div><dt>Papildoma operacija</dt><dd>${eur(pr.rates.extraOp)}</dd></div>` : ''}`
+              : `${(pr.rates.purchaseInvoice != null || pr.rates.saleInvoice != null) ? `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${pr.rates.purchaseInvoice != null ? eur(pr.rates.purchaseInvoice) : '–'} / ${pr.rates.saleInvoice != null ? eur(pr.rates.saleInvoice) : '–'}</dd></div>` : ''}
+                 ${(pr.rates.bankImport != null || pr.rates.bankPdf != null) ? `<div><dt>Banko op. (XML / PDF)</dt><dd>${pr.rates.bankImport != null ? eur(pr.rates.bankImport) : '–'} / ${pr.rates.bankPdf != null ? eur(pr.rates.bankPdf) : '–'}</dd></div>` : ''}`}
+            ${pr.rates.employee != null ? `<div><dt>Darbuotojas / mėn.</dt><dd>${eur(pr.rates.employee)}</dd></div>` : ''}
+            ${(!Array.isArray(p.legalForms) || !p.legalForms.length || p.legalForms.includes('MB')) && pr.rates.paidMember != null ? `<div><dt>MB nario išmokos / mėn.</dt><dd>${eur(pr.rates.paidMember)}</dd></div>` : ''}
+            ${(() => {
+              if (ann.included) return '<div><dt>Metinės deklaracijos</dt><dd>Įskaičiuota</dd></div>';
+              const servesIv = !Array.isArray(p.legalForms) || !p.legalForms.length || p.legalForms.includes('Individuali veikla');
+              const servesCo = !Array.isArray(p.legalForms) || !p.legalForms.length || ['MB', 'UAB', 'IĮ', 'VšĮ'].some((f) => p.legalForms.includes(f));
+              const parts = [];
+              if (servesIv && ann.ivBase != null) parts.push(['IV', `${ann.ivBase} €`]);
+              if (servesCo && ann.base != null) parts.push(['įmonėms', `${ann.base} €`]);
+              if (!parts.length) return '';
+              return `<div><dt>Metinės (${parts.map((x) => x[0]).join(' / ')})</dt><dd>${parts.map((x) => x[1]).join(' / ')}</dd></div>`;
+            })()}
+            ${pr.rates.hourly != null && pr.rates.hourly > 0 ? `<div><dt>Papildomi darbai</dt><dd>${eur(pr.rates.hourly)} / val.</dd></div>` : ''}
             ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : eur(pr.oneOff.hireFire)}</dd></div>` : ''}
             ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : eur(pr.oneOff.interimReport)}</dd></div>` : ''}
             ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : eur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
