@@ -54,19 +54,20 @@
     const softwareStr = Array.isArray(p.software) && p.software.length ? p.software.join(', ') : '';
     const bf = (p.pricing && p.pricing.baseByForm) || {};
     const formMeta = [
-      ['Individuali veikla', 'iv_no_vat', 'IV', 40],
-      ['MB', 'mb_no_vat', 'MB', 90],
-      ['UAB', 'uab_no_vat', 'UAB', 110],
-      ['IĮ', 'ii_no_vat', 'IĮ', 75],
-      ['VšĮ', 'vsi_no_vat', 'VšĮ', 80],
+      ['Individuali veikla', 'iv_no_vat', 'IV'],
+      ['MB', 'mb_no_vat', 'MB'],
+      ['UAB', 'uab_no_vat', 'UAB'],
+      ['IĮ', 'ii_no_vat', 'IĮ'],
+      ['VšĮ', 'vsi_no_vat', 'VšĮ'],
     ];
     const served = Array.isArray(p.legalForms) && p.legalForms.length
       ? formMeta.filter(([form]) => p.legalForms.includes(form))
-      : formMeta.slice(0, 2);
-    const pricingSummary = (served.length ? served : formMeta.slice(0, 2))
+      : formMeta;
+    const priceItems = served
+      .filter(([, key]) => bf[key] != null && Number(bf[key]) > 0)
       .slice(0, 2)
-      .map(([, key, short, defVal]) => `${short} nuo ${bf[key] ?? defVal} €`)
-      .join(' · ') + ' / mėn.';
+      .map(([, key, short]) => `${short} nuo ${bf[key]} €`);
+    const pricingSummary = priceItems.length ? `${priceItems.join(' · ')} / mėn.` : '';
     return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
       <div class="providerhead">
         ${p.avatarUrl ? `<div class="monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>` : `<div class="monogram">${esc(p.mark)}</div>`}
@@ -83,7 +84,7 @@
       <ul class="pm-features" style="margin:0">${featuresHtml}</ul>
       <div class="company-meta">
         ${softwareStr ? `<div><small>Programos</small><b>${esc(softwareStr)}</b></div>` : ''}
-        <div><small>Orientacinė kainodara</small><b>${esc(pricingSummary)}</b></div>
+        ${pricingSummary ? `<div><small>Orientacinė kainodara</small><b>${esc(pricingSummary)}</b></div>` : ''}
       </div>
       <div class="company-actions">
         <a class="btn" href="index.html#skaiciuokle">Skaičiuoti kainą</a>

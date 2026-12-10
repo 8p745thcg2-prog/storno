@@ -48,9 +48,9 @@ export async function onRequestGet({ env }) {
         let pr = {};
         try { prof = JSON.parse(p.profile || '{}'); } catch { prof = {}; }
         try { pr = JSON.parse(p.pricing || '{}'); } catch { pr = {}; }
-        const pricing = sanitizePricing(pr);
-        const mark = prof.mark || p.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
         const normForms = normalizeLegalForms(prof.legalForms);
+        const pricing = sanitizePricing(pr, { servedLegalForms: normForms });
+        const mark = prof.mark || p.name.replace(/[^A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž]/g, '').slice(0, 1).toUpperCase() || 'S';
         const rev = reviewStats.get(p.id) || { rating: null, reviews: 0 };
         dbList.push({
           id: p.id,
@@ -67,8 +67,8 @@ export async function onRequestGet({ env }) {
             ? prof.features
             : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 3 d. d.'],
           highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
-          software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
-          legalForms: normForms.length ? normForms : ['Individuali veikla', 'MB', 'UAB'],
+          software: Array.isArray(prof.software) && prof.software.length ? prof.software : [],
+          legalForms: normForms,
           workStyle: prof.workStyle || {
             focus: 'Lietuvos įmonių ir individualios veiklos buhalterinė apskaita',
             documents: 'Elektroninis dokumentų pateikimas pagal suderintą grafiką',
@@ -100,7 +100,7 @@ export async function onRequestGet({ env }) {
       rating: null,
       reviews: 0,
       clients: 0,
-      pricing: sanitizePricing(p.pricing),
+      pricing: sanitizePricing(p.pricing, { servedLegalForms: p.legalForms }),
       source: 'sample',
       isSample: true,
     }));
@@ -112,7 +112,7 @@ export async function onRequestGet({ env }) {
   const seenNames = new Set(dbList.map((x) => x.name.toLowerCase()));
   const fallback = catalogProviders
     .filter((p) => !seenNames.has(String(p.name || '').toLowerCase()))
-    .map((p) => ({ ...p, rating: null, reviews: 0, clients: 0, pricing: sanitizePricing(p.pricing), source: 'catalog' }));
+    .map((p) => ({ ...p, rating: null, reviews: 0, clients: 0, pricing: sanitizePricing(p.pricing, { servedLegalForms: p.legalForms }), source: 'catalog' }));
 
   return new Response(JSON.stringify({ providers: [...dbList, ...fallback] }), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },

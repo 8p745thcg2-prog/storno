@@ -63,49 +63,62 @@ function renderPage(p, baseUrl) {
   const featuresHtml = allStrengths.map((f) => `<li>${esc(f)}</li>`).join('\n');
   const software = Array.isArray(p.software) ? p.software : [];
   const softwareChips = software.map((s) => `<span class="pm-chip">${esc(s)}</span>`).join('');
-  const legalFormsStr = Array.isArray(p.legalForms) ? p.legalForms.join(', ') : 'Individuali veikla, MB, UAB';
+  const legalFormsList = Array.isArray(p.legalForms) ? p.legalForms : [];
+  const legalFormsStr = legalFormsList.length ? legalFormsList.join(', ') : '–';
   const ws = p.workStyle || {};
-  const pr = sanitizePricing(p.pricing);
+  const pr = sanitizePricing(p.pricing, { servedLegalForms: legalFormsList });
   const bf = pr.baseByForm || {};
   const rt = pr.rates || {};
-  const ann = pr.annual || { included: false, ivBase: 45, base: 150 };
+  const ann = pr.annual || { included: false };
   const servedFormMeta = [
-    ['Individuali veikla', 'iv', 'IV', 'Individuali veikla', 40, 65],
-    ['MB', 'mb', 'MB', 'MB', 90, 115],
-    ['UAB', 'uab', 'UAB', 'UAB', 110, 135],
-    ['IĮ', 'ii', 'IĮ', 'IĮ', 75, 100],
-    ['VšĮ', 'vsi', 'VšĮ', 'VšĮ', 80, 105],
+    ['Individuali veikla', 'iv', 'IV', 'Individuali veikla'],
+    ['MB', 'mb', 'MB', 'MB'],
+    ['UAB', 'uab', 'UAB', 'UAB'],
+    ['IĮ', 'ii', 'IĮ', 'IĮ'],
+    ['VšĮ', 'vsi', 'VšĮ', 'VšĮ'],
   ];
-  const activeFormMeta = Array.isArray(p.legalForms) && p.legalForms.length
-    ? servedFormMeta.filter(([form]) => p.legalForms.includes(form))
-    : servedFormMeta.slice(0, 3);
-  const formsToShow = activeFormMeta.length ? activeFormMeta : servedFormMeta.slice(0, 3);
-  const statsPriceHtml = formsToShow.slice(0, 2)
-    .map(([, key, short, , defNo]) => `<span>${short} nuo <b>${bf[`${key}_no_vat`] ?? defNo} € / mėn.</b></span>`)
+  const formsToShow = legalFormsList.length
+    ? servedFormMeta.filter(([form]) => legalFormsList.includes(form))
+    : servedFormMeta;
+  const statsPriceHtml = formsToShow
+    .filter(([, key]) => bf[`${key}_no_vat`] != null && Number(bf[`${key}_no_vat`]) > 0)
+    .slice(0, 2)
+    .map(([, key, short]) => `<span>${short} nuo <b>${bf[`${key}_no_vat`]} € / mėn.</b></span>`)
     .join('\n    ');
+  const isVatPct = pr.vatMode === 'percent' && pr.vatPercent != null && pr.vatPercent > 0;
   const baseRatesHtml = formsToShow
-    .map(([, key, , full, defNo, defVat]) => `<div><dt>${full} (be PVM / su PVM)</dt><dd>${bf[`${key}_no_vat`] ?? defNo} € / ${bf[`${key}_vat`] ?? defVat} €</dd></div>`)
+    .filter(([, key]) => bf[`${key}_no_vat`] != null || bf[`${key}_vat`] != null)
+    .map(([, key, , full]) => {
+      const noV = bf[`${key}_no_vat`];
+      const vatV = bf[`${key}_vat`];
+      if (isVatPct) {
+        return `<div><dt>${full} (be PVM)</dt><dd>${noV != null ? `${noV} €` : '–'} (su PVM +${pr.vatPercent} %)</dd></div>`;
+      }
+      return `<div><dt>${full} (be PVM / su PVM)</dt><dd>${noV != null ? `${noV} €` : '–'} / ${vatV != null ? `${vatV} €` : '–'}</dd></div>`;
+    })
     .join('\n          ');
   const servesIv = formsToShow.some(([form]) => form === 'Individuali veikla');
-  const annLabel = ann.included
-    ? 'Metinės deklaracijos'
-    : servesIv
-      ? 'Metinės deklaracijos (IV / įmonėms)'
-      : 'Metinės deklaracijos (įmonėms)';
-  const annVal = ann.included
-    ? 'Įskaičiuotos į mėnesio kainą'
-    : servesIv
-      ? `${ann.ivBase} € / ${ann.base} €`
-      : `${ann.base} €`;
+  const servesCo = formsToShow.some(([form]) => ['MB', 'UAB', 'IĮ', 'VšĮ'].includes(form));
+  const servesMb = formsToShow.some(([form]) => form === 'MB');
+  const annRowHtml = (() => {
+    if (ann.included) return '<div><dt>Metinės deklaracijos</dt><dd>Įskaičiuotos į mėnesio kainą</dd></div>';
+    const parts = [];
+    if (servesIv && ann.ivBase != null) parts.push(['IV', `${ann.ivBase} €`]);
+    if (servesCo && ann.base != null) parts.push(['įmonėms', `${ann.base} €`]);
+    if (!parts.length) return '';
+    return `<div><dt>Metinės deklaracijos (${parts.map((x) => x[0]).join(' / ')})</dt><dd>${parts.map((x) => x[1]).join(' / ')}</dd></div>`;
+  })();
   const offeredOptionalChips = OPTIONAL_SERVICE_LABELS
     .filter(([k]) => rt[k] !== null && rt[k] !== undefined)
     .map(([k, label]) => `<span class="pm-chip">${esc(label)} (${rt[k] === 0 ? 'įskaičiuota' : fmtEur(rt[k])})</span>`)
     .join('');
   const opsRows = pr.model === 'package' && pr.includedMode === 'combined'
-    ? `<div><dt>Įskaičiuota operacijų (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>
-          <div><dt>Papildoma operacija virš limito</dt><dd>${fmtEur(rt.extraOp)}</dd></div>`
-    : `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${fmtEur(rt.purchaseInvoice)} / ${fmtEur(rt.saleInvoice)}</dd></div>
-          <div><dt>Banko operacija (XML / PDF)</dt><dd>${fmtEur(rt.bankImport)} / ${fmtEur(rt.bankPdf)}</dd></div>`;
+    ? `${pr.included.totalOps > 0 ? `<div><dt>Įskaičiuota operacijų (kartu)</dt><dd>iki ${pr.included.totalOps} vnt. / mėn.</dd></div>` : ''}
+          ${rt.extraOp != null ? `<div><dt>Papildoma operacija virš limito</dt><dd>${fmtEur(rt.extraOp)}</dd></div>` : ''}`
+    : `${(rt.purchaseInvoice != null || rt.saleInvoice != null) ? `<div><dt>Pirkimo / pardavimo sąskaita</dt><dd>${rt.purchaseInvoice != null ? fmtEur(rt.purchaseInvoice) : '–'} / ${rt.saleInvoice != null ? fmtEur(rt.saleInvoice) : '–'}</dd></div>` : ''}
+          ${(rt.bankImport != null || rt.bankPdf != null) ? `<div><dt>Banko operacija (XML / PDF)</dt><dd>${rt.bankImport != null ? fmtEur(rt.bankImport) : '–'} / ${rt.bankPdf != null ? fmtEur(rt.bankPdf) : '–'}</dd></div>` : ''}`;
+  const empRowHtml = rt.employee != null ? `<div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>` : '';
+  const mbMemberRowHtml = servesMb && rt.paidMember != null ? `<div><dt>MB nario išmokų apskaita</dt><dd>${fmtEur(rt.paidMember)} / mėn.</dd></div>` : '';
 
   const reviewsSectionHtml = reviewList.length
     ? `<section class="section">
@@ -207,10 +220,11 @@ function renderPage(p, baseUrl) {
         <dl class="pm-rates">
           ${baseRatesHtml}
           ${opsRows}
-          <div><dt>Darbuotojo apskaita</dt><dd>${fmtEur(rt.employee)} / mėn.</dd></div>
-          <div><dt>${annLabel}</dt><dd>${annVal}</dd></div>
+          ${empRowHtml}
+          ${mbMemberRowHtml}
+          ${annRowHtml}
           ${!ann.included && ann.zeroBase != null ? `<div><dt>Nulinės (0) metinės deklaracijos</dt><dd>${ann.zeroBase === 0 ? 'Įskaičiuota' : fmtEur(ann.zeroBase)}</dd></div>` : ''}
-          ${rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
+          ${rt.hourly != null && rt.hourly > 0 ? `<div><dt>Papildomi darbai / konsultacijos</dt><dd>${fmtEur(rt.hourly)} / val.</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.hireFire != null ? `<div><dt>Darbuotojo priėmimas / atleidimas</dt><dd>${pr.oneOff.hireFire === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.hireFire)}</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.interimReport != null ? `<div><dt>Tarpinis balansas</dt><dd>${pr.oneOff.interimReport === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.interimReport)}</dd></div>` : ''}
           ${pr.oneOff && pr.oneOff.extraDeclaration != null ? `<div><dt>Papildoma / tikslinama deklaracija</dt><dd>${pr.oneOff.extraDeclaration === 0 ? 'Įskaičiuota' : fmtEur(pr.oneOff.extraDeclaration)}</dd></div>` : ''}
@@ -344,8 +358,8 @@ async function findPublishedDbProvider(env, slug) {
               ? prof.features
               : ['Aiški kainodara pagal Storno kintamuosius', 'Atsakymas ir sutarties patvirtinimas per 3 d. d.'],
             highlights: Array.isArray(prof.highlights) ? prof.highlights : [],
-            software: Array.isArray(prof.software) && prof.software.length ? prof.software : ['B1', 'Rivilė'],
-            legalForms: normalizeLegalForms(prof.legalForms).length ? normalizeLegalForms(prof.legalForms) : ['Individuali veikla', 'MB', 'UAB'],
+            software: Array.isArray(prof.software) && prof.software.length ? prof.software : [],
+            legalForms: normalizeLegalForms(prof.legalForms),
             workStyle: prof.workStyle || { communication: 'Tiesioginis ryšys su priskirtu buhalteriu darbo dienomis' },
             pricing: pr,
             contractMode: row.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',

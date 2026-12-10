@@ -1,5 +1,6 @@
 import { renderStandardContract, renderCustomOrderAppendix, DEMO_PARTNER } from '../_lib/contract-template.js';
 import { calculateQuote, sanitizePricing } from '../_lib/pricing.js';
+import { normalizeLegalForms } from '../_lib/partner-admin.js';
 import { json, isProduction, readJson, sameOrigin } from '../_lib/http.js';
 import catalogProviders from '../_lib/providers-catalog.js';
 
@@ -32,13 +33,26 @@ export async function onRequestPost({ request, env }) {
     ? catalogProviders.find((p) => p.id === reqPartnerId || (body.providerName && p.name === body.providerName))
     : null;
 
-  const partnerPricing = (() => {
+  const partnerProfile = (() => {
+    if (partnerRow) {
+      try { return JSON.parse(partnerRow.profile || '{}'); } catch { return {}; }
+    }
+    return {};
+  })();
+  const servedLegalForms = partnerRow
+    ? normalizeLegalForms(partnerProfile.legalForms)
+    : (catalogMatch && Array.isArray(catalogMatch.legalForms) ? normalizeLegalForms(catalogMatch.legalForms) : []);
+
+  const rawPartnerPricing = (() => {
     if (partnerRow) {
       try { return JSON.parse(partnerRow.pricing || '{}'); } catch { return {}; }
     }
     if (catalogMatch && catalogMatch.pricing) return catalogMatch.pricing;
     return {};
   })();
+  const partnerPricing = Object.keys(rawPartnerPricing).length
+    ? sanitizePricing(rawPartnerPricing, { servedLegalForms })
+    : {};
 
   let price = Math.round(Number(body.priceEur) * 100) / 100;
   let annualEur = Math.max(0, Math.round(Number(body.annualEur || 0) * 100) / 100);
@@ -47,9 +61,9 @@ export async function onRequestPost({ request, env }) {
   // Jei pasirinktas tikras buhalteris ir pateikti skaičiuoklės duomenys – perskaičiuojame kainą serveryje.
   let computedHourly = Number(s.hourlyRate || 0) || undefined;
   let computedOneOff = s.oneOff && typeof s.oneOff === 'object' ? s.oneOff : undefined;
-  if (body.quoteInput && typeof body.quoteInput === 'object' && Object.keys(partnerPricing).length) {
+  if (body.quoteInput && typeof body.quoteInput === 'object' && Object.keys(rawPartnerPricing).length) {
     const qi = body.quoteInput;
-    const q = calculateQuote(partnerPricing, {
+    const q = calculateQuote(rawPartnerPricing, {
       legalForm: clean(qi.legalForm, 30),
       vat: clean(qi.vat, 20),
       bankFormat: clean(qi.bankFormat, 10),
@@ -60,13 +74,19 @@ export async function onRequestPost({ request, env }) {
       euReport: qi.euReport, oss: qi.oss, intrastat: qi.intrastat,
       stock: qi.stock, stockSummary: qi.stockSummary, bankPayment: qi.bankPayment,
       bClass: qi.bClass, access: qi.access, hr: qi.hr, report: qi.report,
-    });
+    }, { servedLegalForms });
+    if (partnerRow && !q.eligible) {
+      return json({
+        error: q.unsupportedForm
+          ? `Pasirinktas buhalteris neaptarnauja šios veiklos formos (${clean(qi.legalForm, 30)}).`
+          : `Pasirinktas buhalteris neteikia šių paslaugų: ${q.missingServices.join(', ')}`,
+      }, 422);
+    }
     if (q && q.monthly > 0) {
       price = q.monthly;
       annualEur = q.annual;
-      const pr = sanitizePricing(partnerPricing);
-      computedHourly = pr.rates.hourly > 0 ? pr.rates.hourly : undefined;
-      computedOneOff = pr.oneOff;
+      computedHourly = partnerPricing.rates && partnerPricing.rates.hourly > 0 ? partnerPricing.rates.hourly : undefined;
+      computedOneOff = partnerPricing.oneOff;
     }
   }
   if (!(price > 0 && price < 100000)) price = 0;
@@ -105,6 +125,7 @@ export async function onRequestPost({ request, env }) {
         basis: partnerRow.basis || DEMO_PARTNER.basis,
         email: notifyList[0] || '______________',
         phone: partnerRow.phone || '',
+        servedLegalForms,
         pricing: partnerPricing,
       }
     : {
@@ -118,6 +139,7 @@ export async function onRequestPost({ request, env }) {
         basis: DEMO_PARTNER.basis,
         email: '______________',
         phone: '',
+        servedLegalForms,
         pricing: partnerPricing,
       };
 
