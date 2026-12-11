@@ -2,15 +2,16 @@
 // Aplinkos paslaptys (Cloudflare Pages secrets – reikia nustatyti ATSKIRAI "dev" (Preview) ir
 // "storno.lt" (Production) aplinkoms, kad veiktų abiejose):
 //   SIGNA_CID              – kliento ID, suteiktas MitSoft (pvz. "v5Zs49a6QEIFqeqYoJyK").
-//   SIGNA_BASE_URL         – REST kvietimai eina per fiksuoto IP proxy (Google Cloud VM,
+//   SIGNA_BASE_URL         – REST kvietimai eina per fiksuoto IP HTTPS proxy (Google Cloud VM,
 //                            34.66.99.68), kuris turi fiksuotą išeinančią IP, todėl
 //                            Signa whitelist nepažeidžiama. Galutinė veikianti reikšmė:
-//                            "http://34.66.99.68.nip.io:8444" (nip.io hostas – GENUINAI ne
-//                            Cloudflare zonos, tam, kad šis TTP prieglauga nejudintų priartintų proxy
-//                            problemos; prievadas 8444 - VM's firewall "allow-signa-proxy-8443"
-//                            taisyklė leidžia tcp:8443,8444) BE jokio kelio priedo – proxy
-//                            pats prideda "/signa-platform" dalį prie kelio, kurį mes siunčiame
-//                            ("/app/api/...").
+//                            "https://signa-proxy.storno.lt" (DNS only → 34.66.99.68, be
+//                            Cloudflare proxy; Caddy serveris ant 443 prievado automatiškai
+//                            atnaujina Let's Encrypt sertifikatą ir persiunčia į vidinį
+//                            Python proxy) BE jokio kelio priedo – proxy pats prideda
+//                            "/signa-platform" dalį prie kelio, kurį mes siunčiame
+//                            ("/app/api/..."). Senąjį nešifruotą 8444 prievadą VM ugniasienėje
+//                            ("allow-signa-proxy-8443") laikyti uždarytą.
 //   SIGNA_PROXY_SECRET     – proxy reikalaujama bendroji paslaptis; siunčiama kaip "X-Proxy-Auth"
 //                            antraštė KIEKVIENAME REST kvietime, kitaip proxy atmeta su 403.
 //                            PRIVALO sutapti su proxy serviso aplinkos kintamuoju PROXY_SECRET.
