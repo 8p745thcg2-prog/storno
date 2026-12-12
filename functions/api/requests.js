@@ -266,6 +266,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         signerFirstName,
         signerLastName,
         postbackUrl: `${origin}/api/sign/signa-return`,
+        ln: env.SIGNA_LN || 'lt',
       });
       const statusToken = b64encode(crypto.getRandomValues(new Uint8Array(32)));
       await env.DB.prepare('UPDATE contracts SET signing_ref = ?, client_status_hash = ? WHERE id = ?').bind(
@@ -274,7 +275,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         contractId,
       ).run();
       await audit(env, { actorType: 'client', action: 'signing_started_signa', objectType: 'request', objectId: requestId, request });
-      return json({ ok: true, number, contractMode, commissionEur, signUrl: signUrl(env, init.signExtUid), statusToken }, 201);
+      return json({ ok: true, number, contractMode, commissionEur, signUrl: signUrl(env, init.signExtUid, { ln: env.SIGNA_LN || 'lt' }), statusToken }, 201);
     } catch (e) {
       const msg = (e && e.message) || String(e);
       console.error('Signa klaida', msg);
