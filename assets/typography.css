@@ -695,7 +695,8 @@ h4 {
   font-size: 1.1rem;
 }
 
-.profile-header-identity .pm-monogram.has-avatar {
+.profile-header-identity .pm-monogram.has-avatar,
+.profile-header-identity .pm-monogram.is-default-logo {
   width: 72px;
   height: 72px;
   margin-top: 0;
@@ -907,7 +908,8 @@ h4 {
     font-size: 0.95rem;
   }
 
-  .profile-header-identity .pm-monogram.has-avatar {
+  .profile-header-identity .pm-monogram.has-avatar,
+  .profile-header-identity .pm-monogram.is-default-logo {
     width: 56px;
     height: 56px;
     border-radius: 12px;
@@ -1905,7 +1907,8 @@ dialog::backdrop {
   flex-shrink: 0;
 }
 
-.monogram.has-avatar {
+.monogram.has-avatar,
+.monogram.is-default-logo {
   width: 48px;
   height: 48px;
   border-radius: 10px;
@@ -1928,14 +1931,16 @@ dialog::backdrop {
   font-size: 0.95rem;
 }
 
-.company-card .monogram.has-avatar {
+.company-card .monogram.has-avatar,
+.company-card .monogram.is-default-logo {
   width: 64px;
   height: 64px;
   margin-top: 0;
   border-radius: 12px;
 }
 
-.pm-monogram.has-avatar {
+.pm-monogram.has-avatar,
+.pm-monogram.is-default-logo {
   width: 64px;
   height: 64px;
   margin-top: 0;
@@ -1944,6 +1949,12 @@ dialog::backdrop {
   border: 1px solid var(--border-subtle);
   overflow: hidden;
   padding: 0;
+}
+
+.monogram.is-default-logo,
+.pm-monogram.is-default-logo {
+  background: var(--brand-ink);
+  border: none;
 }
 
 .page-hero .providerhead {
@@ -1959,7 +1970,8 @@ dialog::backdrop {
   font-size: 1.15rem;
 }
 
-.page-hero .pm-monogram.has-avatar {
+.page-hero .pm-monogram.has-avatar,
+.page-hero .pm-monogram.is-default-logo {
   width: 72px;
   height: 72px;
   margin-top: 0;
@@ -1973,7 +1985,8 @@ dialog::backdrop {
     margin-top: 1px;
   }
 
-  .pm-monogram.has-avatar {
+  .pm-monogram.has-avatar,
+  .pm-monogram.is-default-logo {
     width: 52px;
     height: 52px;
     margin-top: 0;
@@ -1985,7 +1998,8 @@ dialog::backdrop {
     margin-top: 2px;
   }
 
-  .page-hero .pm-monogram.has-avatar {
+  .page-hero .pm-monogram.has-avatar,
+  .page-hero .pm-monogram.is-default-logo {
     width: 56px;
     height: 56px;
     margin-top: 0;
@@ -1998,6 +2012,15 @@ dialog::backdrop {
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
+  display: block;
+}
+
+.monogram.is-default-logo img,
+.pm-monogram.is-default-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
   display: block;
 }
 
@@ -3109,9 +3132,16 @@ dialog::backdrop {
   gap: 14px;
 }
 
+.company-card > p {
+  line-height: 1.55;
+  min-height: 3.1em;
+}
+
 .company-meta {
-  display: flex;
-  flex-wrap: wrap;
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
   gap: 10px 20px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
@@ -3131,12 +3161,21 @@ dialog::backdrop {
 }
 
 .company-actions {
-  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 768px) {
+  .company-card > p {
+    min-height: 0;
+  }
+
+  .company-meta {
+    grid-template-columns: 1fr;
+  }
 }
 
 .back-btn {

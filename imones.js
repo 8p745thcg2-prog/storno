@@ -70,7 +70,7 @@
     const pricingSummary = priceItems.length ? `${priceItems.join(' · ')} / mėn.` : '';
     return `<article class="company-card" id="buhalteris-${esc(p.slug)}">
       <div class="providerhead">
-        ${p.avatarUrl ? `<div class="monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>` : `<div class="monogram">${esc(p.mark)}</div>`}
+        ${p.avatarUrl ? `<div class="monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>` : `<div class="monogram is-default-logo"><img src="/assets/favicon.svg" alt="${esc(p.name)}" loading="lazy"></div>`}
         <div>
           <h2>${esc(p.name)}</h2>
           <div class="provider-badges" style="margin-top:6px">

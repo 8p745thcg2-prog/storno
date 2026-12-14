@@ -226,4 +226,11 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 CREATE INDEX IF NOT EXISTS idx_reviews_kind_partner ON reviews(kind, partner_id, visible);
 
+-- Nuoseklių sutarčių numerių (ST-YYMMDD-001) atominis dienos skaitiklis.
+CREATE TABLE IF NOT EXISTS contract_sequences (
+  day_key  TEXT PRIMARY KEY,
+  last_seq INTEGER NOT NULL DEFAULT 0
+);
+
+
 

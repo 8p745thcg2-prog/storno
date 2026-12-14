@@ -177,7 +177,7 @@ function renderPage(p, baseUrl) {
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="/assets/typography.css?v=38">
+<link rel="stylesheet" href="/assets/typography.css?v=39">
 </head>
 <body>
 <header class="site-header">
@@ -208,7 +208,7 @@ function renderPage(p, baseUrl) {
 
     <header class="profile-hero-bar">
       <div class="profile-header-identity">
-        ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+        ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram is-default-logo"><img src="/assets/favicon.svg" alt="${esc(p.name)}"></div>`}
         <div>
           <h1>${esc(p.name)}</h1>
           <div class="profile-header-meta">
