@@ -687,13 +687,19 @@ h4 {
   margin: 0;
 }
 
-.profile-header-identity .pm-monogram,
-.profile-header-identity .pm-monogram.has-avatar {
+.profile-header-identity .pm-monogram {
   width: 40px;
   height: 40px;
   margin-top: 2px;
   border-radius: 10px;
   font-size: 1.1rem;
+}
+
+.profile-header-identity .pm-monogram.has-avatar {
+  width: 72px;
+  height: 72px;
+  margin-top: 0;
+  border-radius: 14px;
 }
 
 .profile-header-meta {
@@ -895,11 +901,16 @@ h4 {
 }
 
 @media (max-width: 640px) {
-  .profile-header-identity .pm-monogram,
-  .profile-header-identity .pm-monogram.has-avatar {
+  .profile-header-identity .pm-monogram {
     width: 34px;
     height: 34px;
     font-size: 0.95rem;
+  }
+
+  .profile-header-identity .pm-monogram.has-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
   }
 
   .profile-header-cta {
@@ -1895,9 +1906,9 @@ dialog::backdrop {
 }
 
 .monogram.has-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -1906,7 +1917,7 @@ dialog::backdrop {
 
 .company-card .providerhead {
   align-items: flex-start;
-  gap: 12px;
+  gap: 14px;
 }
 
 .company-card .monogram {
@@ -1918,17 +1929,17 @@ dialog::backdrop {
 }
 
 .company-card .monogram.has-avatar {
-  width: 34px;
-  height: 34px;
-  margin-top: 2px;
-  border-radius: 9px;
+  width: 64px;
+  height: 64px;
+  margin-top: 0;
+  border-radius: 12px;
 }
 
 .pm-monogram.has-avatar {
-  width: 34px;
-  height: 34px;
-  margin-top: 2px;
-  border-radius: 9px;
+  width: 64px;
+  height: 64px;
+  margin-top: 0;
+  border-radius: 12px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -1949,25 +1960,35 @@ dialog::backdrop {
 }
 
 .page-hero .pm-monogram.has-avatar {
-  width: 40px;
-  height: 40px;
-  margin-top: 3px;
-  border-radius: 10px;
+  width: 72px;
+  height: 72px;
+  margin-top: 0;
+  border-radius: 14px;
 }
 
 @media (max-width: 640px) {
-  .pm-monogram,
-  .pm-monogram.has-avatar {
+  .pm-monogram {
     width: 30px;
     height: 30px;
     margin-top: 1px;
   }
 
-  .page-hero .pm-monogram,
-  .page-hero .pm-monogram.has-avatar {
+  .pm-monogram.has-avatar {
+    width: 52px;
+    height: 52px;
+    margin-top: 0;
+  }
+
+  .page-hero .pm-monogram {
     width: 34px;
     height: 34px;
     margin-top: 2px;
+  }
+
+  .page-hero .pm-monogram.has-avatar {
+    width: 56px;
+    height: 56px;
+    margin-top: 0;
   }
 }
 
