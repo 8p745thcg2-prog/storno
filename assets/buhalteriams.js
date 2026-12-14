@@ -12,7 +12,7 @@
   try {
     var params = new URLSearchParams(window.location.search);
     var ref = (params.get('r') || '').trim();
-    if (/^[a-zA-Z0-9_-]{1,80}$/.test(ref)) {
+    if (/^[a-zA-Z0-9_-]{1,120}$/.test(ref)) {
       fetch('/api/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
