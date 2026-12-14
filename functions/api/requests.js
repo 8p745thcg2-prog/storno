@@ -7,6 +7,7 @@ import { verifyTurnstile, TURNSTILE_ERROR } from '../_lib/turnstile.js';
 import { finalizeClientSigned, clientDownloadToken } from '../_lib/request-flow.js';
 import { dokobitEnabled, createSigning, splitName } from '../_lib/dokobit.js';
 import { signaEnabled, storeDocument, initSign, signUrl } from '../_lib/signa.js';
+import { nextContractNumber } from '../_lib/contract-number.js';
 
 const DEMO_PARTNER_ID = 'demo-partner-0001';
 
@@ -177,7 +178,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const now = new Date();
   const requestId = randomId();
   const contractId = randomId();
-  const number = `STORNO-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${randomId(3).toUpperCase()}`;
+  const number = await nextContractNumber(env, now);
   summary.number = number;
   summary.contractMode = contractMode;
   summary.commissionEur = commissionEur;

@@ -635,7 +635,7 @@
     function avatarMarkup(p, cls = 'monogram') {
       return p.avatarUrl
         ? `<div class="${cls} has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}" loading="lazy"></div>`
-        : `<div class="${cls}">${esc(p.mark)}</div>`;
+        : `<div class="${cls} is-default-logo"><img src="/assets/favicon.svg" alt="${esc(p.name)}" loading="lazy"></div>`;
     }
 
     const showPrice = hasLiveInput || hasQuote;
@@ -1092,7 +1092,7 @@
     const ann = pr.annual || {};
 
     modalCardEl.querySelector('.pm-head').innerHTML = `
-      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram is-default-logo"><img src="/assets/favicon.svg" alt="${esc(p.name)}"></div>`}
       <div>
         <h2 id="provider-modal-title">${esc(p.name)}</h2>
         <span class="tag">${esc(p.tag)}</span>
@@ -1235,7 +1235,7 @@
     lastTriggerEl = triggerEl || null;
     ensureModal();
     modalCardEl.querySelector('.pm-head').innerHTML = `
-      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram">${esc(p.mark)}</div>`}
+      ${p.avatarUrl ? `<div class="pm-monogram has-avatar"><img src="${esc(p.avatarUrl)}" alt="${esc(p.name)}"></div>` : `<div class="pm-monogram is-default-logo"><img src="/assets/favicon.svg" alt="${esc(p.name)}"></div>`}
       <div>
         <h2 id="provider-modal-title">${esc(p.name)}</h2>
         <span class="tag">Kaip apskaičiuota kaina</span>
