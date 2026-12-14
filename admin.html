@@ -174,9 +174,14 @@
     </div>
 
     <div id="pane-clicks" hidden>
-      <div class="toolbar-inline" style="justify-content:space-between;align-items:center">
+      <div class="msg" id="clicksMsg" style="margin-bottom:12px"></div>
+      <div class="toolbar-inline" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <span id="clicksSummary" style="font-size:14px;color:var(--text-secondary)">Kraunama…</span>
-        <button id="refreshClicks" class="btn light sm" type="button">Atnaujinti</button>
+        <div style="display:flex;gap:8px">
+          <input type="file" id="clicksCsvInput" accept=".csv,text/csv" hidden>
+          <button id="importClicksCsv" class="btn light sm" type="button">Įkelti kodų CSV</button>
+          <button id="refreshClicks" class="btn light sm" type="button">Atnaujinti</button>
+        </div>
       </div>
       <div class="table-scroll">
         <table class="data-table">
@@ -225,6 +230,6 @@
   </div>
 </footer>
 
-<script src="assets/admin.js?v=19" defer></script>
+<script src="assets/admin.js?v=20" defer></script>
 </body>
 </html>

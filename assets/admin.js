@@ -1148,7 +1148,7 @@
       if (d._status !== 200) return;
       var rows = d.clicks || [];
       if ($('clicksSummary')) {
-        $('clicksSummary').textContent = 'Unikalių kontaktų paspaudė: ' + (d.totalUnique || 0) + ' · Iš viso paspaudimų: ' + (d.totalClicks || 0);
+        $('clicksSummary').textContent = 'Unikalių paspaudė: ' + (d.totalUnique || 0) + ' · Iš viso paspaudimų: ' + (d.totalClicks || 0) + ' · Susietų kodų: ' + (d.mappedCount || 0);
       }
       var tb = $('clickRows'); tb.textContent = '';
       if (!rows.length) {
@@ -1157,7 +1157,7 @@
       }
       rows.forEach(function (c) {
         var tr = el('tr');
-        tr.appendChild(el('td', null, c.ref || '–'));
+        tr.appendChild(el('td', null, c.email || c.ref || '–'));
         tr.appendChild(el('td', null, String(c.clicks || 1)));
         tr.appendChild(el('td', null, when(c.firstClickedAt)));
         tr.appendChild(el('td', null, when(c.lastClickedAt)));
@@ -1166,6 +1166,46 @@
     });
   }
   if ($('refreshClicks')) $('refreshClicks').addEventListener('click', loadClicks);
+  if ($('importClicksCsv') && $('clicksCsvInput')) {
+    $('importClicksCsv').addEventListener('click', function () { $('clicksCsvInput').click(); });
+    $('clicksCsvInput').addEventListener('change', function () {
+      var file = $('clicksCsvInput').files && $('clicksCsvInput').files[0];
+      if (!file) return;
+      file.text().then(function (txt) {
+        var lines = txt.split(/\r?\n/);
+        var items = [];
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) continue;
+          var parts = line.split(',');
+          if (parts.length < 2) continue;
+          var code = parts[0].replace(/^"|"$/g, '').trim();
+          var em = parts[1].replace(/^"|"$/g, '').trim();
+          if (code === 'code' || !em.includes('@')) continue;
+          items.push({ code: code, email: em });
+        }
+        if (!items.length) { msg($('clicksMsg'), 'bad', 'CSV faile nerasta kodų ir el. paštų.'); return; }
+        msg($('clicksMsg'), 'ok', 'Keliama ' + items.length + ' kodų…');
+        var saved = 0;
+        var chunks = [];
+        for (var j = 0; j < items.length; j += 400) chunks.push(items.slice(j, j + 400));
+        chunks.reduce(function (p, chunk) {
+          return p.then(function () {
+            return api('/api/admin/clicks', { method: 'POST', body: { items: chunk } }).then(function (r) {
+              if (r._status !== 200) throw new Error(r.error || 'Klaida');
+              saved += r.saved || 0;
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          msg($('clicksMsg'), 'ok', 'Sėkmingai susieta kodų: ' + saved + '.');
+          $('clicksCsvInput').value = '';
+          loadClicks();
+        }).catch(function (err) {
+          msg($('clicksMsg'), 'bad', err.message || 'Įkėlimo klaida');
+        });
+      });
+    });
+  }
 
   function init() {
     if (!getToken()) return show('loginView');
