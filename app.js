@@ -670,7 +670,7 @@
           ${annualMarkup(p.i)}
         </div>
         <div class="cardactions">
-          <button type="button" class="btn" data-select="${p.i}">Peržiūrėti sutartį</button>
+          <button type="button" class="btn" data-select="${p.i}">Pasirinkti buhalterį</button>
         </div>
         ${showPrice ? `<button type="button" class="provider-more-btn" data-price-breakdown="${p.i}"><span>Kaip apskaičiuota kaina?</span><span aria-hidden="true">→</span></button>` : ''}
         <button type="button" class="provider-more-btn" data-provider-info="${p.i}">
@@ -1245,7 +1245,7 @@
         <div class="price-breakdown">${breakdownContent(index)}</div>
         <div class="pm-breakdown-actions">
           <button type="button" class="btn light sm" id="pm-open-full-info">Apie buhalterį ir visus įkainius</button>
-          <button type="button" class="btn sm" id="pm-select-from-breakdown">Peržiūrėti sutartį</button>
+          <button type="button" class="btn sm" id="pm-select-from-breakdown">Pasirinkti buhalterį</button>
         </div>
       </div>`;
     const fullBtn = modalBodyEl.querySelector('#pm-open-full-info');
