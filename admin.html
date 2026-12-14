@@ -89,6 +89,7 @@
       <button id="tab-part" class="tab-btn" type="button">Buhalterių profilių tvirtinimas</button>
       <button id="tab-comm" class="tab-btn" type="button">Komisiniai (50–200 €), atrakinimas ir grąžinimai</button>
       <button id="tab-rev" class="tab-btn" type="button">Atsiliepimai</button>
+      <button id="tab-clicks" class="tab-btn" type="button">Laiškų paspaudimai</button>
     </div>
 
     <div id="pane-req">
@@ -171,6 +172,19 @@
         </table>
       </div>
     </div>
+
+    <div id="pane-clicks" hidden>
+      <div class="toolbar-inline" style="justify-content:space-between;align-items:center">
+        <span id="clicksSummary" style="font-size:14px;color:var(--text-secondary)">Kraunama…</span>
+        <button id="refreshClicks" class="btn light sm" type="button">Atnaujinti</button>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Kontaktas / įmonė</th><th>Paspaudimai</th><th>Pirmas paspaudimas</th><th>Paskutinis paspaudimas</th></tr></thead>
+          <tbody id="clickRows"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -211,6 +225,6 @@
   </div>
 </footer>
 
-<script src="assets/admin.js?v=18" defer></script>
+<script src="assets/admin.js?v=19" defer></script>
 </body>
 </html>

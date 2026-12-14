@@ -185,7 +185,7 @@
 
   // ---------- Skirtukai ----------
   function tab(which) {
-    ['req', 'part', 'comm', 'rev'].forEach(function (k) {
+    ['req', 'part', 'comm', 'rev', 'clicks'].forEach(function (k) {
       $('tab-' + k).classList.toggle('active', k === which);
       $('pane-' + k).hidden = k !== which;
     });
@@ -193,11 +193,13 @@
     if (which === 'part') loadPartners();
     if (which === 'comm') loadCommissions();
     if (which === 'rev') loadReviews();
+    if (which === 'clicks') loadClicks();
   }
   $('tab-req').addEventListener('click', function () { tab('req'); });
   $('tab-part').addEventListener('click', function () { tab('part'); });
   $('tab-comm').addEventListener('click', function () { tab('comm'); });
   $('tab-rev').addEventListener('click', function () { tab('rev'); });
+  $('tab-clicks').addEventListener('click', function () { tab('clicks'); });
 
   Object.keys(STATUSES).forEach(function (k) { $('fStatus').appendChild(el('option', { value: k }, STATUSES[k])); });
   $('fStatus').addEventListener('change', loadRequests);
@@ -1138,6 +1140,32 @@
       });
     });
   }
+
+  // ---------- 5. El. laiškų nuorodos paspaudimai ----------
+  function loadClicks() {
+    api('/api/admin/clicks').then(function (d) {
+      if (d._status === 401) { setToken(''); return init(); }
+      if (d._status !== 200) return;
+      var rows = d.clicks || [];
+      if ($('clicksSummary')) {
+        $('clicksSummary').textContent = 'Unikalių kontaktų paspaudė: ' + (d.totalUnique || 0) + ' · Iš viso paspaudimų: ' + (d.totalClicks || 0);
+      }
+      var tb = $('clickRows'); tb.textContent = '';
+      if (!rows.length) {
+        var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '4' }, 'Paspaudimų kol kas nėra.')); tb.appendChild(tr0);
+        return;
+      }
+      rows.forEach(function (c) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, c.ref || '–'));
+        tr.appendChild(el('td', null, String(c.clicks || 1)));
+        tr.appendChild(el('td', null, when(c.firstClickedAt)));
+        tr.appendChild(el('td', null, when(c.lastClickedAt)));
+        tb.appendChild(tr);
+      });
+    });
+  }
+  if ($('refreshClicks')) $('refreshClicks').addEventListener('click', loadClicks);
 
   function init() {
     if (!getToken()) return show('loginView');

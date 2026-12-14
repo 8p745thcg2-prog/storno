@@ -8,6 +8,25 @@
     promoEl.hidden = true;
   }
 
+  // Fiksuoja el. laiško nuorodos (?r=...) paspaudimą ir išvalo parametrą iš adreso juostos.
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var ref = (params.get('r') || '').trim();
+    if (/^[a-zA-Z0-9_-]{1,80}$/.test(ref)) {
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ r: ref }),
+        keepalive: true,
+      }).catch(function () {});
+      params.delete('r');
+      var cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', cleanUrl);
+      }
+    }
+  } catch (e) {}
+
   function tsToken(form) {
     var i = form.querySelector('[name="cf-turnstile-response"]');
     return i ? i.value : '';
