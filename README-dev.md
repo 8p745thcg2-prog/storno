@@ -1,6 +1,6 @@
 # Storno (storno.lt) – kūrimo aplinka
 
-Platformos valdytoja: **Viktorija Andrulytė** (Individuali veikla, pažyma Nr. 1455349, `info@storno.lt`, `+370 641 11306`).
+Platformos valdytoja: **Viktorija Andrulytė** (Individuali veikla, pažyma Nr. 1455349, `info@storno.lt`, `+370 630 56950`).
 
 ## Svarbiausi failai ir kur įstatyti galutinius tekstus / kintamuosius
 

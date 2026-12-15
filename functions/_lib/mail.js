@@ -22,7 +22,7 @@ export function layout({ title, lines = [], button = null, footer = '' }) {
   const btn = button
     ? `<p style="margin:20px 0"><a href="${esc(button.url)}" style="background:#171717;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:600">${esc(button.label)}</a></p>`
     : '';
-  const defaultFooter = 'Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349) · info@storno.lt · +370 641 11306';
+  const defaultFooter = 'Storno · Viktorija Andrulytė (Individuali veikla, pažyma Nr. 1455349) · info@storno.lt · +370 630 56950';
   const html = `<!doctype html><html lang="lt"><body style="margin:0;background:#f7f8fa;font-family:Arial,Helvetica,sans-serif;color:#171717">
 <div style="max-width:540px;margin:0 auto;padding:24px">
 <div style="font-weight:800;font-size:20px;letter-spacing:-0.03em;margin-bottom:14px;border-bottom:2px solid #e32636;padding-bottom:8px;display:inline-block">Storno</div>
