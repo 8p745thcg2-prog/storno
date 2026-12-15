@@ -1086,6 +1086,7 @@ h4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  align-items: start;
 }
 
 .fields.cols-5 {
@@ -1119,7 +1120,21 @@ h4 {
   margin-bottom: 5px;
 }
 
-.fields > .field > label {
+.field label:has(> input, > select, > textarea) {
+  margin-bottom: 0;
+}
+
+.field label > input,
+.field label > select,
+.field label > textarea {
+  margin-top: 5px;
+}
+
+#business .fields {
+  align-items: stretch;
+}
+
+#business .fields > .field > label {
   flex: 1;
 }
 
@@ -1160,8 +1175,9 @@ h4 {
 }
 
 .field input.invalid,
-.field select.invalid {
-  border-color: var(--err-text);
+.field select.invalid,
+.field textarea.invalid {
+  border-color: var(--brand-red);
   background: var(--err-bg);
 }
 
@@ -1171,6 +1187,11 @@ h4 {
   color: var(--err-text);
   margin-top: 5px;
   min-height: 0;
+}
+
+.field-msg:empty,
+.err:empty {
+  margin-top: 0;
 }
 
 .field-hint {
@@ -2804,13 +2825,23 @@ dialog::backdrop {
   margin-top: 16px;
 }
 
+.actions-row > .field-error {
+  flex: 1 0 100%;
+  margin-top: 2px;
+}
+
 .checkbox-row {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  padding: 8px 10px;
+  margin-inline: -10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   font-size: var(--text-sm);
   color: var(--text-primary);
   cursor: pointer;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
 }
 
 .checkbox-row input {
@@ -2820,22 +2851,26 @@ dialog::backdrop {
   min-width: 20px;
   min-height: 20px;
   margin-top: 2px;
-  accent-color: var(--accent, #e32636);
+  accent-color: var(--brand-red);
   cursor: pointer;
 }
 
-.checkbox-row.has-error {
-  color: #b42318;
-  padding: 8px 10px;
-  border: 1px solid #e32636;
-  border-radius: 8px;
-  background: #fef2f2;
+.checkbox-row.has-error,
+.checkbox-row:has(input.invalid) {
+  color: var(--brand-red-dark);
+  border-color: var(--brand-red);
+  background: var(--err-bg);
 }
 
 .field.has-error input,
 .field.has-error textarea,
 .field.has-error select {
-  border-color: #e32636;
+  border-color: var(--brand-red);
+  background: #fffafa;
+}
+
+.field.has-error .legal-form-pill {
+  border-color: var(--brand-red);
   background: #fffafa;
 }
 
@@ -2844,7 +2879,7 @@ dialog::backdrop {
   margin-top: 4px;
   font-size: 12px;
   font-weight: 500;
-  color: #b42318;
+  color: var(--brand-red-dark);
 }
 
 .audit-log-list {
@@ -3352,6 +3387,7 @@ dialog::backdrop {
 .form-rate-strip {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 10px;
 }
 
@@ -3383,6 +3419,14 @@ dialog::backdrop {
 .form-rate-cell.has-error {
   border-color: var(--brand-red);
   background: #fffafa;
+}
+
+.form-rate-cell.has-error .form-rate-code {
+  color: var(--brand-red-dark);
+}
+
+.form-rate-cell > .field-error {
+  display: none;
 }
 
 .form-rate-code {
@@ -3458,6 +3502,10 @@ dialog::backdrop {
 .rate-row.has-error {
   background: #fffafa;
   box-shadow: inset 3px 0 0 var(--brand-red);
+}
+
+.rate-row.has-error .rate-label {
+  color: var(--brand-red-dark);
 }
 
 .rate-row.has-error .rate-control,
