@@ -138,6 +138,11 @@ textarea {
   outline-offset: 2px;
 }
 
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--brand-red);
+}
+
 h1,
 h2,
 h3,
@@ -2980,8 +2985,8 @@ dialog::backdrop {
 
 .legal-form-pill:has(input:checked),
 .field label.legal-form-pill:has(input:checked) {
-  border-color: var(--ink);
-  background: var(--surface-subtle);
+  border-color: var(--brand-red);
+  background: var(--brand-red-soft);
 }
 
 .legal-form-pill input,
@@ -2993,7 +2998,7 @@ dialog::backdrop {
   padding: 0;
   margin: 0;
   flex: 0 0 16px;
-  accent-color: var(--ink);
+  accent-color: var(--brand-red);
   cursor: pointer;
 }
 
@@ -3023,7 +3028,7 @@ dialog::backdrop {
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--brand-red);
 }
 
 .qes-frame {
@@ -3448,6 +3453,28 @@ dialog::backdrop {
 .rate-row:focus-within {
   background: var(--brand-red-soft);
   box-shadow: inset 3px 0 0 var(--brand-red);
+}
+
+.rate-row.has-error {
+  background: #fffafa;
+  box-shadow: inset 3px 0 0 var(--brand-red);
+}
+
+.rate-row.has-error .rate-control,
+.form-rate-cell.has-error .rate-control {
+  border-color: var(--brand-red);
+  background: #fff5f5;
+}
+
+.rate-row.has-error .rate-unit,
+.form-rate-cell.has-error .rate-unit {
+  background: #fde8ea;
+  color: var(--brand-red-dark);
+  border-left-color: var(--brand-red-border);
+}
+
+.rate-row > .field-error {
+  display: none;
 }
 
 .rate-label-wrap {
@@ -4128,7 +4155,7 @@ dialog::backdrop {
 .admin-progress-bar {
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--brand-red);
   transition: width 0.2s ease;
 }
 
