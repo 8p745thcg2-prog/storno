@@ -276,7 +276,7 @@ function renderPage(p, baseUrl) {
     <div>
       <div class="eyebrow">Pasirašymas internetu</div>
       <h2>Sužinokite tikslią kainą pagal savo apimtis</h2>
-      <p>Užpildykite Storno skaičiuoklę, palyginkite ${esc(p.name)} su kitais buhalteriais ir pasirašykite sutartį el. parašu.</p>
+      <p>Užpildykite Storno skaičiuoklę, sužinokite tikslią ${esc(p.name)} kainą savo veiklai ir pasirašykite sutartį el. parašu.</p>
     </div>
     <a class="btn accent" href="/index.html#skaiciuokle">Skaičiuoti kainą</a>
   </div>
@@ -287,7 +287,7 @@ function renderPage(p, baseUrl) {
     <div class="footer-top">
       <div class="footer-col">
         <h4>Storno</h4>
-        <p>Buhalterinių paslaugų palyginimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
+        <p>Buhalterinių paslaugų pasirinkimo ir nuotolinio sutarčių pasirašymo platforma Lietuvos verslui.</p>
         <ul class="footer-meta">
           <li><a href="tel:+37063056950">+370 630 56950</a></li>
           <li><a href="mailto:info@storno.lt">info@storno.lt</a></li>
