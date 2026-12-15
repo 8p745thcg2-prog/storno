@@ -967,9 +967,8 @@
 
   function getActiveFormDefs() {
     var sel = getSelectedLegalForms();
-    if (!sel.length) return FORM_DEFS.slice();
-    var filtered = FORM_DEFS.filter(function (d) { return sel.indexOf(d[0]) !== -1; });
-    return filtered.length ? filtered : FORM_DEFS.slice();
+    if (!sel.length) return [];
+    return FORM_DEFS.filter(function (d) { return sel.indexOf(d[0]) !== -1; });
   }
 
   function syncPricingVisibility() {
@@ -983,14 +982,15 @@
     var incMode = getPricingIncludedMode();
     var isCombined = !isItemized && incMode === 'combined';
     var selForms = getSelectedLegalForms();
+    var hasForms = selForms.length > 0;
 
     f.querySelectorAll('[data-form]').forEach(function (node) {
       var reqForm = node.getAttribute('data-form');
-      node.hidden = selForms.length > 0 && selForms.indexOf(reqForm) === -1;
+      node.hidden = selForms.indexOf(reqForm) === -1;
     });
     f.querySelectorAll('[data-any-form]').forEach(function (node) {
       var allowed = String(node.getAttribute('data-any-form') || '').split(',');
-      node.hidden = selForms.length > 0 && !allowed.some(function (a) { return selForms.indexOf(a) !== -1; });
+      node.hidden = !allowed.some(function (a) { return selForms.indexOf(a) !== -1; });
     });
 
     if ($('baseHeading')) {
@@ -999,10 +999,12 @@
         : '1. Bazinė mėnesio kaina (ne PVM mokėtojui)';
     }
     if ($('uniformBaseRow')) $('uniformBaseRow').hidden = !isUniform;
-    if ($('byFormBaseRow')) $('byFormBaseRow').hidden = isUniform;
+    if ($('byFormBaseRow')) $('byFormBaseRow').hidden = isUniform || !hasForms;
+    if ($('noFormsBaseHint')) $('noFormsBaseHint').hidden = isUniform || hasForms;
     if ($('vatFixedRow')) $('vatFixedRow').hidden = vatMode !== 'fixed';
     if ($('vatPercentRow')) $('vatPercentRow').hidden = vatMode !== 'percent';
-    if ($('vatByFormRow')) $('vatByFormRow').hidden = vatMode !== 'by_form';
+    if ($('vatByFormRow')) $('vatByFormRow').hidden = vatMode !== 'by_form' || !hasForms;
+    if ($('noFormsVatHint')) $('noFormsVatHint').hidden = vatMode !== 'by_form' || hasForms;
     if ($('includedBlock')) $('includedBlock').hidden = isItemized;
     if ($('incSplitRow')) $('incSplitRow').hidden = isCombined;
     if ($('incCombinedRow')) $('incCombinedRow').hidden = !isCombined;
@@ -1273,9 +1275,13 @@
   function updatePricingPreview() {
     var box = $('pricingPreviewBar');
     if (!box || !$('pricingForm')) return;
+    var activeDefs = getActiveFormDefs();
+    if (!activeDefs.length) {
+      box.innerHTML = '<div class="pricing-preview-item"><span>Veiklos formos</span><strong>Nepasirinkta</strong><small>Pažymėkite aptarnaujamas formas viršuje</small></div>';
+      return;
+    }
     var pr = readPricingFromForm();
     var bf = pr.baseByForm;
-    var activeDefs = getActiveFormDefs();
     var vatTag = pr.vatMode === 'percent' ? 'su PVM, +' + pr.vatPercent + ' %' : 'su PVM';
     var samples = [];
     if (pr.baseMode === 'uniform' && pr.vatMode !== 'by_form') {
