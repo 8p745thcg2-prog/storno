@@ -14,6 +14,7 @@ import { onRequestPost as decline } from '../functions/api/partner/requests/[id]
 import { onRequestPost as dlLink } from '../functions/api/partner/requests/[id]/download-link.js';
 import { onRequestGet as download } from '../functions/api/partner/contracts/[id]/download.js';
 import { onRequestPost as refundRequest } from '../functions/api/partner/requests/[id]/refund-request.js';
+import { onRequestGet as partnerProfileGet, onRequestPost as partnerProfilePost } from '../functions/api/partner/profile.js';
 
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'));
@@ -108,6 +109,41 @@ const c3 = (await J(await login({ env, request: req('/l', { method: 'POST', body
 for (let i = 0; i < 5; i++) await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c3 === '999999' ? '999998' : '999999' } }) });
 r = await J(await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c3 } }) }));
 assert.equal(r.s, 401); assert.match(r.d.error, /15 min/);
+
+// Naujas juodraštis (tuščias pavadinimas) gali išsaugoti veiklos formas + kainodarą tiesiai iš kainodaros skilties
+sqlite.prepare("INSERT INTO partners (id, name, profile, pricing, active, profile_status) VALUES ('naujas_draft', '', '{\"termsAcceptedAt\":\"2026-12-15T00:00:00Z\",\"termsVersion\":\"2026-12\"}', '{}', 0, 'draft')").run();
+sqlite.prepare("INSERT INTO partner_users (id, partner_id, email) VALUES ('u_draft', 'naujas_draft', 'draft@buhalteris.lt')").run();
+const cDraft = (await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'draft@buhalteris.lt' } }) }))).d.devCode;
+const tokenDraft = (await J(await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'draft@buhalteris.lt', code: cDraft } }) }))).d.token;
+const pSave = await J(await partnerProfilePost({
+  env,
+  request: req('/api/partner/profile', {
+    method: 'POST',
+    token: tokenDraft,
+    body: {
+      profile: { legalForms: ['MB', 'UAB'] },
+      pricing: {
+        model: 'package',
+        includedMode: 'split',
+        baseMode: 'by_form',
+        vatMode: 'fixed',
+        vatAddon: 30,
+        baseByForm: { iv_no_vat: null, iv_vat: null, mb_no_vat: 120, mb_vat: 150, uab_no_vat: 180, uab_vat: 210, ii_no_vat: null, ii_vat: null, vsi_no_vat: null, vsi_vat: null },
+        included: { purchases: 10, sales: 10, invoices: 20, bank: 20, totalOps: 0, employees: 1 },
+        rates: { purchaseInvoice: 2, saleInvoice: 2, bankImport: 0.5, bankPdf: 1, employee: 15, paidMember: 15, hourly: 50 },
+        annual: { included: false, base: 150 },
+      },
+    },
+  }),
+}));
+assert.equal(pSave.s, 200);
+const pGet = await J(await partnerProfileGet({ env, request: req('/api/partner/profile', { token: tokenDraft }) }));
+assert.equal(pGet.s, 200);
+assert.deepEqual(pGet.d.profile.legalForms, ['MB', 'UAB']);
+assert.equal(pGet.d.profile.termsAcceptedAt, '2026-12-15T00:00:00Z');
+assert.equal(pGet.d.pricing.baseByForm.mb_no_vat, 120);
+assert.equal(pGet.d.pricing.baseByForm.uab_no_vat, 180);
+assert.equal(pGet.d.pricing.baseByForm.iv_no_vat, null);
 
 assert.equal((await seed({ env: { ...env, APP_ENV: 'production' }, request: req('/s', { method: 'POST', body: {} }) })).status, 404);
 assert.equal((await payTest({ env: { ...env, APP_ENV: 'production' }, params: { id: reqId }, request: req('/x', { method: 'POST', token }) })).status, 404);
