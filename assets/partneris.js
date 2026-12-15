@@ -610,8 +610,8 @@
           msg($('avatarMsg'), 'bad', d.error || 'Nepavyko įkelti nuotraukos.');
           return;
         }
-        renderAvatarPreview(d.avatarUrl, currentProfile && currentProfile.profile && currentProfile.profile.mark);
-        if (currentProfile) currentProfile.avatarUrl = d.avatarUrl;
+        renderAvatarPreview(d.avatarUrl, profileData && profileData.profile && profileData.profile.mark);
+        if (profileData) profileData.avatarUrl = d.avatarUrl;
         msg($('avatarMsg'), 'ok', 'Nuotrauka įkelta ir išsaugota.');
       }).catch(function () {
         msg($('avatarMsg'), 'bad', 'Nepavyko apdoroti paveikslėlio.');
@@ -628,9 +628,9 @@
           msg($('avatarMsg'), 'bad', d.error || 'Nepavyko pašalinti nuotraukos.');
           return;
         }
-        var mark = (currentProfile && currentProfile.profile && currentProfile.profile.mark) || 'S';
+        var mark = (profileData && profileData.profile && profileData.profile.mark) || 'S';
         renderAvatarPreview(null, mark);
-        if (currentProfile) currentProfile.avatarUrl = null;
+        if (profileData) profileData.avatarUrl = null;
         msg($('avatarMsg'), 'ok', 'Nuotrauka pašalinta.');
       }).finally(function () { btn.disabled = false; });
     });
@@ -903,7 +903,7 @@
       });
       if (list.length) return list;
     }
-    var profForms = currentProfile && currentProfile.profile && currentProfile.profile.legalForms;
+    var profForms = profileData && profileData.profile && profileData.profile.legalForms;
     return Array.isArray(profForms) ? profForms : [];
   }
 
