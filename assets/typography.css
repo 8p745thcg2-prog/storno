@@ -3346,7 +3346,7 @@ dialog::backdrop {
 
 .form-rate-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
   background: #ffffff;
@@ -4225,6 +4225,7 @@ dialog::backdrop {
 .rate-table[hidden],
 .rate-table-group[hidden],
 .form-rate-strip[hidden],
+.form-rate-cell[hidden],
 .rate-row[hidden],
 .pricing-subblock[hidden],
 .branch-children.hidden,
