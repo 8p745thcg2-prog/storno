@@ -787,7 +787,7 @@
         <p>Šis Priedas Nr. 1 yra neatskiriama Paslaugų teikėjo sutarties („${esc(p.templateName || 'buhalterio-salygos.pdf')}“) dalis. Paslaugų teikėjo sutarties tekstas pateikiamas iškart po Priedo Nr. 1 tolesniuose bendro elektroninio dokumento puslapiuose ir pasirašomas tais pačiais kvalifikuotais el. parašais (eIDAS).</p>
 
         <h4>4. Platformos „Storno“ teisinis statusas</h4>
-        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) yra tik techninė tarpininkavimo priemonė ir NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
+        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 630 56950) yra tik techninė tarpininkavimo priemonė ir NĖRA šios sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
       `;
     } else {
       $('contracttext').innerHTML = `
@@ -827,7 +827,7 @@
         <p>Sutartis įsigalioja abiem Šalims pasirašius kvalifikuotais el. parašais (eIDAS) ir galioja neterminuotai. Nutraukimas be kaltės – įspėjus raštu prieš 30 kalendorinių dienų; dėl esminio pažeidimo (>30 k. d. nemokėjimo ar sistemingo dokumentų neteikimo) – prieš 5 darbo dienas. Per 10 darbo dienų po nutraukimo ir pilno atsiskaitymo teikėjas elektroniniu būdu (PDF/Excel/CSV) perduoda visus apskaitos registrus ir dokumentus pagal perdavimo–priėmimo aktą.</p>
 
         <h4>11. Platformos „Storno“ teisinis statusas</h4>
-        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 641 11306) yra tik techninė tarpininkavimo priemonė ir NĖRA šios Sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
+        <p><strong>Internetinė platforma „Storno“ (Viktorija Andrulytė, Individuali veikla, pažyma Nr. 1455349, info@storno.lt, +370 630 56950) yra tik techninė tarpininkavimo priemonė ir NĖRA šios Sutarties šalis.</strong> Klientui platformos naudojimas yra nemokamas.</p>
 
         <h4>12. Baigiamosios nuostatos, pranešimai ir ginčų sprendimas</h4>
         <p>Taikoma Lietuvos Respublikos teisė; ginčai sprendžiami derybomis per 30 kalendorinių dienų, o nesusitarus – LR teismuose pagal LR CPK. Pranešimai el. paštu laikomi gautais kitą darbo dieną; apie rekvizitų pasikeitimą pranešama per 5 darbo dienas. Neatskiriama Sutarties dalis yra Priedas Nr. 1 (Paslaugų apimties ir įkainių specifikacija). Kvalifikuotu el. parašu pasirašyta Sutartis turi tokią pačią teisinę galią kaip popierinis dokumentas.</p>

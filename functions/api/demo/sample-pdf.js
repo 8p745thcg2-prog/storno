@@ -44,7 +44,7 @@ export async function onRequestGet({ request, env }) {
     position: 'Individualios veiklos vykdytoja',
     basis: 'individualios veiklos pažymą',
     email: 'info@storno.lt',
-    phone: '+370 641 11306',
+    phone: '+370 630 56950',
   };
 
   const summary = {
