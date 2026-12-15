@@ -198,7 +198,7 @@ const regNoTerms = await register({
       name: 'Ona Buhalterė (IV)',
       legalForm: 'Individuali veikla',
       companyCode: '1455349',
-      phone: '+370 641 11306',
+      phone: '+370 630 56950',
       representative: 'Ona Buhalterė',
       contractMode: 'custom_pdf',
     },
@@ -226,7 +226,7 @@ const regRes = await register({
       name: 'Ona Buhalterė (IV)',
       legalForm: 'Individuali veikla',
       companyCode: '1455349',
-      phone: '+370 641 11306',
+      phone: '+370 630 56950',
       representative: 'Ona Buhalterė',
       contractMode: 'custom_pdf',
       termsAccepted: true,
@@ -652,7 +652,7 @@ assert.equal(okAvData.avatarType, 'image/png');
 // Išsaugojus profilį nuotrauka neišsitrina
 const resaveProf = await saveProfile({
   env,
-  request: req('/api/partner/profile', { method: 'POST', token, body: { phone: '+370 641 11306' } }),
+  request: req('/api/partner/profile', { method: 'POST', token, body: { phone: '+370 630 56950' } }),
 });
 assert.equal(resaveProf.status, 200);
 const profAfter = await (await getProfile({ env, request: req('/api/partner/profile', { token }) })).json();

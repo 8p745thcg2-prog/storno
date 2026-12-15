@@ -19,7 +19,7 @@ export const STORNO_OPERATOR = {
   name: 'Viktorija Andrulytė',
   legalForm: 'Individuali veikla, pažyma Nr. 1455349',
   email: 'info@storno.lt',
-  phone: '+370 641 11306',
+  phone: '+370 630 56950',
   domain: 'storno.lt',
 };
 
@@ -33,7 +33,7 @@ export const DEMO_PARTNER = {
   position: 'direktorius',
   basis: 'bendrovės įstatus',
   email: 'info@storno.lt',
-  phone: '+370 641 11306',
+  phone: '+370 630 56950',
 };
 
 // Galimi {{...}} šablono kintamieji standartinei Storno sutarčiai:
