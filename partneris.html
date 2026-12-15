@@ -254,6 +254,7 @@
               <label class="form-rate-cell" data-form="IĮ"><span class="form-rate-code">IĮ</span><span class="form-rate-name">Ind. įmonė</span><span class="rate-control"><input name="bf_ii_no_vat" type="number" min="0" step="0.5" placeholder="–"><span class="rate-unit">€</span></span></label>
               <label class="form-rate-cell" data-form="VšĮ"><span class="form-rate-code">VšĮ</span><span class="form-rate-name">Viešoji įstaiga</span><span class="rate-control"><input name="bf_vsi_no_vat" type="number" min="0" step="0.5" placeholder="–"><span class="rate-unit">€</span></span></label>
             </div>
+            <p class="pricing-hint-bar" id="noFormsBaseHint" hidden>Pirmiausia viršuje pažymėkite bent vieną aptarnaujamą veiklos formą – čia atsiras tik joms aktualūs kainų langeliai.</p>
 
             <div class="pricing-subblock">
               <h3>Jei klientas yra PVM mokėtojas</h3>
@@ -284,6 +285,7 @@
                 <label class="form-rate-cell" data-form="IĮ"><span class="form-rate-code">IĮ</span><span class="form-rate-name">PVM mokėtojas</span><span class="rate-control"><input name="bf_ii_vat" type="number" min="0" step="0.5" placeholder="–"><span class="rate-unit">€</span></span></label>
                 <label class="form-rate-cell" data-form="VšĮ"><span class="form-rate-code">VšĮ</span><span class="form-rate-name">PVM mokėtojas</span><span class="rate-control"><input name="bf_vsi_vat" type="number" min="0" step="0.5" placeholder="–"><span class="rate-unit">€</span></span></label>
               </div>
+              <p class="pricing-hint-bar" id="noFormsVatHint" hidden>Pirmiausia viršuje pažymėkite bent vieną aptarnaujamą veiklos formą.</p>
             </div>
           </section>
 
@@ -509,7 +511,7 @@
   </div>
 </footer>
 
-<script src="assets/partneris.js?v=43" defer></script>
+<script src="assets/partneris.js?v=44" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>
