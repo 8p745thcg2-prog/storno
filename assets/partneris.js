@@ -107,15 +107,16 @@
     var w = e.target && e.target.closest && e.target.closest('.has-error');
     if (w) { w.classList.remove('has-error'); var er = w.querySelector('.field-error'); if (er) er.remove(); }
   });
-  function hasPricingMissing(keys) { return (keys || []).some(function (k) { return String(k).indexOf('price:') === 0; }); }
+  function isPricingMissingKey(k) { return k === 'legalForms' || String(k).indexOf('price:') === 0; }
+  function hasPricingMissing(keys) { return (keys || []).some(isPricingMissingKey); }
   // Jei trūksta kainodaros, aiškiai pasakome ir nuvedame į kainodaros skiltį.
   function pricingMissingNotice(keys, el) {
     if (!hasPricingMissing(keys) || !el) return;
-    var onlyPricing = keys.every(function (k) { return String(k).indexOf('price:') === 0; });
+    var onlyPricing = keys.every(isPricingMissingKey);
     var tab = $('tab-pricing');
     if (onlyPricing && tab) {
       tab.click();
-      msg(el, 'bad', 'Profilio rekvizitai užpildyti, bet nesuvesta kainodara. Užpildykite pažymėtus kainodaros laukus ir vėl spauskite „Pateikti“.');
+      msg(el, 'bad', 'Profilio rekvizitai užpildyti, bet nesuvesta kainodara. Pažymėkite aptarnaujamas veiklos formas, užpildykite kainų laukus ir vėl spauskite „Pateikti“.');
       return;
     }
     msg(el, 'bad', el.textContent + ' Taip pat nesuvesta kainodara – ją reikia užpildyti skiltyje „Kainodara skaičiuoklėje“.');
@@ -132,6 +133,11 @@
     if (pr) clearErrors(pr);
     var first = null;
     (keys || []).forEach(function (k) {
+      if (k === 'legalForms' && $('pricingLegalFormsChecks')) {
+        var lfCb = $('pricingLegalFormsChecks').querySelector('input[type="checkbox"]');
+        if (lfCb) { fieldError(lfCb, 'Pažymėkite bent vieną aptarnaujamą veiklos formą.'); if (!first) first = lfCb; }
+        return;
+      }
       if (k.indexOf('price:') === 0) {
         var pin = pr && pr.elements[k.slice(6)];
         if (pin) { fieldError(pin, 'Nurodykite kainą.'); if (!first) first = pin; }
@@ -195,7 +201,6 @@
     ['basis', 'Įrašykite veikimo pagrindą.'],
     ['tag', 'Įrašykite specializacijos žymą.'],
     ['software', 'Nurodykite naudojamas apskaitos programas.'],
-    ['legalForms', 'Nurodykite aptarnaujamas veiklos formas.'],
     ['desc', 'Parašykite trumpą aprašymą kortelei.'],
     ['summary', 'Parašykite išsamų aprašymą profilyje.'],
     ['features', 'Nurodykite pagrindines stiprybes.'],
