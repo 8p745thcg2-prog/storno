@@ -1134,10 +1134,13 @@
         if (f.elements['bf_' + k + '_no_vat'] && bf[k + '_no_vat'] != null) f.elements['bf_' + k + '_no_vat'].value = bf[k + '_no_vat'];
         if (f.elements['bf_' + k + '_vat'] && bf[k + '_vat'] != null) f.elements['bf_' + k + '_vat'].value = bf[k + '_vat'];
       });
-      if (f.elements.inc_purchases && inc.purchases != null) f.elements.inc_purchases.value = inc.purchases;
-      if (f.elements.inc_sales && inc.sales != null) f.elements.inc_sales.value = inc.sales;
-      if (f.elements.inc_bank && inc.bank != null) f.elements.inc_bank.value = inc.bank;
-      if (f.elements.inc_totalOps && inc.totalOps != null) f.elements.inc_totalOps.value = inc.totalOps;
+      if (includedMode === 'combined') {
+        if (f.elements.inc_totalOps && inc.totalOps != null) f.elements.inc_totalOps.value = inc.totalOps;
+      } else {
+        if (f.elements.inc_purchases && inc.purchases != null) f.elements.inc_purchases.value = inc.purchases;
+        if (f.elements.inc_sales && inc.sales != null) f.elements.inc_sales.value = inc.sales;
+        if (f.elements.inc_bank && inc.bank != null) f.elements.inc_bank.value = inc.bank;
+      }
       if (f.elements.inc_employees && inc.employees != null) f.elements.inc_employees.value = inc.employees;
       ['purchaseInvoice', 'saleInvoice', 'extraOp', 'bankImport', 'bankPdf', 'employee', 'paidMember', 'hourly'].forEach(function (k) {
         if (f.elements['rt_' + k] && rt[k] != null) f.elements['rt_' + k].value = rt[k];

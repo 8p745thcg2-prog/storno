@@ -6,6 +6,13 @@ import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
 import { avatarUrlFor, preserveAvatarMeta } from '../../_lib/avatar.js';
 import { json, readJson, audit } from '../../_lib/http.js';
 
+function hasEnteredPricing(pr) {
+  if (!pr || typeof pr !== 'object' || !Object.keys(pr).length) return false;
+  const bbf = pr.baseByForm && typeof pr.baseByForm === 'object' ? Object.values(pr.baseByForm) : [];
+  const rt = pr.rates && typeof pr.rates === 'object' ? Object.values(pr.rates) : [];
+  return pr.base != null || pr.minimum != null || bbf.some((v) => v != null) || rt.some((v) => v != null);
+}
+
 // GET /api/partner/profile – buhalterio paskyros profilis, rekvizitai, kainodara, sutarties nustatymai ir tvirtinimo būsena.
 export async function onRequestGet({ request, env }) {
   const { session, error } = await requirePartner(request, env);
@@ -56,7 +63,7 @@ export async function onRequestGet({ request, env }) {
     profile,
     avatarUrl: avatarUrlFor(p.id, profile),
     pricing: sanitizePricing(pricing, { servedLegalForms }),
-    pricingEntered: !!(pricing && typeof pricing === 'object' && Object.keys(pricing).length > 0),
+    pricingEntered: hasEnteredPricing(pricing),
     contractMode: p.contract_mode === 'custom_pdf' ? 'custom_pdf' : 'standard',
     templateName: p.template_name || null,
     templateSha256: p.template_sha256 || null,
@@ -85,6 +92,8 @@ export async function onRequestPost({ request, env }) {
   if (!existing) return json({ error: 'Profilis nerastas' }, 404);
 
   const existingProfile = (() => { try { return JSON.parse(existing.profile || '{}'); } catch { return {}; } })();
+  const existingPricing = (() => { try { return JSON.parse(existing.pricing || '{}'); } catch { return {}; } })();
+  const existingHasPricing = hasEnteredPricing(existingPricing);
   const currentStatus = existing.profile_status || (existing.active ? 'published' : 'draft');
   const v = validatePartner({
     name: body.name ?? existing.name,
@@ -101,7 +110,7 @@ export async function onRequestPost({ request, env }) {
     userEmails: [],
     contractMode: body.contractMode ?? existing.contract_mode,
     profile: body.profile !== undefined ? body.profile : existingProfile,
-    pricing: body.pricing !== undefined ? body.pricing : JSON.parse(existing.pricing || '{}'),
+    pricing: body.pricing !== undefined ? body.pricing : (existingHasPricing ? existingPricing : undefined),
     // Buhalteris negali pats įjungti viešo rodymo – išlaikome tik esamą patvirtintą būseną.
     active: currentStatus === 'published' && !!existing.active,
   }, { allowEmptyName: body.submitForReview !== true && body.name === undefined });
@@ -205,7 +214,7 @@ export async function onRequestPost({ request, env }) {
     d.representative || null, d.position || null, d.basis || null, d.phone || null, d.bankAccount || null,
     JSON.stringify(d.notifyEmails.length ? d.notifyEmails : [session.email]),
     JSON.stringify(d.profile),
-    JSON.stringify(d.pricing),
+    d.pricing !== undefined ? JSON.stringify(d.pricing) : '{}',
     d.contractMode,
     nextActive,
     nextStatus,
@@ -239,6 +248,7 @@ export async function onRequestPost({ request, env }) {
     profileStatus: nextStatus,
     profileStatusLabel: PROFILE_STATUS_LABELS[nextStatus] || nextStatus,
     reviewSubmittedAt,
-    pricing: d.pricing,
+    pricing: d.pricing !== undefined ? d.pricing : sanitizePricing({}, { servedLegalForms: d.profile.legalForms }),
+    pricingEntered: hasEnteredPricing(d.pricing),
   });
 }
