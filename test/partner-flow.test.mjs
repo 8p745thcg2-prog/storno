@@ -110,11 +110,19 @@ for (let i = 0; i < 5; i++) await verify({ env, request: req('/v', { method: 'PO
 r = await J(await verify({ env, request: req('/v', { method: 'POST', body: { email: 'kitas@x.lt', code: c3 } }) }));
 assert.equal(r.s, 401); assert.match(r.d.error, /15 min/);
 
-// Naujas juodraštis (tuščias pavadinimas) gali išsaugoti veiklos formas + kainodarą tiesiai iš kainodaros skilties
+// Naujas juodraštis (tuščias pavadinimas): išsaugojus tik profilį, pricingEntered lieka false (jokių automatinių 0)
 sqlite.prepare("INSERT INTO partners (id, name, profile, pricing, active, profile_status) VALUES ('naujas_draft', '', '{\"termsAcceptedAt\":\"2026-12-15T00:00:00Z\",\"termsVersion\":\"2026-12\"}', '{}', 0, 'draft')").run();
 sqlite.prepare("INSERT INTO partner_users (id, partner_id, email) VALUES ('u_draft', 'naujas_draft', 'draft@buhalteris.lt')").run();
 const cDraft = (await J(await login({ env, request: req('/api/partner/login', { method: 'POST', body: { email: 'draft@buhalteris.lt' } }) }))).d.devCode;
 const tokenDraft = (await J(await verify({ env, request: req('/api/partner/verify', { method: 'POST', body: { email: 'draft@buhalteris.lt', code: cDraft } }) }))).d.token;
+const pProfOnly = await J(await partnerProfilePost({
+  env,
+  request: req('/api/partner/profile', { method: 'POST', token: tokenDraft, body: { name: 'Bandomasis buhalteris' } }),
+}));
+assert.equal(pProfOnly.s, 200);
+assert.equal(pProfOnly.d.pricingEntered, false);
+const pGetBefore = await J(await partnerProfileGet({ env, request: req('/api/partner/profile', { token: tokenDraft }) }));
+assert.equal(pGetBefore.d.pricingEntered, false);
 const pSave = await J(await partnerProfilePost({
   env,
   request: req('/api/partner/profile', {
