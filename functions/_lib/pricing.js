@@ -6,14 +6,19 @@
 // STORNO_CALCULATOR_VARIABLES ir DEFAULT_PRICING žemiau (ir atitinkamus laukus
 // app.js bei assets/partneris.js).
 
-export const COMMISSION_MIN_EUR = 50;
-export const COMMISSION_MAX_EUR = 200;
+// Storno komisinis naujiems buhalteriams = 50 % skaičiuoklėje apskaičiuotos kliento mėnesio kainos (be minimumo ir maksimumo).
+// Buhalteriams, užsiregistravusiems PRIEŠ 2026-12-17 (Europe/Vilnius), paliekamos ankstesnės sąlygos:
+// 1 mėnesio kaina, ne mažiau 50 € ir ne daugiau 200 €.
+export const COMMISSION_RATE = 0.5;
+export const COMMISSION_RATE_FROM_ISO = '2026-12-16T22:00:00.000Z';
+const LEGACY_COMMISSION_MIN_EUR = 50;
+const LEGACY_COMMISSION_MAX_EUR = 200;
 export const REFUND_WINDOW_DAYS = 30;
 
-// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-20 23:59:59 (Europe/Vilnius, UTC+2)
-// ir nurodytiems partneriams taikomas 50 € fiksuotas komisinis už sutartis iki 2027-01-31 23:59:59 (Europe/Vilnius, UTC+2).
+// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-31 23:59:59 (Europe/Vilnius, UTC+2)
+// ir nurodytiems partneriams taikomas ne didesnis kaip 50 € komisinis už sutartis iki 2027-01-31 23:59:59 (Europe/Vilnius, UTC+2).
 export const EARLY_PROMO_COMMISSION_EUR = 50;
-export const EARLY_PROMO_JOIN_UNTIL_ISO = '2026-12-20T21:59:59.999Z';
+export const EARLY_PROMO_JOIN_UNTIL_ISO = '2026-12-31T21:59:59.999Z';
 export const EARLY_PROMO_VALID_UNTIL_ISO = '2027-01-31T21:59:59.999Z';
 export const EARLY_PROMO_EXPLICIT_EMAILS = [
   'apskaita.spektras@gmail.com',
@@ -21,12 +26,22 @@ export const EARLY_PROMO_EXPLICIT_EMAILS = [
 ];
 const EARLY_PROMO_EMAIL_SET = new Set(EARLY_PROMO_EXPLICIT_EMAILS.map((e) => e.toLowerCase()));
 
-// Storno komisinio formulė: 1 mėnesio kliento mokesčio dydžio vienkartinis
-// komisinis, ribojamas 50 € minimumu ir 200 € maksimumu.
-export function calculateCommissionEur(monthlyClientFee) {
+export function isLegacyCommissionPartner(partnerCreatedAt) {
+  const createdMs = partnerCreatedAt ? Date.parse(partnerCreatedAt) : NaN;
+  return Number.isFinite(createdMs) && createdMs < Date.parse(COMMISSION_RATE_FROM_ISO);
+}
+
+// Storno komisinio formulė: naujiems buhalteriams vienkartinis komisinis lygus 50 % skaičiuoklėje
+// apskaičiuotos kliento mėnesio kainos (be minimumo ir maksimumo). Jei nurodyta partnerCreatedAt ir
+// buhalteris užsiregistravo iki 2026-12-17, taikoma ankstesnė taisyklė (1 mėn. kaina, 50–200 €).
+export function calculateCommissionEur(monthlyClientFee, partnerCreatedAt = null) {
   const fee = Number(monthlyClientFee);
-  if (!Number.isFinite(fee) || fee <= 0) return COMMISSION_MIN_EUR;
-  return Math.round(Math.min(COMMISSION_MAX_EUR, Math.max(COMMISSION_MIN_EUR, fee)) * 100) / 100;
+  if (isLegacyCommissionPartner(partnerCreatedAt)) {
+    if (!Number.isFinite(fee) || fee <= 0) return LEGACY_COMMISSION_MIN_EUR;
+    return Math.round(Math.min(LEGACY_COMMISSION_MAX_EUR, Math.max(LEGACY_COMMISSION_MIN_EUR, fee)) * 100) / 100;
+  }
+  if (!Number.isFinite(fee) || fee <= 0) return 0;
+  return Math.round(fee * COMMISSION_RATE * 100) / 100;
 }
 
 export function getPartnerCommissionPromo({ partnerCreatedAt = null, partnerEmails = [], now = new Date() } = {}) {
@@ -45,14 +60,14 @@ export function getPartnerCommissionPromo({ partnerCreatedAt = null, partnerEmai
     active,
     eligible,
     fixedEur: EARLY_PROMO_COMMISSION_EUR,
-    joinUntil: '2026-12-20',
+    joinUntil: '2026-12-31',
     validUntil: '2027-01-31',
-    label: 'Tik 50 € fiksuotas komisinis už pasirašytą sutartį (vietoje 50–200 €) iki sausio 31 d.',
+    label: 'Komisinis už pasirašytą sutartį – ne daugiau kaip 50 € iki sausio 31 d.',
   };
 }
 
 export function calculateEffectiveCommissionEur(monthlyClientFee, opts = {}) {
-  const standardEur = calculateCommissionEur(monthlyClientFee);
+  const standardEur = calculateCommissionEur(monthlyClientFee, opts.partnerCreatedAt);
   const promo = getPartnerCommissionPromo(opts);
   const commissionEur = promo.active ? Math.min(standardEur, promo.fixedEur) : standardEur;
   return { commissionEur, standardEur, promo };
