@@ -29,24 +29,26 @@ import { onRequestGet as adminOverview } from '../functions/api/admin/overview.j
 import { onRequestGet as adminRequests } from '../functions/api/admin/requests/index.js';
 import { onRequestPost as adminRefund } from '../functions/api/admin/requests/[id]/refund.js';
 
-// 1. Komisinio taisyklė: min 50 €, max 200 €, tarp jų – tiksli 1 mėn. kliento kaina
-assert.equal(calculateCommissionEur(20), 50);
-assert.equal(calculateCommissionEur(40), 50);
-assert.equal(calculateCommissionEur(50), 50);
-assert.equal(calculateCommissionEur(65), 65);
-assert.equal(calculateCommissionEur(90), 90);
-assert.equal(calculateCommissionEur(120), 120);
-assert.equal(calculateCommissionEur(200), 200);
-assert.equal(calculateCommissionEur(250), 200);
+// 1. Komisinio taisyklė: naujiems buhalteriams 50 % skaičiuoklės sumos (be min./maks.); senesniems (iki 2026-12-17) – 1 mėn. kaina, 50–200 €
+assert.equal(calculateCommissionEur(20), 10);
+assert.equal(calculateCommissionEur(40), 20);
+assert.equal(calculateCommissionEur(110), 55);
+assert.equal(calculateCommissionEur(250), 125);
+assert.equal(calculateCommissionEur(0), 0);
+const LEGACY = '2026-12-01T10:00:00.000Z';
+assert.equal(calculateCommissionEur(20, LEGACY), 50);
+assert.equal(calculateCommissionEur(90, LEGACY), 90);
+assert.equal(calculateCommissionEur(250, LEGACY), 200);
+assert.equal(calculateCommissionEur(250, '2026-12-17T10:00:00.000Z'), 125);
 
 // 2. Skaičiuoklės kintamųjų kainodara pagal IV / MB ir PVM statusą
 const qIv = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'Individuali veikla', vat: 'Ne', invoices: 5, bank: 10, employees: 0 });
 assert.equal(qIv.monthly, 40);
-assert.equal(qIv.commissionEur, 50);
+assert.equal(qIv.commissionEur, 20);
 
 const qMbVat = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'MB', vat: 'Taip', invoices: 10, bank: 10, employees: 1 });
 assert.equal(qMbVat.monthly, 120);
-assert.equal(qMbVat.commissionEur, 120);
+assert.equal(qMbVat.commissionEur, 60);
 
 // 2b. Vienoda bazinė kaina, bendra PVM priemoka ir kainodaros modelis (package vs itemized)
 const defSan = sanitizePricing(defaultPricing());
@@ -492,7 +494,7 @@ const signRes = await createRequest({
 assert.equal(signRes.status, 201);
 const signData = await signRes.json();
 assert.equal(signData.contractMode, 'custom_pdf');
-assert.equal(signData.commissionEur, 64);
+assert.equal(signData.commissionEur, 32);
 
 const partnerList = await (await listPartnerReqs({ env, request: req('/api/partner/requests', { token }) })).json();
 assert.equal(partnerList.requests.length, 1);
@@ -511,7 +513,7 @@ const lockedReq = await (await getPartnerReq({ env, params: { id: reqId }, reque
 assert.equal(lockedReq.status, 'laukia_apmokejimo');
 assert.equal(lockedReq.unlocked, false);
 assert.equal(lockedReq.client, undefined);
-assert.equal(lockedReq.commissionEur, 64);
+assert.equal(lockedReq.commissionEur, 32);
 
 const lockedDl = await downloadLink({ env, params: { id: reqId }, request: req(`/api/partner/requests/${reqId}/download-link`, { method: 'POST', token }) });
 assert.equal(lockedDl.status, 403);
@@ -851,7 +853,7 @@ assert.ok(mbPreviewDoc.getPageCount() >= 2);
   for (const em of ['apskaita.spektras@gmail.com', 'buhalterijadabar@gmail.com']) {
     const eff = calculateEffectiveCommissionEur(180, { partnerCreatedAt: '2026-12-25T10:00:00.000Z', partnerEmails: [em], now: jan31End });
     assert.equal(eff.commissionEur, 50);
-    assert.equal(eff.standardEur, 180);
+    assert.equal(eff.standardEur, 90); // 50 % nuo 180 €
     assert.equal(eff.promo.active, true);
     // Po sausio 31 d. automatiškai grįžta standartinis komisinis
     const afterExp = calculateEffectiveCommissionEur(180, { partnerCreatedAt: '2026-12-10T10:00:00.000Z', partnerEmails: [em], now: feb01 });
@@ -859,14 +861,14 @@ assert.ok(mbPreviewDoc.getPageCount() >= 2);
     assert.equal(afterExp.promo.active, false);
   }
 
-  // 2. Bet kuris buhalteris, prisijungęs iki 2026-12-20 23:59:59 LT laiku, gauna 50 € komisinį iki 2027-01-31
+  // 2. Bet kuris buhalteris, prisijungęs iki 2026-12-31 23:59:59 LT laiku, gauna ne daugiau 50 € komisinį iki 2027-01-31
   const joinedDec20 = calculateEffectiveCommissionEur(150, { partnerCreatedAt: '2026-12-20T21:50:00.000Z', partnerEmails: ['naujas@imone.lt'], now: dec15 });
   assert.equal(joinedDec20.commissionEur, 50);
   assert.equal(joinedDec20.promo.active, true);
 
-  // 3. Prisijungusiam po 2026-12-20 taikomas standartinis 50–200 € komisinis
-  const joinedDec21 = calculateEffectiveCommissionEur(150, { partnerCreatedAt: '2026-12-21T08:00:00.000Z', partnerEmails: ['veliau@imone.lt'], now: dec15 });
-  assert.equal(joinedDec21.commissionEur, 150);
+  // 3. Prisijungusiam po 2026-12-31 akcija netaikoma – standartinis 50 % komisinis
+  const joinedDec21 = calculateEffectiveCommissionEur(150, { partnerCreatedAt: '2027-01-01T08:00:00.000Z', partnerEmails: ['veliau@imone.lt'], now: dec15 });
+  assert.equal(joinedDec21.commissionEur, 75);
   assert.equal(joinedDec21.promo.active, false);
 
   // 4. End-to-end patikra per POST /api/requests + GET /api/partner/profile + GET /api/admin/partners
