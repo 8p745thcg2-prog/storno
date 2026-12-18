@@ -4,7 +4,7 @@
   var currentEmail = '';
 
   var promoEl = $('earlyPromoBanner');
-  if (promoEl && Date.now() > Date.parse('2026-12-20T21:59:59.999Z')) {
+  if (promoEl && Date.now() > Date.parse('2026-12-31T21:59:59.999Z')) {
     promoEl.hidden = true;
   }
 
