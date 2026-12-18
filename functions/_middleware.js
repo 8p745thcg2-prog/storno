@@ -26,6 +26,8 @@ export const INLINE_SCRIPT_HASHES = [
   "'sha256-vq9zRWlPLuQ1TVh+PQuklmLonH4S60916Lxb9qWiD3g='",
   "'sha256-Xm4QlYRPg5rzY+FnuaNhlOnZnwAlCXQy16IDkTPdMvU='",
   "'sha256-W0IQ7lZYjoNqRbu+veWNwK8DdJHWEM1MFLaCjf7bytA='",
+  "'sha256-34nzdBa0UXZyPKOnfneyoyvql1lOaWZb6YFs24kIzmQ='",
+  "'sha256-u4E30DtfHYn5sVyY/ImR+OwtNnpZST5E91QeFQU3rGE='",
 ];
 
 const SECURITY_HEADERS = {

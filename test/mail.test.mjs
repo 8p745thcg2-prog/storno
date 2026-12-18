@@ -21,7 +21,7 @@ assert.equal(calls[0].init.headers.Authorization, 'Bearer k');
 const m = newRequestMail({ origin: 'https://storno.lt', requestId: 'abc_DEF-123', summary: { number: 'STORNO-1', legalForm: 'UAB', employees: '1–5' }, priceEur: 250, deadlineAt: '2026-11-13T15:00:00Z' });
 assert.match(m.html, /https:\/\/storno\.lt\/partneris\.html\?u=abc_DEF-123/);
 assert.match(m.text, /250,00 €/);
-assert.match(m.text, /200,00 €/); // komisinio maksimumas 200 €
+assert.match(m.text, /125,00 €/); // komisinis 50 % nuo 250 €
 assert.match(m.subject, /STORNO-1/);
 
 assert.doesNotMatch(layout({ title: '<script>x</script>' }).html, /<script>/);
