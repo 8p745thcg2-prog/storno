@@ -1,6 +1,6 @@
 // Storno administratoriaus skydelis (info@storno.lt) – Bearer autentifikacija (be slapukų).
 // Apima: KPI suvestinę, užklausas/sutartis, buhalterių profilius/kainodarą/sutarčių tipus,
-// 50–200 € komisinius, mokėjimų būsenas ir 30 dienų grąžinimo atvejų valdymą.
+// komisinius, mokėjimų būsenas ir 30 dienų grąžinimo atvejų valdymą.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var TOKEN_KEY = 'storno_admin_token';
@@ -1007,7 +1007,7 @@
   }
   $('newPartner').addEventListener('click', function () { currentPart = null; loadPartners(); editPartner(null); });
 
-  // ---------- 3. Komisiniai (50–200 €), mėnesinė suvestinė, atrakinimo būsenos ir 30 d. grąžinimai ----------
+  // ---------- 3. Komisiniai (50 % skaičiuoklės sumos), mėnesinė suvestinė, atrakinimo būsenos ir 30 d. grąžinimai ----------
   var commRequestsCache = [];
 
   function commMonthForRequest(r) {

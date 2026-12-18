@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env, params }) {
   if (error) return error;
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(params.id || ''))) return notFound();
 
-  const r = await env.DB.prepare('SELECT * FROM requests WHERE id = ?').bind(params.id).first();
+  const r = await env.DB.prepare('SELECT r.*, (SELECT created_at FROM partners WHERE id = r.partner_id) AS partner_created_at FROM requests r WHERE r.id = ?').bind(params.id).first();
   if (!r) return notFound();
 
   let body;
@@ -45,7 +45,7 @@ export async function onRequestPost({ request, env, params }) {
 
   const summary = JSON.parse(r.summary || '{}');
   const origin = new URL(request.url).origin;
-  const comm = commissionEurForRequest(r.price_eur, r.commission_eur);
+  const comm = commissionEurForRequest(r.price_eur, r.commission_eur, r.partner_created_at);
   await sendMail(env, {
     to: await partnerRecipients(env, r.partner_id),
     idempotencyKey: `refund-res-${r.id}-${action}`,

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { PDFDocument } from 'pdf-lib';
 import { b64encode, sha256Hex, decryptBytes } from '../functions/_lib/crypto.js';
+import { commissionEurForRequest } from '../functions/_lib/partner.js';
 import { calculateCommissionEur, calculateEffectiveCommissionEur, getPartnerCommissionPromo, calculateQuote, defaultPricing, sanitizePricing } from '../functions/_lib/pricing.js';
 import { renderStandardContract, renderCustomOrderAppendix, buildTariffTableRows } from '../functions/_lib/contract-template.js';
 import { onRequestPost as register } from '../functions/api/partner/register.js';
@@ -40,6 +41,11 @@ assert.equal(calculateCommissionEur(20, LEGACY), 50);
 assert.equal(calculateCommissionEur(90, LEGACY), 90);
 assert.equal(calculateCommissionEur(250, LEGACY), 200);
 assert.equal(calculateCommissionEur(250, '2026-12-17T10:00:00.000Z'), 125);
+// Atsarginis skaičiavimas (kai komisinis užklausoje neišsaugotas) gerbia buhalterio registracijos datą
+assert.equal(commissionEurForRequest(250, null, LEGACY), 200);
+assert.equal(commissionEurForRequest(20, null, LEGACY), 50);
+assert.equal(commissionEurForRequest(250, null, '2026-12-20T10:00:00.000Z'), 125);
+assert.equal(commissionEurForRequest(250, 50, LEGACY), 50); // išsaugotas komisinis (pvz. akcijos) visada svarbesnis
 
 // 2. Skaičiuoklės kintamųjų kainodara pagal IV / MB ir PVM statusą
 const qIv = calculateQuote({ baseByForm: { iv_no_vat: 40, iv_vat: 65, mb_no_vat: 90, mb_vat: 120 } }, { legalForm: 'Individuali veikla', vat: 'Ne', invoices: 5, bank: 10, employees: 0 });

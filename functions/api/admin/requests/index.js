@@ -2,7 +2,7 @@ import { requireAdmin } from '../../../_lib/admin-auth.js';
 import { STATUS_LABELS, REFUND_LABELS, UNLOCKED, unlockStatusLabel, commissionEurForRequest } from '../../../_lib/partner.js';
 import { json } from '../../../_lib/http.js';
 
-// GET /api/admin/requests?status=&partner=&refund= – visų užklausų, sutarčių, komisinio (50–200 €) ir 30 d. grąžinimų sąrašas.
+// GET /api/admin/requests?status=&partner=&refund= – visų užklausų, sutarčių, komisinio (50 % skaičiuoklės sumos) ir 30 d. grąžinimų sąrašas.
 export async function onRequestGet({ request, env }) {
   const { error } = await requireAdmin(request, env);
   if (error) return error;
@@ -19,7 +19,7 @@ export async function onRequestGet({ request, env }) {
   const { results = [] } = await env.DB.prepare(
     `SELECT r.id, r.status, r.summary, r.price_eur, r.commission_eur, r.contract_mode,
             r.refund_status, r.refund_reason, r.refund_requested_at, r.refund_resolved_at, r.refund_deadline_at,
-            r.deadline_at, r.created_at, r.updated_at, r.partner_id, p.name AS partner_name,
+            r.deadline_at, r.created_at, r.updated_at, r.partner_id, p.name AS partner_name, p.created_at AS partner_created_at,
             c.signing_provider, c.client_signed_at, c.partner_signed_at,
             (SELECT status FROM payments pm WHERE pm.request_id = r.id ORDER BY pm.created_at DESC LIMIT 1) AS payment_status,
             (SELECT paid_at FROM payments pm WHERE pm.request_id = r.id AND pm.paid_at IS NOT NULL ORDER BY pm.paid_at DESC LIMIT 1) AS paid_at
@@ -39,7 +39,7 @@ export async function onRequestGet({ request, env }) {
       unlockStatusLabel: unlockStatusLabel(r.status),
       number: JSON.parse(r.summary || '{}').number || '',
       priceEur: r.price_eur,
-      commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur),
+      commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur, r.partner_created_at),
       contractMode: r.contract_mode || 'standard',
       signingProvider: r.signing_provider || null,
       clientSignedAt: r.client_signed_at || null,

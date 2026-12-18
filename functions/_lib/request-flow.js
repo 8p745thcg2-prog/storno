@@ -79,9 +79,9 @@ export async function finalizeClientSigned(env, { requestId, contractId, pdf, or
   ).bind(fileKey, box.wrappedKey, sha256, now.toISOString(), new Date(now.getTime() + 90 * 864e5).toISOString(), contractId).run();
   await audit(env, { actorType: signedBy === 'provider' ? 'provider' : 'client', action: 'contract_signed', objectType: 'request', objectId: requestId });
 
-  const r = await env.DB.prepare('SELECT partner_id, summary, price_eur, commission_eur FROM requests WHERE id = ?').bind(requestId).first();
+  const r = await env.DB.prepare('SELECT partner_id, summary, price_eur, commission_eur, (SELECT created_at FROM partners WHERE id = requests.partner_id) AS partner_created_at FROM requests WHERE id = ?').bind(requestId).first();
   const summary = JSON.parse((r && r.summary) || '{}');
-  const commissionEur = r && r.commission_eur != null ? r.commission_eur : calculateCommissionEur(r && r.price_eur);
+  const commissionEur = r && r.commission_eur != null ? r.commission_eur : calculateCommissionEur(r && r.price_eur, r && r.partner_created_at);
   const notify = (async () => {
     const sent = await sendMail(env, {
       to: await partnerRecipients(env, r.partner_id), idempotencyKey: `new-request-${requestId}`,

@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env, params }) {
   if (error) return error;
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(params.id || ''))) return notFound();
   const r = await env.DB.prepare(
-    `SELECT r.*, p.name AS partner_name,
+    `SELECT r.*, p.name AS partner_name, p.created_at AS partner_created_at,
             c.contract_mode AS c_mode, c.template_name, c.signing_provider, c.client_signed_at, c.partner_signed_at, c.delete_after, c.deleted_at
        FROM requests r LEFT JOIN partners p ON p.id = r.partner_id LEFT JOIN contracts c ON c.request_id = r.id
       WHERE r.id = ?`
@@ -33,7 +33,7 @@ export async function onRequestGet({ request, env, params }) {
     unlockStatusLabel: unlockStatusLabel(r.status),
     summary: JSON.parse(r.summary || '{}'),
     priceEur: r.price_eur,
-    commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur),
+    commissionEur: commissionEurForRequest(r.price_eur, r.commission_eur, r.partner_created_at),
     contractMode: r.contract_mode || r.c_mode || 'standard',
     refundStatus: r.refund_status || 'none',
     refundStatusLabel: REFUND_LABELS[r.refund_status || 'none'] || r.refund_status,

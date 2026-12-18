@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS requests (
   answers_enc         TEXT,                     -- klausimyno atsakymai (užšifruota)
   summary             TEXT NOT NULL DEFAULT '{}', -- tik tai, ką buhalteris mato iki apmokėjimo
   price_eur           REAL,                     -- kliento mėnesio paslaugų kaina (be PVM)
-  commission_eur      REAL,                     -- Storno vienkartinis komisinis: min(200, max(50, price_eur))
+  commission_eur      REAL,                     -- Storno vienkartinis komisinis: naujiems buhalteriams 50 % price_eur; užsiregistravusiems iki 2026-12-17 – min(200, max(50, price_eur))
   contract_mode       TEXT NOT NULL DEFAULT 'standard',
   refund_status       TEXT NOT NULL DEFAULT 'none' CHECK (refund_status IN ('none','requested','approved','rejected')),
   refund_reason       TEXT,

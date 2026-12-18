@@ -97,7 +97,7 @@ async function expire(env, origin, now) {
 async function remind(env, origin, now) {
   const until = new Date(now.getTime() + WINDOW_HOURS * 3600e3);
   const { results = [] } = await env.DB.prepare(
-    `SELECT id, partner_id, summary, price_eur, deadline_at FROM requests
+    `SELECT id, partner_id, summary, price_eur, commission_eur, deadline_at FROM requests
       WHERE status = 'laukia_apmokejimo' AND reminder_sent_at IS NULL
         AND deadline_at > ? AND deadline_at <= ? LIMIT 50`
   ).bind(now.toISOString(), until.toISOString()).all();
@@ -109,7 +109,7 @@ async function remind(env, origin, now) {
     if (!mark.meta || !mark.meta.changes) continue;
     const res = await sendMail(env, {
       to: await partnerRecipients(env, r.partner_id), idempotencyKey: `reminder-${r.id}`,
-      ...reminderMail({ origin, requestId: r.id, summary: parse(r.summary), priceEur: r.price_eur, deadlineAt: r.deadline_at }),
+      ...reminderMail({ origin, requestId: r.id, summary: parse(r.summary), priceEur: r.price_eur, commissionEur: r.commission_eur, deadlineAt: r.deadline_at }),
     });
     if (res.ok) sent++;
     await audit(env, { actorType: 'system', action: res.ok ? 'mail_reminder_ok' : `mail_reminder_fail:${res.error}`, objectType: 'request', objectId: r.id });

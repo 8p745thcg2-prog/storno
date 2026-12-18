@@ -1,6 +1,6 @@
 import { requirePartner, PROFILE_STATUS_LABELS } from '../../_lib/partner.js';
 import { validatePartner, normalizeLegalForms } from '../../_lib/partner-admin.js';
-import { sanitizePricing, STORNO_CALCULATOR_VARIABLES, getPartnerCommissionPromo } from '../../_lib/pricing.js';
+import { sanitizePricing, STORNO_CALCULATOR_VARIABLES, getPartnerCommissionPromo, isLegacyCommissionPartner } from '../../_lib/pricing.js';
 import { adminEmails } from '../../_lib/admin-auth.js';
 import { sendMail, profileSubmittedAdminMail } from '../../_lib/mail.js';
 import { avatarUrlFor, preserveAvatarMeta } from '../../_lib/avatar.js';
@@ -75,6 +75,7 @@ export async function onRequestGet({ request, env }) {
     reviewNote: p.review_note || null,
     createdAt: p.created_at,
     commissionPromo,
+    legacyCommission: isLegacyCommissionPartner(p.created_at),
     calculatorVariables: STORNO_CALCULATOR_VARIABLES,
   });
 }

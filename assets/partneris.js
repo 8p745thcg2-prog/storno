@@ -13,7 +13,16 @@
   function tsReset(form) { var w = form && form.querySelector('.cf-turnstile'); if (window.turnstile && w) try { window.turnstile.reset(w); } catch (e) {} }
   function msg(el, kind, text) { if (!el) return; el.className = 'msg ' + kind; el.textContent = text; }
   function eur(n) { return n == null ? '–' : Number(n).toFixed(2).replace('.', ',') + ' €'; }
-  function calcCommission(fee) { var n = Number(fee); if (!isFinite(n) || n <= 0) return 0; return Math.round(n * 0.5 * 100) / 100; }
+  function calcCommission(fee) {
+    var n = Number(fee);
+    // Buhalteriams, užsiregistravusiems iki 2026-12-17, taikoma ankstesnė taisyklė (1 mėn. kaina, 50–200 €).
+    if (profileData && profileData.legacyCommission) {
+      if (!isFinite(n) || n <= 0) return 50;
+      return Math.round(Math.min(200, Math.max(50, n)) * 100) / 100;
+    }
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.round(n * 0.5 * 100) / 100;
+  }
   function when(iso) { return iso ? new Date(iso).toLocaleString('lt-LT', { dateStyle: 'short', timeStyle: 'short' }) : '–'; }
   function badgeClass(s) { return s === 'laukia_apmokejimo' ? 'wait' : (s === 'apmoketa' || s === 'pasirasyta') ? 'open' : s === 'grazinta' ? 'red' : 'off'; }
   function el(tag, attrs, text) {
@@ -304,7 +313,7 @@
     if (btn) btn.addEventListener('click', function () { switchTab(t); });
   });
 
-  // ---------- 1. Užklausos, komisiniai (50–200 €) ir 30 d. grąžinimas ----------
+  // ---------- 1. Užklausos, komisiniai (50 % skaičiuoklės sumos) ir 30 d. grąžinimas ----------
   function loadList() {
     api('/api/partner/requests').then(function (d) {
       if (d._status === 401) { setToken(''); return showLogin(); }
@@ -1305,7 +1314,7 @@
       }
       var floorFee = Math.max(s.fee, pr.minimum || 0);
       var minComm = calcCommission(floorFee);
-      var commText = 'Komisinis: nuo ' + eur(minComm) + ' (50 %)';
+      var commText = 'Komisinis: nuo ' + eur(minComm) + (profileData && profileData.legacyCommission ? ' (iki 200 €)' : ' (50 %)');
       return '<div class="pricing-preview-item"><span>' + s.label + '</span><strong>nuo ' + eur(floorFee) + ' / mėn.</strong><small>' + commText + '</small></div>';
     }).join('');
   }

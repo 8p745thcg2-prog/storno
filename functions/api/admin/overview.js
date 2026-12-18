@@ -2,7 +2,7 @@ import { requireAdmin } from '../../_lib/admin-auth.js';
 import { calculateCommissionEur } from '../../_lib/pricing.js';
 import { json } from '../../_lib/http.js';
 
-// GET /api/admin/overview – Storno platformos suvestinė (profilių tvirtinimas, užrakintos/atrakintos sutartys, 50–200 € komisiniai, 30 d. grąžinimai).
+// GET /api/admin/overview – Storno platformos suvestinė (profilių tvirtinimas, užrakintos/atrakintos sutartys, komisiniai, 30 d. grąžinimai).
 export async function onRequestGet({ request, env }) {
   const { error } = await requireAdmin(request, env);
   if (error) return error;
@@ -19,6 +19,7 @@ export async function onRequestGet({ request, env }) {
 
   const { results: reqs = [] } = await env.DB.prepare(
     `SELECT r.status, r.price_eur, r.commission_eur, r.refund_status, r.created_at, r.updated_at, r.refund_resolved_at,
+            (SELECT created_at FROM partners WHERE id = r.partner_id) AS partner_created_at,
             (SELECT pm.paid_at FROM payments pm WHERE pm.request_id = r.id AND pm.paid_at IS NOT NULL ORDER BY pm.paid_at DESC LIMIT 1) AS paid_at
        FROM requests r`
   ).all();
@@ -46,7 +47,7 @@ export async function onRequestGet({ request, env }) {
   };
 
   for (const r of reqs) {
-    const comm = r.commission_eur != null ? Number(r.commission_eur) : calculateCommissionEur(r.price_eur);
+    const comm = r.commission_eur != null ? Number(r.commission_eur) : calculateCommissionEur(r.price_eur, r.partner_created_at);
     if (r.status === 'laukia_apmokejimo') {
       waitingCount++;
       waitingCommissionEur += comm;
