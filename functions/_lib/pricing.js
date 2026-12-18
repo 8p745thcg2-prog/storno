@@ -15,10 +15,10 @@ const LEGACY_COMMISSION_MIN_EUR = 50;
 const LEGACY_COMMISSION_MAX_EUR = 200;
 export const REFUND_WINDOW_DAYS = 30;
 
-// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-20 23:59:59 (Europe/Vilnius, UTC+2)
+// Ankstyvųjų buhalterių pasiūlymas: prisijungusiems iki 2026-12-31 23:59:59 (Europe/Vilnius, UTC+2)
 // ir nurodytiems partneriams taikomas ne didesnis kaip 50 € komisinis už sutartis iki 2027-01-31 23:59:59 (Europe/Vilnius, UTC+2).
 export const EARLY_PROMO_COMMISSION_EUR = 50;
-export const EARLY_PROMO_JOIN_UNTIL_ISO = '2026-12-20T21:59:59.999Z';
+export const EARLY_PROMO_JOIN_UNTIL_ISO = '2026-12-31T21:59:59.999Z';
 export const EARLY_PROMO_VALID_UNTIL_ISO = '2027-01-31T21:59:59.999Z';
 export const EARLY_PROMO_EXPLICIT_EMAILS = [
   'apskaita.spektras@gmail.com',
@@ -60,7 +60,7 @@ export function getPartnerCommissionPromo({ partnerCreatedAt = null, partnerEmai
     active,
     eligible,
     fixedEur: EARLY_PROMO_COMMISSION_EUR,
-    joinUntil: '2026-12-20',
+    joinUntil: '2026-12-31',
     validUntil: '2027-01-31',
     label: 'Komisinis už pasirašytą sutartį – ne daugiau kaip 50 € iki sausio 31 d.',
   };

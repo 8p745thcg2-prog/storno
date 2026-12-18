@@ -1,10 +1,10 @@
-// Buhalterių prisijungimas ir registracija vienkartiniu 6 skaitmenų kodu per Resend (be slapukų – Bearer žetonas).
+// Buhalterų prisijungimas ir registracija vienkartiniu 6 skaitmenų kodu per Resend (be slapukų – Bearer žetonas).
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var currentEmail = '';
 
   var promoEl = $('earlyPromoBanner');
-  if (promoEl && Date.now() > Date.parse('2026-12-20T21:59:59.999Z')) {
+  if (promoEl && Date.now() > Date.parse('2026-12-31T21:59:59.999Z')) {
     promoEl.hidden = true;
   }
 
