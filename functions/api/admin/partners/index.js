@@ -3,7 +3,7 @@ import { PROFILE_STATUS_LABELS } from '../../../_lib/partner.js';
 import { randomId } from '../../../_lib/crypto.js';
 import { json, readJson, audit } from '../../../_lib/http.js';
 import { validatePartner, syncUsers, normalizeLegalForms } from '../../../_lib/partner-admin.js';
-import { sanitizePricing, getPartnerCommissionPromo } from '../../../_lib/pricing.js';
+import { sanitizePricing, getPartnerCommissionPromo, isLegacyCommissionPartner } from '../../../_lib/pricing.js';
 import { avatarUrlFor } from '../../../_lib/avatar.js';
 import { failsLastDay } from '../../../_lib/auth.js';
 
@@ -233,6 +233,7 @@ export async function onRequestGet({ request, env }) {
         reviewNote: p.review_note || null,
         createdAt: p.created_at || null,
         commissionPromo,
+        legacyCommission: isLegacyCommissionPartner(p.created_at),
         lastLoginAt,
         lastActivityAt,
         lastActivityLabel,

@@ -409,7 +409,10 @@
         var subParts = [];
         if (primaryEmail && primaryEmail !== displayName) subParts.push(primaryEmail);
         subParts.push(p.contractMode === 'custom_pdf' ? 'Savo PDF' : 'Standartinė');
-        if (p.commissionPromo && p.commissionPromo.active) subParts.push('50 € komisinis iki 01-31');
+        subParts.push(p.legacyCommission ? 'Komisinis: 50–200 € (senas)' : 'Komisinis: 50 %');
+        if (p.commissionPromo && p.commissionPromo.active) {
+          subParts.push(p.legacyCommission ? 'akcija 50 € iki 01-31' : 'akcija maks. 50 € iki 01-31');
+        }
         tdName.appendChild(el('span', { class: 'admin-submeta' }, subParts.join(' · ')));
         tr.appendChild(tdName);
 
@@ -836,6 +839,7 @@
 
       var actDl = el('dl', { class: 'kv-list' });
       row(actDl, 'Užsiregistravo', when(p.createdAt));
+      row(actDl, 'Komisinio sąlygos', (p.legacyCommission ? 'Senas modelis: 1 mėn. kaina (50–200 €)' : 'Naujas modelis: 50 % skaičiuoklės sumos') + (p.commissionPromo && p.commissionPromo.active ? ' · akcija iki 2027-01-31 (maks. 50 €)' : ''));
       row(actDl, 'Paskutinis prisijungimas', p.lastLoginAt ? when(p.lastLoginAt) : 'Dar nesijungė');
       row(actDl, 'Paskutinis veiksmas', p.lastActivityAt ? (p.lastActivityLabel + ' (' + when(p.lastActivityAt) + ')') : '–');
       actCard.appendChild(actDl);
