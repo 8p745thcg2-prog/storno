@@ -117,6 +117,7 @@ export async function onRequestDelete({ request, env, params }) {
     env.DB.prepare('UPDATE reviews SET partner_id = NULL WHERE partner_id = ?').bind(id),
     env.DB.prepare('UPDATE review_invites SET partner_id = NULL WHERE partner_id = ?').bind(id),
     env.DB.prepare('DELETE FROM invoices WHERE partner_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM commission_invoices WHERE partner_id = ?').bind(id),
     env.DB.prepare('DELETE FROM partner_users WHERE partner_id = ?').bind(id),
     env.DB.prepare('DELETE FROM partners WHERE id = ?').bind(id),
   ];

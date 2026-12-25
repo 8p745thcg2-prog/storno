@@ -88,6 +88,7 @@
       <button id="tab-req" class="tab-btn active" type="button">Užklausos ir sutartys</button>
       <button id="tab-part" class="tab-btn" type="button">Buhalterių profilių tvirtinimas</button>
       <button id="tab-comm" class="tab-btn" type="button">Komisiniai, atrakinimas ir grąžinimai</button>
+      <button id="tab-inv" class="tab-btn" type="button">Sąskaitos faktūros</button>
       <button id="tab-rev" class="tab-btn" type="button">Atsiliepimai</button>
       <button id="tab-clicks" class="tab-btn" type="button">Laiškų paspaudimai</button>
     </div>
@@ -159,6 +160,17 @@
         <table class="data-table">
           <thead><tr><th>Sutarties Nr.</th><th>Data</th><th>Buhalteris</th><th>Kliento kaina / mėn.</th><th>Komisinis</th><th>Atrakinimo / mokėjimo būsena</th><th>30 d. garantija / būsena</th><th>Veiksmas</th></tr></thead>
           <tbody id="commRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pane-inv" hidden>
+      <div class="msg" id="invMsg" style="margin-bottom:14px"></div>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 12px">Sąskaitos faktūros už Storno komisinį išrašomos ir siunčiamos buhalteriui automatiškai, kai tik apmokamas komisinis. Čia jas galite atsisiųsti PDF formatu.</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Nr.</th><th>Data</th><th>Buhalteris</th><th>Suma</th><th>Laiškas</th><th>Veiksmas</th></tr></thead>
+          <tbody id="invRows"></tbody>
         </table>
       </div>
     </div>

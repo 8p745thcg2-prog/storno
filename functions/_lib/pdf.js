@@ -71,6 +71,7 @@ export class PdfDoc {
     this.footer = footer;
     this.pages = [];
     this.attachments = [];
+    this.images = [];
     this.newPage();
   }
 
@@ -85,8 +86,18 @@ export class PdfDoc {
     this.attachments.push({ filename: safeName, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), description });
   }
 
+  // Įdeda JPEG paveikslėlį (DCTDecode) dabartiniame puslapyje; x,y – apatinis kairysis kampas.
+  image(jpegBytes, { w, h, x, y, width }) {
+    const key = `Im${this.images.length + 1}`;
+    this.images.push({ key, bytes: jpegBytes, w, h });
+    const pw = width, ph = (width * h) / w;
+    this.page.images.add(key);
+    this.page.ops.push(`q ${pw.toFixed(2)} 0 0 ${ph.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /${key} Do Q`);
+    return ph;
+  }
+
   newPage() {
-    this.page = { ops: [] };
+    this.page = { ops: [], images: new Set() };
     this.pages.push(this.page);
     this.y = A4.h - this.margin;
   }
@@ -270,12 +281,19 @@ export class PdfDoc {
     }
     const fontRes = Object.entries(fontIds).map(([k, id]) => `/${k} ${id} 0 R`).join(' ');
 
+    const imageIds = {};
+    for (const im of this.images) {
+      imageIds[im.key] = add({
+        dict: `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>`,
+        stream: im.bytes,
+      });
+    }
     const pageIds = [];
     for (const p of this.pages) {
       const content = await deflate(enc.encode(p.ops.join('\n')));
       const cId = add({ dict: `<< /Length ${content.length} /Filter /FlateDecode >>`, stream: content });
       pageIds.push(
-        add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << ${fontRes} >> >> /Contents ${cId} 0 R >>`)
+        add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << ${fontRes} >>${p.images.size ? ` /XObject << ${[...p.images].map((k) => `/${k} ${imageIds[k]} 0 R`).join(' ')} >>` : ''} >> /Contents ${cId} 0 R >>`)
       );
     }
 

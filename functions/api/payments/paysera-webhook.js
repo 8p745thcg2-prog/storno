@@ -10,6 +10,7 @@ import {
   latePaymentPartnerMail,
   paymentMismatchAdminMail,
 } from '../../_lib/mail.js';
+import { issueInvoiceForPayment } from '../../_lib/invoice.js';
 import { refundDeadlineIso } from '../../_lib/pricing.js';
 
 const DEFAULT_ADMIN = 'info@storno.lt';
@@ -115,6 +116,9 @@ export async function onRequestPost({ request, env }) {
         ...paymentPaidMail({ origin, requestId: pay.request_id, summary }),
       });
       await audit(env, { actorType: 'system', action: sent.ok ? 'mail_payment_paid_ok' : `mail_payment_paid_fail:${sent.error}`, objectType: 'request', objectId: pay.request_id });
+
+      // Automatinė sąskaita faktūra už komisinį (PDF su logotipu; siunčiama buhalteriui ir saugoma admin paskyroje).
+      await issueInvoiceForPayment(env, { requestId: pay.request_id, paymentId: pay.id, amountCents: pay.amount_cents, paidAt: now, origin });
 
       // Informuojame klientą, kad pasirinktas buhalteris priėmė užsakymą, ir pateikiame buhalterio kontaktus.
       let client = {};

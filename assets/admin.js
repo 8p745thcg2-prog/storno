@@ -185,19 +185,21 @@
 
   // ---------- Skirtukai ----------
   function tab(which) {
-    ['req', 'part', 'comm', 'rev', 'clicks'].forEach(function (k) {
+    ['req', 'part', 'comm', 'inv', 'rev', 'clicks'].forEach(function (k) {
       $('tab-' + k).classList.toggle('active', k === which);
       $('pane-' + k).hidden = k !== which;
     });
     if (which === 'req') loadRequests();
     if (which === 'part') loadPartners();
     if (which === 'comm') loadCommissions();
+    if (which === 'inv') loadInvoices();
     if (which === 'rev') loadReviews();
     if (which === 'clicks') loadClicks();
   }
   $('tab-req').addEventListener('click', function () { tab('req'); });
   $('tab-part').addEventListener('click', function () { tab('part'); });
   $('tab-comm').addEventListener('click', function () { tab('comm'); });
+  $('tab-inv').addEventListener('click', function () { tab('inv'); });
   $('tab-rev').addEventListener('click', function () { tab('rev'); });
   $('tab-clicks').addEventListener('click', function () { tab('clicks'); });
 
@@ -1146,6 +1148,45 @@
   }
 
   // ---------- 5. El. laiškų nuorodos paspaudimai ----------
+  // ---------- Sąskaitos faktūros ----------
+  function downloadInvoice(inv) {
+    var tok = getToken();
+    fetch('/api/admin/invoices/' + encodeURIComponent(inv.id), { headers: { Authorization: 'Bearer ' + tok } }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = el('a', { href: url, download: inv.number + '.pdf' });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function () { $('invMsg').textContent = 'Nepavyko atsisiųsti sąskaitos.'; });
+  }
+  function loadInvoices() {
+    api('/api/admin/invoices').then(function (d) {
+      if (d._status === 401) { setToken(''); return init(); }
+      if (d._status !== 200) return;
+      var tb = $('invRows'); tb.textContent = '';
+      var rows = d.invoices || [];
+      if (!rows.length) {
+        var tr0 = el('tr'); tr0.appendChild(el('td', { colspan: '6' }, 'Sąskaitų kol kas nėra.')); tb.appendChild(tr0);
+        return;
+      }
+      rows.forEach(function (i) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, i.number));
+        tr.appendChild(el('td', null, when(i.issuedAt)));
+        tr.appendChild(el('td', null, i.partnerName || '–'));
+        tr.appendChild(el('td', null, Number(i.amountEur).toFixed(2).replace('.', ',') + ' €'));
+        tr.appendChild(el('td', null, i.emailStatus === 'sent' ? 'Išsiųsta' : (i.emailStatus || '–')));
+        var td = el('td');
+        var b = el('button', { class: 'btn light sm', type: 'button' }, 'Atsisiųsti PDF');
+        b.addEventListener('click', function () { downloadInvoice(i); });
+        td.appendChild(b); tr.appendChild(td);
+        tb.appendChild(tr);
+      });
+    });
+  }
+
   function loadClicks() {
     api('/api/admin/clicks').then(function (d) {
       if (d._status === 401) { setToken(''); return init(); }
