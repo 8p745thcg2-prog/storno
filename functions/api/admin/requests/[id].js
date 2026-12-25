@@ -100,7 +100,8 @@ export async function onRequestDelete({ request, env, params }) {
   const contractRow = await env.DB.prepare('SELECT id, file_key FROM contracts WHERE request_id = ?').bind(id).first();
   // Sąskaitos faktūros yra apskaitos dokumentai: produkcinėje aplinkoje jų trinti negalima.
   const invoiceRow = await env.DB.prepare('SELECT id, file_key FROM commission_invoices WHERE request_id = ?').bind(id).first();
-  if (invoiceRow && isProduction(env)) {
+  const creditRow = await env.DB.prepare('SELECT id, file_key FROM commission_credit_notes WHERE request_id = ?').bind(id).first().catch(() => null);
+  if ((invoiceRow || creditRow) && isProduction(env)) {
     return json({ error: 'Užklausa turi išrašytą sąskaitą faktūrą – apskaitos dokumentų trinti negalima.' }, 409);
   }
 
@@ -108,6 +109,7 @@ export async function onRequestDelete({ request, env, params }) {
     env.DB.prepare('DELETE FROM download_tokens WHERE contract_id IN (SELECT id FROM contracts WHERE request_id = ?)').bind(id),
     env.DB.prepare('DELETE FROM reviews WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM review_invites WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM commission_credit_notes WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM commission_invoices WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM payments WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM contracts WHERE request_id = ?').bind(id),
@@ -118,6 +120,7 @@ export async function onRequestDelete({ request, env, params }) {
     await env.CONTRACTS.delete(contractRow.file_key).catch(() => {});
   }
 
+  if (env.CONTRACTS && creditRow) await env.CONTRACTS.delete(creditRow.file_key).catch(() => {});
   if (env.CONTRACTS && invoiceRow) await env.CONTRACTS.delete(invoiceRow.file_key).catch(() => {});
 
   let num = '';

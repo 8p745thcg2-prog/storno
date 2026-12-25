@@ -266,6 +266,20 @@ export function invoiceMail({ number, amountEur, orderNumber }) {
   };
 }
 
+// Buhalteriui: automatinė kreditinė PVM sąskaita faktūra patvirtinus 30 d. komisinio grąžinimą.
+export function creditNoteMail({ number, refNumber, amountEur, orderNumber }) {
+  return {
+    subject: `Storno kreditinė PVM sąskaita faktūra ${number}`,
+    ...layout({
+      title: `Kreditinė PVM sąskaita faktūra ${number}`,
+      lines: [
+        `Patvirtinus komisinio grąžinimą už užsakymą ${orderNumber}, išrašyta kreditinė PVM sąskaita faktūra ${number} (${formatEur(amountEur)}), koreguojanti sąskaitą Nr. ${refNumber}.`,
+        'Kreditinė PVM sąskaita faktūra pridėta PDF priede.',
+      ],
+    }),
+  };
+}
+
 // Klientui: pasirinktas buhalteris priėmė užsakymą ir netrukus susisieks tiesiogiai (be jokios info apie komisinį).
 export function partnerAcceptedClientMail({ partnerName, number, partnerEmail, partnerPhone }) {
   const contactParts = [
