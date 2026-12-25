@@ -1,6 +1,6 @@
 // Automatinės sąskaitos faktūros už Storno komisinį: PDF su logotipu ir pardavėjo (individualios veiklos) rekvizitais,
 // saugomos šifruotos R2 ir pasiekiamos administratoriaus paskyroje, siunčiamos buhalteriui el. paštu.
-// Pardavėjo rekvizitai numatyti kode; galima perrašyti kintamaisiais SELLER_ADDRESS, SELLER_IBAN, SELLER_BANK, SELLER_VAT_NOTE.
+// Pardavėjo rekvizitai numatyti kode; galima perrašyti kintamaisiais SELLER_ADDRESS, SELLER_IBAN, SELLER_BANK, SELLER_VAT_CODE, SELLER_VAT_NOTE.
 import { PdfDoc } from './pdf.js';
 import { LOGO_JPEG_B64, LOGO_SIZE } from './logo-data.js';
 import { encryptBytes } from './crypto.js';
@@ -10,6 +10,7 @@ import { audit } from './http.js';
 const SELLER = {
   name: 'Viktorija Andrulytė',
   code: 'IV pažymos Nr. 1455349',
+  vat: 'LT100020936414',
   email: 'info@storno.lt',
   phone: '+370 630 56950',
   address: 'Ežero g. 65-29, Šiauliai',
@@ -44,17 +45,17 @@ export async function nextInvoiceNumber(env, now = new Date()) {
 }
 
 export async function buildInvoicePdf(env, { number, issuedAt, buyer, description, amountEur, paidAt }) {
-  const doc = new PdfDoc({ title: `Sąskaita faktūra ${number}`, footer: '' });
+  const doc = new PdfDoc({ title: `PVM sąskaita faktūra ${number}`, footer: '' });
   const SIZE = 10.5; // vienodas teksto dydis visame dokumente (pavadinimas – 12 pt)
   const logoW = 100;
   const logoH = (logoW * LOGO_SIZE.h) / LOGO_SIZE.w;
   doc.image(b64ToBytes(LOGO_JPEG_B64), { ...LOGO_SIZE, x: doc.margin, y: doc.y - logoH, width: logoW });
   doc.space(logoH + 22);
-  doc.paragraph('SĄSKAITA FAKTŪRA', { bold: true, size: 12, align: 'center', spaceAfter: 4 });
+  doc.paragraph('PVM SĄSKAITA FAKTŪRA', { bold: true, size: 12, align: 'center', spaceAfter: 4 });
   doc.paragraph(`Nr. ${number}`, { bold: true, size: SIZE, align: 'center', spaceAfter: 2 });
   doc.paragraph(`Išrašymo data: ${vilniusDate(new Date(issuedAt))}`, { size: SIZE, align: 'center', spaceAfter: 24 });
 
-  const seller = [SELLER.name, SELLER.code, env.SELLER_ADDRESS || SELLER.address, `El. paštas: ${SELLER.email}`, `Tel. ${SELLER.phone}`,
+  const seller = [SELLER.name, SELLER.code, `PVM mokėtojo kodas: ${env.SELLER_VAT_CODE || SELLER.vat}`, env.SELLER_ADDRESS || SELLER.address, `El. paštas: ${SELLER.email}`, `Tel. ${SELLER.phone}`,
     `Bankas: ${env.SELLER_BANK || SELLER.bank}`, `Sąskaita: ${env.SELLER_IBAN || SELLER.iban}`];
   const buy = [buyer.name, buyer.company_code ? `Įm. kodas / IV pažyma: ${buyer.company_code}` : null,
     buyer.vat_code ? `PVM kodas: ${buyer.vat_code}` : null, buyer.address].filter(Boolean);
@@ -70,7 +71,7 @@ export async function buildInvoicePdf(env, { number, issuedAt, buyer, descriptio
   ], { size: SIZE, split: 0.78, padY: 6 });
   doc.space(14);
   const note = { size: SIZE, align: 'left', spaceAfter: 6 };
-  if (env.SELLER_VAT_NOTE) doc.paragraph(env.SELLER_VAT_NOTE, note);
+  doc.paragraph(env.SELLER_VAT_NOTE || 'PVM neskaičiuojamas, taikoma smulkiojo verslo schema.', note);
   doc.paragraph(`Sąskaita apmokėta per Paysera ${vilniusDate(new Date(paidAt))}. Mokėti nereikia.`, note);
   return doc.save();
 }
