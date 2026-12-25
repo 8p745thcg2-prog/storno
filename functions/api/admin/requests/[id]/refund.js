@@ -1,6 +1,7 @@
 import { requireAdmin } from '../../../../_lib/admin-auth.js';
 import { commissionEurForRequest } from '../../../../_lib/partner.js';
 import { sendMail, partnerRecipients, refundResolvedPartnerMail } from '../../../../_lib/mail.js';
+import { issueCreditNoteForRefund } from '../../../../_lib/invoice.js';
 import { json, notFound, readJson, audit } from '../../../../_lib/http.js';
 
 // POST /api/admin/requests/:id/refund { action: 'approve' | 'reject', reason? } – 30 d. komisinio grąžinimo valdymas.
@@ -19,6 +20,7 @@ export async function onRequestPost({ request, env, params }) {
   const note = String((body && body.reason) || r.refund_reason || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500);
   const nowIso = new Date().toISOString();
 
+  let creditNote = null;
   if (action === 'approve') {
     await env.DB.batch([
       env.DB.prepare(
@@ -28,6 +30,7 @@ export async function onRequestPost({ request, env, params }) {
         "UPDATE payments SET status = 'grazinta', refund_reason = ? WHERE request_id = ? AND status = 'apmoketa'"
       ).bind(note || '30 d. grąžinimas', r.id),
     ]);
+    creditNote = await issueCreditNoteForRefund(env, { requestId: r.id, reason: note || '30 d. komisinio grąžinimas' });
   } else {
     await env.DB.prepare(
       "UPDATE requests SET refund_status = 'rejected', refund_reason = ?, refund_resolved_at = ?, updated_at = ? WHERE id = ?"
@@ -59,5 +62,10 @@ export async function onRequestPost({ request, env, params }) {
     }),
   }).catch(() => {});
 
-  return json({ ok: true, status: action === 'approve' ? 'grazinta' : r.status, refundStatus: action === 'approve' ? 'approved' : 'rejected' });
+  return json({
+    ok: true,
+    status: action === 'approve' ? 'grazinta' : r.status,
+    refundStatus: action === 'approve' ? 'approved' : 'rejected',
+    creditNoteNumber: creditNote && creditNote.ok ? creditNote.number : null,
+  });
 }

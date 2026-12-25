@@ -42,3 +42,21 @@ assert.equal(mails.length, 1);
 assert.equal((await listInv({ env, request: new Request('https://storno.lt/api/admin/invoices') })).status, 401);
 assert.equal((await getInv({ env, params: { id: res.id }, request: new Request('https://storno.lt/api/admin/invoices/x') })).status, 401);
 console.log('invoice: OK');
+
+// Kreditinė PVM sąskaita faktūra patvirtinus grąžinimą
+import { issueCreditNoteForRefund } from '../functions/_lib/invoice.js';
+const cr = await issueCreditNoteForRefund(env, { requestId: 'r1', reason: 'Klientas pasitraukė per 30 d.' });
+assert.equal(cr.ok, true);
+assert.match(cr.number, /^KR\d{2}-001$/);
+assert.equal(mails.length, 2);
+assert.equal(mails[1].attachments[0].filename, `${cr.number}.pdf`);
+assert.equal(atob(mails[1].attachments[0].content).slice(0, 5), '%PDF-');
+assert.equal(sqlite.prepare('SELECT amount_cents c FROM commission_credit_notes').get().c, -5000);
+assert.equal(sqlite.prepare('SELECT email_status s FROM commission_credit_notes').get().s, 'sent');
+
+// Pakartotinis kvietimas nedubliuoja kreditinės
+const crAgain = await issueCreditNoteForRefund(env, { requestId: 'r1', reason: 'test' });
+assert.equal(crAgain.existing, true);
+assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM commission_credit_notes').get().n, 1);
+assert.equal(mails.length, 2);
+console.log('credit_note: OK');
