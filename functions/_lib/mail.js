@@ -35,7 +35,7 @@ export function layout({ title, lines = [], button = null, footer = '' }) {
 }
 
 // Grąžina { ok, id } arba { ok:false, error }. Klaidos neišmetamos – kviečiantysis sprendžia, ką daryti.
-export async function sendMail(env, { to, subject, html, text, idempotencyKey }) {
+export async function sendMail(env, { to, subject, html, text, idempotencyKey, attachments }) {
   const list = (Array.isArray(to) ? to : [to]).map((x) => String(x || '').trim()).filter(Boolean);
   if (!list.length) return { ok: false, error: 'no_recipients' };
   if (!env.RESEND_API_KEY) return { ok: false, error: 'not_configured' };
@@ -46,7 +46,7 @@ export async function sendMail(env, { to, subject, html, text, idempotencyKey })
     if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
     const r = await fetch(ENDPOINT, {
       method: 'POST', signal: ctrl.signal, headers,
-      body: JSON.stringify({ from: env.MAIL_FROM || FROM, to: list, reply_to: REPLY_TO, subject, html, text }),
+      body: JSON.stringify({ from: env.MAIL_FROM || FROM, to: list, reply_to: REPLY_TO, subject, html, text, ...(attachments && attachments.length ? { attachments } : {}) }),
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -248,6 +248,20 @@ export function paymentPaidMail({ origin, requestId, summary }) {
         'Taip pat įsigaliojo 30 dienų komisinio grąžinimo garantija, jei klientas pasitrauktų per pirmąsias 30 dienų.',
       ],
       button: { label: 'Atidaryti užklausą', url: `${origin}/partneris.html?u=${encodeURIComponent(requestId)}` },
+    }),
+  };
+}
+
+// Buhalteriui: automatinė sąskaita faktūra už apmokėtą komisinį (PDF pridedamas kaip priedas).
+export function invoiceMail({ number, amountEur, orderNumber }) {
+  return {
+    subject: `Storno sąskaita faktūra ${number}`,
+    ...layout({
+      title: `Sąskaita faktūra ${number}`,
+      lines: [
+        `Dėkojame už apmokėtą Storno komisinį (${formatEur(amountEur)}) už užsakymą ${orderNumber}.`,
+        'Sąskaita faktūra pridėta PDF priede. Sąskaita jau apmokėta – papildomai mokėti nereikia.',
+      ],
     }),
   };
 }

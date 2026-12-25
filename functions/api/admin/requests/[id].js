@@ -1,7 +1,7 @@
 import { requireAdmin } from '../../../_lib/admin-auth.js';
 import { STATUS_LABELS, REFUND_LABELS, UNLOCKED, unlockStatusLabel, commissionEurForRequest } from '../../../_lib/partner.js';
 import { decryptField } from '../../../_lib/crypto.js';
-import { json, notFound, audit } from '../../../_lib/http.js';
+import { json, notFound, audit, isProduction } from '../../../_lib/http.js';
 
 // GET /api/admin/requests/:id – visa informacija, įskaitant kliento duomenis, komisinį, atrakinimo būseną, sutarties tipą ir 30 d. grąžinimą.
 export async function onRequestGet({ request, env, params }) {
@@ -98,11 +98,17 @@ export async function onRequestDelete({ request, env, params }) {
   }
 
   const contractRow = await env.DB.prepare('SELECT id, file_key FROM contracts WHERE request_id = ?').bind(id).first();
+  // Sąskaitos faktūros yra apskaitos dokumentai: produkcinėje aplinkoje jų trinti negalima.
+  const invoiceRow = await env.DB.prepare('SELECT id, file_key FROM commission_invoices WHERE request_id = ?').bind(id).first();
+  if (invoiceRow && isProduction(env)) {
+    return json({ error: 'Užklausa turi išrašytą sąskaitą faktūrą – apskaitos dokumentų trinti negalima.' }, 409);
+  }
 
   await env.DB.batch([
     env.DB.prepare('DELETE FROM download_tokens WHERE contract_id IN (SELECT id FROM contracts WHERE request_id = ?)').bind(id),
     env.DB.prepare('DELETE FROM reviews WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM review_invites WHERE request_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM commission_invoices WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM payments WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM contracts WHERE request_id = ?').bind(id),
     env.DB.prepare('DELETE FROM requests WHERE id = ?').bind(id),
@@ -111,6 +117,8 @@ export async function onRequestDelete({ request, env, params }) {
   if (env.CONTRACTS && contractRow && contractRow.file_key) {
     await env.CONTRACTS.delete(contractRow.file_key).catch(() => {});
   }
+
+  if (env.CONTRACTS && invoiceRow) await env.CONTRACTS.delete(invoiceRow.file_key).catch(() => {});
 
   let num = '';
   try { num = JSON.parse(existing.summary || '{}').number || ''; } catch { num = ''; }
