@@ -8,7 +8,7 @@ import { sendMail, partnerRecipients, invoiceMail, formatEur } from './mail.js';
 import { audit } from './http.js';
 
 const SELLER = {
-  name: 'Viktorija Andrulytė (Individuali veikla)',
+  name: 'Viktorija Andrulytė',
   code: 'IV pažymos Nr. 1455349',
   email: 'info@storno.lt',
   phone: '+370 630 56950',
@@ -70,7 +70,7 @@ export async function buildInvoicePdf(env, { number, issuedAt, buyer, descriptio
   ], { size: SIZE, split: 0.78, padY: 6 });
   doc.space(14);
   const note = { size: SIZE, align: 'left', spaceAfter: 6 };
-  doc.paragraph(env.SELLER_VAT_NOTE || 'PVM neskaičiuojamas (pardavėjas nėra PVM mokėtojas).', note);
+  if (env.SELLER_VAT_NOTE) doc.paragraph(env.SELLER_VAT_NOTE, note);
   doc.paragraph(`Sąskaita apmokėta per Paysera ${vilniusDate(new Date(paidAt))}. Mokėti nereikia.`, note);
   return doc.save();
 }
