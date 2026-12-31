@@ -60,6 +60,15 @@
     if (pMsg) msg(pMsg, 'warn', 'Pakeitėte rekvizitus – paspauskite „Atnaujinti sutarties PDF“, kad pamatytumėte atnaujintą dokumentą.');
   }
 
+  function isMobilePdfViewerLimited() {
+    if (typeof navigator === 'undefined') return false;
+    var ua = navigator.userAgent || '';
+    var isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var isNarrowTouch = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches;
+    return isIOS || isAndroid || isNarrowTouch;
+  }
+
   function loadPdfPreview() {
     if (!data || !data.providerName) return;
     validateClientFields();
@@ -110,16 +119,34 @@
         dlLink.href = previewBlobUrl;
         dlLink.download = 'Storno_sutarties_projektas.pdf';
         dlLink.textContent = 'Atsisiųsti PDF';
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn light sm pdf-preview-close';
+        closeBtn.setAttribute('aria-label', 'Uždaryti peržiūrą');
+        closeBtn.textContent = '× Uždaryti peržiūrą';
+        closeBtn.addEventListener('click', function () {
+          box.classList.remove('show');
+          box.textContent = '';
+          msg(pMsg, '', '');
+          btn.textContent = 'Peržiūrėti pilną sutartį (PDF)';
+        });
         bar.appendChild(openLink);
         bar.appendChild(dlLink);
-
-        var frame = document.createElement('iframe');
-        frame.className = 'pdf-preview-frame';
-        frame.title = 'Pilna sutarties peržiūra (PDF)';
-        frame.src = previewBlobUrl + '#view=FitH';
+        bar.appendChild(closeBtn);
 
         box.appendChild(bar);
-        box.appendChild(frame);
+        if (isMobilePdfViewerLimited()) {
+          var note = document.createElement('p');
+          note.className = 'pdf-preview-mobile-note';
+          note.textContent = 'Telefone sutarties PDF peržiūrai paspauskite „Atidaryti PDF naujame lange“ arba „Atsisiųsti PDF“.';
+          box.appendChild(note);
+        } else {
+          var frame = document.createElement('iframe');
+          frame.className = 'pdf-preview-frame';
+          frame.title = 'Pilna sutarties peržiūra (PDF)';
+          frame.src = previewBlobUrl + '#view=FitH';
+          box.appendChild(frame);
+        }
         msg(pMsg, 'ok', 'Paruoštas tikras pasirašomos sutarties PDF projektas (su Priedu Nr. 1).');
         btn.textContent = 'Atnaujinti sutarties PDF';
       })
@@ -189,24 +216,20 @@
 
   function showDone(number, url) {
     sessionStorage.removeItem('storno-sign');
+    sessionStorage.removeItem('storno-qes');
     document.getElementById('form-area').hidden = true;
     document.getElementById('qes').hidden = true;
-    document.getElementById('doneText').textContent = 'Sutartis su ' + data.providerName + ' pasirašyta ir saugiai išsaugota Storno platformoje.';
+    document.getElementById('doneText').textContent = 'Sutartis su ' + ((data && data.providerName) || '') + ' pasirašyta ir saugiai išsaugota Storno platformoje.';
     document.getElementById('doneNumber').textContent = number;
     document.getElementById('doneLink').href = url;
     document.getElementById('done').hidden = false;
     window.scrollTo(0, 0);
   }
 
-  function startQes(d) {
-    if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
-    document.getElementById('form-area').hidden = true;
-    document.getElementById('qes').hidden = false;
-    document.getElementById('qesFrame').src = d.signUrl;
-    window.scrollTo(0, 0);
+  function pollQes(statusToken) {
     var tries = 0;
     (function poll() {
-      fetch('/api/sign/status?t=' + encodeURIComponent(d.statusToken), { cache: 'no-store' })
+      fetch('/api/sign/status?t=' + encodeURIComponent(statusToken), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (s) {
           if (s.signed) return showDone(s.number, s.downloadUrl);
@@ -216,6 +239,51 @@
         .catch(function () { setTimeout(poll, 5000); });
     })();
   }
+
+  function startQes(d) {
+    if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+    try {
+      sessionStorage.setItem('storno-qes', JSON.stringify({
+        statusToken: d.statusToken,
+        providerName: (data && data.providerName) || '',
+        signUrl: d.signUrl,
+      }));
+    } catch (e) {}
+    document.getElementById('form-area').hidden = true;
+    document.getElementById('qes').hidden = false;
+    var openLink = document.getElementById('qesOpenLink');
+    if (openLink) openLink.href = d.signUrl;
+    var frame = document.getElementById('qesFrame');
+    window.scrollTo(0, 0);
+    pollQes(d.statusToken);
+    if (isMobilePdfViewerLimited()) {
+      if (frame) frame.hidden = true;
+      msg(document.getElementById('qesMsg'), 'warn', 'Atidaromas pasirašymas per visą ekraną. Jei langas neatsidarė automatiškai, paspauskite mygtuką „Atidaryti pasirašymą per visą ekraną“.');
+      window.location.href = d.signUrl;
+      return;
+    }
+    if (frame) {
+      frame.hidden = false;
+      frame.src = d.signUrl;
+    }
+  }
+
+  (function resumeQesIfReturning() {
+    if (!/[?&]qes=return(?:&|$)/.test(window.location.search)) return;
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem('storno-qes') || 'null'); } catch (e) { saved = null; }
+    if (!saved || !saved.statusToken) return;
+    if (!data && saved.providerName) data = { providerName: saved.providerName };
+    document.getElementById('form-area').hidden = true;
+    document.getElementById('qes').hidden = false;
+    var frame = document.getElementById('qesFrame');
+    if (frame) frame.hidden = true;
+    var openLink = document.getElementById('qesOpenLink');
+    if (openLink && saved.signUrl) openLink.href = saved.signUrl;
+    msg(document.getElementById('qesMsg'), 'warn', 'Tikrinama kvalifikuoto elektroninio parašo būsena...');
+    window.scrollTo(0, 0);
+    pollQes(saved.statusToken);
+  })();
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();

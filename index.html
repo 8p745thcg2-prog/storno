@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="assets/typography.css?v=43">
+<link rel="stylesheet" href="assets/typography.css?v=45">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://storno.lt/#organization","name":"Storno","url":"https://storno.lt/","logo":"https://storno.lt/assets/favicon-192x192.png","email":"info@storno.lt","telephone":"+37063056950","areaServed":"LT","description":"Lietuvos buhalterinių paslaugų pasirinkimo ir nuotolinio sutarčių pasirašymo platforma verslui."},{"@type":"WebSite","@id":"https://storno.lt/#website","url":"https://storno.lt/","name":"Storno","inLanguage":"lt","publisher":{"@id":"https://storno.lt/#organization"}},{"@type":"FAQPage","@id":"https://storno.lt/#faq","mainEntity":[{"@type":"Question","name":"Kas yra Storno ir ar klientams tai kainuoja?","acceptedAnswer":{"@type":"Answer","text":"Storno (storno.lt) yra Lietuvos buhalterinių paslaugų pasirinkimo ir nuotolinio sutarčių pasirašymo platforma. Verslo klientams paieška, kainų skaičiuoklė ir sutarties pasirašymas el. parašu yra visiškai nemokami."}},{"@type":"Question","name":"Kaip apskaičiuojama buhalterinių paslaugų kaina?","acceptedAnswer":{"@type":"Answer","text":"Kiekvieno buhalterio ar buhalterinės įmonės kaina apskaičiuojama automatiškai pagal jūsų nurodytą veiklos formą (IV, MB, UAB, IĮ ar VšĮ), PVM statusą, sąskaitų, banko operacijų ir darbuotojų kiekį."}},{"@type":"Question","name":"Kaip vyksta sutarties pasirašymas internetu?","acceptedAnswer":{"@type":"Answer","text":"Pasirinkus tinkamiausią buhalterį, peržiūrite sutarties projektą su apskaičiuota kaina, įvedate savo rekvizitus ir pasirašote kvalifikuotu elektroniniu parašu. Sutartis sudaroma tiesiogiai tarp jūsų ir pasirinkto buhalterio."}},{"@type":"Question","name":"Kas mato mano įvestus duomenis ir kontaktus?","acceptedAnswer":{"@type":"Answer","text":"Skaičiuoklėje įvestos apimtys naudojamos tik kainai apskaičiuoti. Jūsų kontaktiniai duomenys perduodami tik tam vienam buhalteriui, su kuriuo nusprendžiate pasirašyti sutartį."}}]}]}</script>
 </head>
 <body>
@@ -365,6 +365,7 @@
       <div class="contract-navigation">
         <button type="button" class="btn light" id="back">← Grįžti prie buhalterių sąrašo</button>
         <span class="badge red">03 · Sutarties projekto peržiūra</span>
+        <button type="button" class="contract-close-btn" id="contract-close" aria-label="Uždaryti sutarties peržiūrą" title="Uždaryti">×</button>
       </div>
       <h2>Sutarties peržiūra prieš pasirašant</h2>
       <p class="lead" style="margin:8px 0 18px">Patikrinkite pasirinkto buhalterio sąlygas ir apskaičiuotą kainą. Įmonės ar individualios veiklos rekvizitus ir pasirašančio asmens duomenis suvesite kitame el. parašo žingsnyje.</p>
@@ -569,7 +570,7 @@
   </div>
 </footer>
 
-<script src="app.js?v=40" defer></script>
+<script src="app.js?v=41" defer></script>
 <script src="assets/feedback.js?v=1" defer></script>
 </body>
 </html>
