@@ -436,6 +436,15 @@
     if (bLbl) bLbl.textContent = historical ? 'Banko operacijos (laikotarpiu)' : 'Banko operacijos / mėn.';
   }
 
+  function isMobilePdfViewerLimited() {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isNarrowTouch = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 768px) and (pointer: coarse)').matches;
+    return isIOS || isAndroid || isNarrowTouch;
+  }
+
   function view(step) {
     const showContract = step === 2;
     $('formview').classList.toggle('hidden', showContract);
@@ -444,7 +453,8 @@
     $('step2head').classList.toggle('hidden', showContract);
     $('contractview').classList.toggle('hidden', !showContract);
     try {
-      (showContract ? $('contractview') : $('skaiciuokle')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const target = showContract ? $('contractview') : $('skaiciuokle');
+      target.scrollIntoView({ behavior: isMobilePdfViewerLimited() ? 'auto' : 'smooth', block: 'start' });
     } catch {}
   }
 
@@ -954,16 +964,25 @@
         bar.appendChild(openLink);
         bar.appendChild(dlLink);
 
-        const frame = document.createElement('iframe');
-        frame.className = 'pdf-preview-frame';
-        frame.title = 'Pilnas sutarties projektas (PDF)';
-        frame.src = contractPdfBlobUrl + '#view=FitH';
-
+        const mobileLimited = isMobilePdfViewerLimited();
         pdfBox.appendChild(bar);
-        pdfBox.appendChild(frame);
-
-        pdfStatus.className = 'msg ok';
-        pdfStatus.textContent = 'Rodoma pilna sutartis su Priedu Nr. 1 (jūsų įmonės / IV rekvizitai bus įrašyti kitame pasirašymo žingsnyje).';
+        if (mobileLimited) {
+          const note = document.createElement('p');
+          note.className = 'pdf-preview-mobile-note';
+          note.textContent = 'Telefone PDF peržiūrai naudokite mygtuką „Atidaryti PDF naujame lange“ arba „Atsisiųsti PDF“. Žemiau pateiktas visas sutarties tekstas.';
+          pdfBox.appendChild(note);
+          if (htmlFallback) htmlFallback.hidden = false;
+          pdfStatus.className = 'msg ok';
+          pdfStatus.textContent = 'Sutarties PDF paruoštas (jūsų įmonės / IV rekvizitai bus įrašyti kitame pasirašymo žingsnyje).';
+        } else {
+          const frame = document.createElement('iframe');
+          frame.className = 'pdf-preview-frame';
+          frame.title = 'Pilnas sutarties projektas (PDF)';
+          frame.src = contractPdfBlobUrl + '#view=FitH';
+          pdfBox.appendChild(frame);
+          pdfStatus.className = 'msg ok';
+          pdfStatus.textContent = 'Rodoma pilna sutartis su Priedu Nr. 1 (jūsų įmonės / IV rekvizitai bus įrašyti kitame pasirašymo žingsnyje).';
+        }
       })
       .catch(() => {
         if (seq !== contractPdfReqSeq) return;
@@ -1411,6 +1430,7 @@
     }
     $('back').addEventListener('click', () => view(1));
     $('back-bottom').addEventListener('click', () => view(1));
+    if ($('contract-close')) $('contract-close').addEventListener('click', () => view(1));
     $('startdate').addEventListener('input', () => {
       const v = $('startdate').value.trim();
       $('service-start').value = v;
